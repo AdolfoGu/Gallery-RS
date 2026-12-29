@@ -2,7 +2,7 @@ plugins { id 'com.android.application' }
 android {
     namespace 'io.galleryrs.app'
     compileSdk 35
-    defaultConfig { applicationId 'io.galleryrs.app'; minSdk 29; targetSdk 35; versionCode 2; versionName '0.1.0-rc2' }
+    defaultConfig { applicationId 'io.galleryrs.app'; minSdk 29; targetSdk 35; versionCode 4; versionName '0.1.0-rc3' }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 tasks.named('preBuild').configure {

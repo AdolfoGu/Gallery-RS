@@ -8,11 +8,27 @@
 - No issues reported for these checks. Device model, OS, ABI, partial/revoked permission behavior and large-library performance not independently recorded.
 
 ## v0.1.0 RC2
-Pending local Docker build and device validation. Verify:
+Cargo.lock published by user in commit 57cab82a1823fec70ac738b19492ea40c1e75f94. Other device scenarios remain pending. Verify:
 1. Upgrade RC1 without uninstalling; open photos, albums and videos, search/sort/filter.
 2. Full permissions, photo-only/video-only when available, selected media on Android 14+, deny and revoke through system settings, return to app; no previously unauthorized thumbnails.
 3. Add a test photo outside app, return to Gallery RS; confirm catalog refresh. Delete a synthetic test photo externally and verify it disappears.
 4. Same relative path on internal and removable volumes if SD available; distinct album counts and selection.
 5. Empty library or empty search; distinguish from access denied. Rapid search/refresh, background/resume; no stale results or crash.
-6. Verify Cargo.lock exported by Docker and commit it to core/Cargo.lock; recompile locked.
+6. Cargo.lock committed; verify next build uses --locked.
 7. Repeat offline and upgrade checks. Record untestable device-specific scenarios as pending, not passed.
+
+## v0.1.0 RC2.1
+- First launch on a fresh installation: system media permission dialog opens automatically, no button required.
+- Allow full access: catalog appears. Android 14+: selected-only access shows only granted files.
+- Deny: no repeated automatic dialog on reopening or rotation; manual Gestionar acceso remains available. If system blocks repeated requests, use Android Settings.
+- Update an installed copy with existing access: no redundant prompt.
+- User reported all 6 acceptance checks passed: fresh install auto-prompt, allow, deny, no automatic repeat, manual grant, prior features retained. Device-specific partial/SD scenarios remain unverified unless separately reported.
+
+## v0.1.0 RC3 — Performance
+Pending local Docker build (14 Rust tests expected) and device verification.
+- Upgrade RC2.1, verify permission flow and catalog.
+- Scroll rapidly in both directions; verify no wrong/blank persistent thumbnails, then wait for visible thumbnails.
+- Search quickly, change sort and album while scanning, verify only latest results.
+- Return from background, revoke access, check no stale data or thumbnails.
+- Open/close images repeatedly, use external video player, check offline mode.
+- Optional Android adb logcat -s GalleryRSPerf: record scan_ms/query_ms, item count, device model/OS. Compare RC2.1 only if comparable timing exists; no measured speedup claimed. Test 1k/10k real library if available; synthetic Rust 10k test is not device benchmark.

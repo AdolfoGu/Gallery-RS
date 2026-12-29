@@ -1,6 +1,6 @@
 # Gallery RS — Product backlog
 
-Owner: technical/product direction delegated by Adolfo. Priority: P0 mandatory, P1 important, P2 optional. Status: RC1 accepted for the tested phone (9/9 Rust tests, Docker APK generated, 12/12 user checks). RC2 implementation pending build and device verification; other Android versions and large libraries remain unverified. No RC is accepted until build and device gates pass.
+Owner: technical/product direction delegated by Adolfo. Priority: P0 mandatory, P1 important, P2 optional. Status: RC1 accepted for the tested phone (9/9 Rust tests, Docker APK generated, 12/12 user checks). RC2 Cargo.lock committed; RC2.1 6/6 user acceptance checks passed; RC3 performance implementation pending local build and device verification; other Android versions and large libraries remain unverified. No RC is accepted until build and device gates pass.
 
 | ID | Target | Priority | Scope and acceptance |
 |---|---|---|---|
@@ -10,6 +10,7 @@ Owner: technical/product direction delegated by Adolfo. Priority: P0 mandatory, 
 | GR-026 | 0.1 RC2 | P0 | Separate denied/empty/no-results/error states; permission changes never publish stale catalog. |
 | GR-027 | 0.1 RC2 | P1 | Clear access scope label and manage-access action; keep prototype UI. |
 | GR-028 | 0.1 RC2 | P0 | Export actual Cargo.lock from successful Docker build; commit it and build with --locked. |
+| GR-029 | 0.1 RC2.1 | P0 | Request media read permissions automatically once on first launch with no access; respect denial and partial access, manual retry, no broad file access. |
 | GR-003 | 0.1 RC2 | P0 | Full/partial/denied/revoked access; only granted media appears, stale thumbnails cleared, safe rescan. |
 | GR-004 | 0.1 RC2 | P0 | Volume + album identity, URI-based data, orientation, sort, search and external video opening. |
 | GR-005 | 0.1 RC3 | P0 | Cancel stale work, bound cache and decoding, avoid full-resolution thumbnail decoding; benchmark 1k/10k items on named test device. |

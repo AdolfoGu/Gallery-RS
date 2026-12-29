@@ -36,17 +36,14 @@ pub fn catalog(input: Vec<Media>, q: Query) -> Catalog {
         if !q.album.is_empty() && m.album_id != q.album { continue; }
         if q.kind == "image" && !m.mime.starts_with("image/") { continue; }
         if q.kind == "video" && !m.mime.starts_with("video/") { continue; }
-        if !m.name.to_lowercase().contains(&needle) && !m.album.to_lowercase().contains(&needle) { continue; }
+        if !needle.is_empty() && !m.name.to_lowercase().contains(&needle) && !m.album.to_lowercase().contains(&needle) { continue; }
         items.push(m);
     }
-    items.sort_by(|a,b| {
-        let cmp = match q.sort.as_str() {
-            "name" => a.name.to_lowercase().cmp(&b.name.to_lowercase()),
-            "oldest" => a.modified.cmp(&b.modified),
-            _ => b.modified.cmp(&a.modified),
-        };
-        cmp.then_with(|| a.uri.cmp(&b.uri))
-    });
+    match q.sort.as_str() {
+        "name" => items.sort_by_cached_key(|m| (m.name.to_lowercase(), m.uri.clone())),
+        "oldest" => items.sort_unstable_by(|a,b| a.modified.cmp(&b.modified).then_with(|| a.uri.cmp(&b.uri))),
+        _ => items.sort_unstable_by(|a,b| b.modified.cmp(&a.modified).then_with(|| a.uri.cmp(&b.uri))),
+    }
     Catalog { items, albums: counts.into_iter().map(|(id,(name,volume,count))| Album { id, name, volume, count }).collect() }
 }
 
@@ -99,6 +96,34 @@ mod tests {
         let mut a=item(1,"A.jpg","Cámara","image/jpeg",1);
         a.album_id="external_primary|DCIM/Camera/".into();
         assert_eq!(catalog(vec![a],Query{text:"CÁMARA".into(),..Default::default()}).items.len(),1);
+    }
+    #[test] fn deterministic_ties() {
+        let mut a=item(2,"a.JPG","A","image/jpeg",1);
+        let b=item(1,"A.jpg","A","image/jpeg",1);
+        a.album_id="a".into();
+        for order in ["name","newest","oldest"] {
+            let c=catalog(vec![a.clone(),b.clone()],Query{sort:order.into(),..Default::default()});
+            assert_eq!(c.items[0].uri,b.uri);
+        }
+    }
+    #[test] fn blank_query_matches_all() {
+        assert_eq!(catalog(sample(),Query{text:"   ".into(),..Default::default()}).items.len(),3);
+    }
+    #[test] fn synthetic_large_catalog() {
+        let data:Vec<_>=(0..10_000).map(|i|Media{
+            uri:format!("content://media/external/images/{i}"),
+            name:format!("Photo-{i:05}.jpg"),album:format!("Album-{}",i%10),
+            album_id:format!("primary|{}",i%10),volume:"primary".into(),
+            mime:"image/jpeg".into(),modified:i as i64
+        }).collect();
+        let c=catalog(data.clone(),Query{sort:"name".into(),..Default::default()});
+        assert_eq!(c.items.len(),10_000);
+        assert_eq!(c.albums.len(),10);
+        assert_eq!(c.items[0].name,"Photo-00000.jpg");
+        let filtered=catalog(data,Query{album:"primary|3".into(),..Default::default()});
+        assert_eq!(filtered.items.len(),1_000);
+        assert_eq!(filtered.items[0].modified,9993);
+        assert_eq!(filtered.albums.iter().map(|a|a.count).sum::<usize>(),10_000);
     }
     #[test] fn name_sort() { assert_eq!(catalog(sample(),Query{sort:"name".into(),..Default::default()}).items[0].name,"Captura.png"); }
 }
