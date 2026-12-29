@@ -123,11 +123,13 @@ public final class MainActivity extends Activity {
     private JSONArray albumCards=new JSONArray(), destinationAlbums=new JSONArray();
     private String albumTitle="";
     private String album="", kind="", sort="newest";
-    private int dateFilter=0,sizeFilter=0;
+    private int dateFilter=0,sizeFilter=0,formatFilter=0;
     private static final String[] DATE_FILTERS={"Cualquier fecha","Hoy","Últimos 7 días","Últimos 30 días","Este año"};
     private static final String[] SIZE_FILTERS={"Cualquier tamaño","Menos de 1 MiB","1 a menos de 10 MiB","10 a menos de 100 MiB","100 MiB o más"};
+    private static final String[] FORMAT_LABELS={"Cualquier formato","JPEG / JPG","PNG","WebP","GIF","HEIC / HEIF","AVIF","BMP","TIFF","DNG","MP4 / M4V","MOV","MKV","WebM","AVI","3GP / 3G2","MPEG","WMV"};
+    private static final String[] FORMAT_MIMES={"","image/jpeg|image/jpg|image/pjpeg","image/png|image/x-png","image/webp","image/gif","image/heic|image/heif|image/heic-sequence|image/heif-sequence","image/avif|image/avif-sequence","image/bmp|image/x-ms-bmp|image/x-bmp","image/tiff|image/x-tiff","image/x-adobe-dng|image/dng","video/mp4|video/x-m4v|video/m4v","video/quicktime","video/x-matroska|video/matroska","video/webm","video/x-msvideo|video/avi|video/msvideo","video/3gpp|video/3gpp2","video/mpeg","video/x-ms-wmv"};
     private static final long MIB=1024L*1024L;
-    private boolean advancedActive(){return dateFilter!=0||sizeFilter!=0;}
+    private boolean advancedActive(){return dateFilter!=0||sizeFilter!=0||formatFilter!=0;}
     private boolean initialized=false, scanning=false;
     private long scanStartedAt;
     private int firstThumbGeneration=-1;
@@ -728,13 +730,13 @@ public final class MainActivity extends Activity {
             if(i.getItemId()==1)chooseMediaKind();
             else if(i.getItemId()==2)new AlertDialog.Builder(this).setTitle("Ordenar por").setSingleChoiceItems(new String[]{"Recientes","Antiguos","Nombre"},"oldest".equals(sort)?1:"name".equals(sort)?2:0,(d,pos)->{sort=new String[]{"newest","oldest","name"}[pos];restorePosition=-1;restoreMedia=-1;renderCatalog(false);d.dismiss();}).setNegativeButton("Cancelar",null).show();
             else if(i.getItemId()==4)chooseAdvancedFilters();
-            else if(i.getItemId()==5){kind="";applyAdvancedFilters(0,0);}
+            else if(i.getItemId()==5){kind="";applyAdvancedFilters(0,0,0);}
             else chooseDensity();
             return true;
         });menu.show();
     }
-    private void applyAdvancedFilters(int date,int size){
-        exitSelection();dateFilter=date;sizeFilter=size;restoreMedia=-1;restorePosition=-1;restoreTop=0;
+    private void applyAdvancedFilters(int date,int size,int format){
+        exitSelection();dateFilter=date;sizeFilter=size;formatFilter=format;restoreMedia=-1;restorePosition=-1;restoreTop=0;
         refreshChrome();renderCatalog(false);
     }
     private void chooseAdvancedFilters(){
@@ -743,9 +745,11 @@ public final class MainActivity extends Activity {
         Spinner dates=new Spinner(this);ArrayAdapter<String> dateOptions=new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,DATE_FILTERS);dates.setAdapter(dateOptions);dates.setSelection(dateFilter);form.addView(dates,new LinearLayout.LayoutParams(-1,dp(48)));
         TextView sizeLabel=new TextView(this);sizeLabel.setText("Tamaño del archivo");sizeLabel.setTextColor(FG);form.addView(sizeLabel);
         Spinner sizes=new Spinner(this);ArrayAdapter<String> sizeOptions=new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,SIZE_FILTERS);sizes.setAdapter(sizeOptions);sizes.setSelection(sizeFilter);form.addView(sizes,new LinearLayout.LayoutParams(-1,dp(48)));
-        TextView note=new TextView(this);note.setText("Combina estos filtros con el nombre, el tipo de archivo y los favoritos. Los archivos sin fecha o tamaño conocido se excluyen solo si el filtro correspondiente está activo.");note.setTextColor(SECONDARY);note.setTextSize(13);form.addView(note);
+        TextView formatLabel=new TextView(this);formatLabel.setText("Formato multimedia");formatLabel.setTextColor(FG);form.addView(formatLabel);
+        Spinner formats=new Spinner(this);ArrayAdapter<String> formatOptions=new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,FORMAT_LABELS);formats.setAdapter(formatOptions);formats.setSelection(formatFilter);form.addView(formats,new LinearLayout.LayoutParams(-1,dp(48)));
+        TextView note=new TextView(this);note.setText("Combina estos filtros con el nombre, el tipo de archivo y los favoritos. Se usa el formato informado por Android, no la extensión del nombre. Los metadatos desconocidos se excluyen solo al activar su filtro.");note.setTextColor(SECONDARY);note.setTextSize(13);form.addView(note);
         ScrollView scroll=new ScrollView(this);scroll.addView(form);
-        new AlertDialog.Builder(this).setTitle("Búsqueda avanzada").setView(scroll).setNegativeButton("Cancelar",null).setNeutralButton("Limpiar",(d,w)->applyAdvancedFilters(0,0)).setPositiveButton("Aplicar",(d,w)->applyAdvancedFilters(dates.getSelectedItemPosition(),sizes.getSelectedItemPosition())).show();
+        new AlertDialog.Builder(this).setTitle("Búsqueda avanzada").setView(scroll).setNegativeButton("Cancelar",null).setNeutralButton("Limpiar",(d,w)->applyAdvancedFilters(0,0,0)).setPositiveButton("Aplicar",(d,w)->applyAdvancedFilters(dates.getSelectedItemPosition(),sizes.getSelectedItemPosition(),formats.getSelectedItemPosition())).show();
     }
     private void openMenu(View anchor){
         PopupMenu menu=new PopupMenu(this,anchor);menu.getMenu().add(0,1,0,"Gestionar acceso");menu.getMenu().add(0,2,1,"Actualizar");menu.getMenu().add(0,3,2,"Tema");
@@ -798,7 +802,7 @@ public final class MainActivity extends Activity {
         density=Math.max(MIN_DENSITY,Math.min(MAX_DENSITY,getSharedPreferences("lumen_ui",MODE_PRIVATE).getInt("timeline_density",4)));
         if(state!=null){
             album=state.getString("album","");albumTitle=state.getString("album_title","");albumScreen=state.getBoolean("album_screen",false);favoritesScreen=state.getBoolean("favorites_screen",false)&&!albumScreen&&album.isEmpty();searchVisible=state.getBoolean("search_visible",false);
-            kind=state.getString("kind","");sort=state.getString("sort","newest");dateFilter=Math.max(0,Math.min(DATE_FILTERS.length-1,state.getInt("date_filter",0)));sizeFilter=Math.max(0,Math.min(SIZE_FILTERS.length-1,state.getInt("size_filter",0)));restorePosition=state.getInt("grid_position",-1);restoreTop=state.getInt("grid_top",0);restoreMedia=state.getInt("timeline_media",-1);restorePhotoUri=state.getString("viewer_uri","");restoreVideoPosition=state.getLong("viewer_video_ms",0L);
+            kind=state.getString("kind","");sort=state.getString("sort","newest");dateFilter=Math.max(0,Math.min(DATE_FILTERS.length-1,state.getInt("date_filter",0)));sizeFilter=Math.max(0,Math.min(SIZE_FILTERS.length-1,state.getInt("size_filter",0)));formatFilter=Math.max(0,Math.min(FORMAT_LABELS.length-1,state.getInt("format_filter",0)));restorePosition=state.getInt("grid_position",-1);restoreTop=state.getInt("grid_top",0);restoreMedia=state.getInt("timeline_media",-1);restorePhotoUri=state.getString("viewer_uri","");restoreVideoPosition=state.getLong("viewer_video_ms",0L);
         }
         getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);
         getWindow().getDecorView().setSystemUiVisibility(light?View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR:0);
@@ -884,7 +888,7 @@ public final class MainActivity extends Activity {
         out.putString("viewer_uri",!activePhotoUri.isEmpty()?activePhotoUri:!restorePhotoUri.isEmpty()?restorePhotoUri:pausedPhotoUri);
         out.putLong("viewer_video_ms",activeViewer instanceof LumenVideoDialog?((LumenVideoDialog)activeViewer).position():!restorePhotoUri.isEmpty()?restoreVideoPosition:pausedVideoPosition);
         out.putString("album",album);out.putString("album_title",albumTitle);out.putBoolean("album_screen",albumScreen);out.putBoolean("favorites_screen",favoritesScreen);out.putBoolean("search_visible",searchVisible);
-        out.putString("kind",kind);out.putString("sort",sort);out.putInt("date_filter",dateFilter);out.putInt("size_filter",sizeFilter);out.putString("search",search.getText().toString());
+        out.putString("kind",kind);out.putString("sort",sort);out.putInt("date_filter",dateFilter);out.putInt("size_filter",sizeFilter);out.putInt("format_filter",formatFilter);out.putString("search",search.getText().toString());
         if(timelineMode()){out.putInt("timeline_media",firstTimelineMedia());out.putInt("grid_top",0);out.putInt("grid_position",-1);}
         else if(grid.getChildCount()>0){out.putInt("grid_position",grid.getFirstVisiblePosition());out.putInt("grid_top",grid.getChildAt(0).getTop());}
         else{out.putInt("grid_position",restorePosition);out.putInt("grid_top",restoreTop);}
@@ -1086,9 +1090,9 @@ public final class MainActivity extends Activity {
         if(!initialized||destroyed||!foreground||scanning||!access())return;
         final int token=++queryGeneration;final String scope=accessSnapshot();final String data=rawJson;final boolean showAlbums=albumScreen,showFavorites=favoritesScreen;final Set<String> favoriteKeys=organization.favoriteKeys();final String requestedAlbum=album;final String text=search.getText().toString(), k=kind, order=sort;
         cancelCatalogTask(pendingQuery);
-        final int date=showAlbums?0:dateFilter,size=showAlbums?0:sizeFilter;
+        final int date=showAlbums?0:dateFilter,size=showAlbums?0:sizeFilter,format=showAlbums?0:formatFilter;
         final ZoneId zone=ZoneId.systemDefault();final LocalDate today=LocalDate.now(zone);
-        final boolean canonical=showAlbums||(!showFavorites&&requestedAlbum.isEmpty()&&text.trim().isEmpty()&&k.isEmpty()&&date==0&&size==0&&"newest".equals(order));
+        final boolean canonical=showAlbums||(!showFavorites&&requestedAlbum.isEmpty()&&text.trim().isEmpty()&&k.isEmpty()&&date==0&&size==0&&format==0&&"newest".equals(order));
         final SmartIndex.Snapshot authorized=verifiedSnapshot;
         final long started=SystemClock.elapsedRealtime();
         if(canonical&&defaultCatalog!=null&&scope.equals(publishedScope)){
@@ -1106,6 +1110,7 @@ public final class MainActivity extends Activity {
             else if(size==2){q.put("size_min",MIB);q.put("size_before",10*MIB);}
             else if(size==3){q.put("size_min",10*MIB);q.put("size_before",100*MIB);}
             else if(size==4){q.put("size_min",100*MIB);}
+            if(format!=0)q.put("format_mimes",new JSONArray(Arrays.asList(FORMAT_MIMES[format].split("\\|"))));
             JSONObject result=canonical?(authorized==null?new JSONObject(NativeCore.catalog(data,"{}")):authorized.defaultCatalog()):new JSONObject(NativeCore.catalog(data,q.toString()));
             runOnUiThread(()->publishCatalog(result,token,scope,showAlbums,showFavorites,requestedAlbum,text,k,started,canonical));
         }catch(Exception|LinkageError e){runOnUiThread(()->{if(!destroyed&&foreground&&token==queryGeneration){status.setText("Error en el núcleo Rust. Verifica la compilación del APK.");showLibraryState("No se pudo cargar la biblioteca.",false);}});}});

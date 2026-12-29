@@ -31,6 +31,7 @@ pub struct Query {
     #[serde(default)] pub date_before_ms: Option<i64>,
     #[serde(default)] pub size_min: Option<i64>,
     #[serde(default)] pub size_before: Option<i64>,
+    #[serde(default)] pub format_mimes: Vec<String>,
 }
 #[derive(Debug, Serialize, PartialEq, Eq)]
 pub struct Album { pub id: String, pub name: String, pub volume: String, pub count: usize, pub cover_uri: String, pub cover_modified: i64 }
@@ -44,6 +45,7 @@ pub fn catalog(input: Vec<Media>, q: Query) -> Catalog {
     let mut counts = BTreeMap::<String, Album>::new();
     let needle = q.text.trim().to_lowercase();
     let favorite_keys:HashSet<&str>=q.favorite_keys.iter().map(String::as_str).collect();
+    let formats:HashSet<String>=q.format_mimes.iter().map(|s|s.trim().to_ascii_lowercase()).collect();
     let mut items = Vec::new();
     for mut m in input {
         if !m.uri.starts_with("content://") || !(m.mime.starts_with("image/") || m.mime.starts_with("video/")) || !seen.insert(m.uri.clone()) { continue; }
@@ -57,6 +59,7 @@ pub fn catalog(input: Vec<Media>, q: Query) -> Catalog {
         if !q.album.is_empty() && m.album_id != q.album { continue; }
         if q.kind == "image" && !m.mime.starts_with("image/") { continue; }
         if q.kind == "video" && !m.mime.starts_with("video/") { continue; }
+        if !formats.is_empty() && !formats.contains(&m.mime.trim().to_ascii_lowercase()) {continue;}
         if !needle.is_empty() && !m.name.to_lowercase().contains(&needle) && !m.album.to_lowercase().contains(&needle) { continue; }
         let date=media_date(&m);
         if (q.date_from_ms.is_some()||q.date_before_ms.is_some()) && (date<=0||q.date_from_ms.is_some_and(|x|date<x)||q.date_before_ms.is_some_and(|x|date>=x)) {continue;}
@@ -223,6 +226,22 @@ mod tests {
         let mut c=a.clone();c.uri="content://media/external_primary/images/media/3".into();
         let keys=vec![format!("{}\n{}",a.uri,a.added),format!("{}\n{}",b.uri,b.added)];
         let r=catalog(vec![a.clone(),b,c],Query{favorites_only:true,favorite_keys:keys,album:a.album_id.clone(),kind:"image".into(),text:"foto".into(),date_from_ms:Some(4000),size_before:Some(100),..Default::default()});
+        assert_eq!(r.items,vec![a]);
+    }
+    #[test] fn format_filter_uses_exact_mime_and_aliases(){
+        let a=item(1,"photo.jpg","A","image/jpeg",1);
+        let b=item(2,"photo.jpeg","A","image/jpg",2);
+        let c=item(3,"misnamed.jpg","A","image/png",3);
+        let d=item(4,"unknown.jpg","A","image/*",4);
+        let r=catalog(vec![a,b,c,d],Query{format_mimes:vec!["image/jpeg".into(),"image/jpg".into()],..Default::default()});
+        assert_eq!(r.items.iter().map(|m|m.name.as_str()).collect::<Vec<_>>(),vec!["photo.jpeg","photo.jpg"]);
+        assert_eq!(r.albums[0].count,4);
+    }
+    #[test] fn format_filter_combines_with_other_filters(){
+        let mut a=indexed(1,1);a.added=100;a.size=50;a.taken=5000;
+        let mut b=a.clone();b.uri="content://media/external_primary/images/media/2".into();b.mime="image/png".into();
+        let keys=vec![format!("{}\n{}",a.uri,a.added),format!("{}\n{}",b.uri,b.added)];
+        let r=catalog(vec![a.clone(),b],Query{format_mimes:vec!["image/jpeg".into()],favorites_only:true,favorite_keys:keys,album:a.album_id.clone(),kind:"image".into(),text:"foto".into(),date_from_ms:Some(4000),size_before:Some(100),..Default::default()});
         assert_eq!(r.items,vec![a]);
     }
     #[test] fn filters_kind() { assert_eq!(catalog(sample(),Query{kind:"image".into(),..Default::default()}).items.len(),2); }

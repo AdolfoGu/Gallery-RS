@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0 RC3.1 — LUMEN Format Search (pending validation)
+
+- Add 17 predefined MIME format groups to advanced search, combine with existing filters; no extension-only guesses.
+- Add two Rust regression tests for exact MIME/aliases and combined filters. No dependency, permission, vault changes or CI.
+
 ## 0.4.0 RC3 — LUMEN Advanced Search (pending validation)
 
 - Combine local text, media type, date presets and file-size ranges in Rust; apply to public photos, album contents and favorites.

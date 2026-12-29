@@ -78,3 +78,5 @@ Owner: technical/product direction delegated by Adolfo. Priority: P0 mandatory, 
 
 - GR-014 / 0.4 RC2.2: user confirmed completion and authorized merge of both fixes to main. Performance timings not supplied; no remote CI.
 - GR-015 / 0.4 RC3: advanced date presets and size bands, combined with existing text/type/album/favorite filters in Rust; native filter controls and three regression tests. Local Docker and device acceptance pending. After validation, close v0.4.0 and proceed to v0.5.0 LUMEN Experience.
+
+- GR-015 / 0.4 RC3: date and size search confirmed working by user; merged to main (787a0f6259c2669a7642d6d0a6e09208dfa2ea3e). RC3.1 adds format filtering and two Rust tests; local validation pending. Real UI catalog pagination (GR-013) remains outstanding before v0.4.0 Final.

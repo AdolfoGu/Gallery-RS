@@ -2,7 +2,7 @@
 
 Galería Android ligera, local y de código abierto con núcleo Rust y puente Java/JNI para MediaStore. Sin cuentas, backend, publicidad ni permiso INTERNET. Proyecto independiente de QuickPic, licencia MIT.
 
-**Estado:** v0.4.0 RC3 — LUMEN Advanced Search, rama de validación. RC2.2 aceptada por el usuario y fusionada a `main`; sin mediciones adjuntas. RC3 pendiente de Docker local y teléfono. Android 10+, índice incremental Android 11+ con acceso completo; no publicación pública.
+**Estado:** v0.4.0 RC3.1 — LUMEN Format Search, rama de validación. RC3 de fecha y tamaño validada por el usuario y fusionada a `main`. RC3.1 pendiente de Docker local y teléfono. Android 10+, índice incremental Android 11+ con acceso completo; no publicación pública.
 
 
 ## Cierre interno v0.3.0 — LUMEN File Management & Privacy
@@ -110,3 +110,7 @@ Tercera pestaña Favoritos, acciones de agregar/quitar en visor de foto/video y 
 
 ## v0.4.0 RC3 — LUMEN Advanced Search
 Desde Filtros y orden > Búsqueda avanzada: combinar nombre/álbum, tipo de medio, fecha (hoy, últimos 7/30 días, este año) y tamaño (menos de 1 MiB, 1–<10 MiB, 10–<100 MiB, 100 MiB o más). Rangos de fecha en zona horaria local, captura o modificación como respaldo; tamaño MediaStore en bytes; valores desconocidos excluidos solo al activar el filtro correspondiente. Los filtros operan sobre Fotos, contenido de álbumes y Favoritos; las tarjetas de álbum mantienen totales globales. Se conserva el filtro al cambiar de sección y rotar, no tras cerrar el proceso; limpieza desde menú. Sin cambios en bóveda, permisos, dependencias o CI. Tres pruebas Rust adicionales; pendiente compilación y validación local.
+
+
+## v0.4.0 RC3.1 — LUMEN Format Search
+Añade formato multimedia en Búsqueda avanzada con 17 grupos MIME predefinidos (JPEG/JPG, PNG, WebP, GIF, HEIC/HEIF, AVIF, BMP, TIFF, DNG, MP4/M4V, MOV, MKV, WebM, AVI, 3GP/3G2, MPEG y WMV). No infiere el formato a partir de la extensión; los formatos no incluidos se muestran con Cualquier formato. Combina filtros en Rust sin modificar los archivos. Conserva el estado al rotar y no altera la bóveda. Pendiente validación local. La paginación real del catálogo en la interfaz permanece pendiente antes del cierre de v0.4.0.

@@ -206,3 +206,7 @@ User video shows initial loading overlay for approximately four seconds and a re
 
 ## 0.4 RC3 — Advanced Search
 RC2.2 accepted by user and fast-forwarded to main (5e955e403cf6c4c2b050527081f1e1875973a940); no device timings supplied. RC3 adds three Rust tests for inclusive lower/exclusive upper bounds, date fallback and unknown metadata, and combined filters with favorites and album. On device: verify each date preset and size band (including exact boundaries), combine text/type/album/favorites, clear filters, rotate, switch tabs, no results, permission revocation, warm reopening and vault unaffected. No remote CI. Compilation and device verification pending.
+
+
+## 0.4 RC3.1 — Format Search
+User confirmed RC3 date and size filters work; integrated into main. RC3.1 adds MIME-based format groups and tests for aliases, generic MIME, wrong filename extensions, combined favorites/date/size/name/album filters and unfiltered album totals. On phone verify JPEG/PNG and video formats available on the device, combined filters, clear, rotate, favorites, unchanged unfiltered views and vault. No local build/tests performed here; no CI. True UI pagination remains pending.
