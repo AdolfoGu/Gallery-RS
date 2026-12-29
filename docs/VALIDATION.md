@@ -47,3 +47,21 @@ RC5 source behavior retained; only version metadata and documentation changed. V
 
 ## v0.2.0 RC1 — LUMEN Timeline Experience
 Pending local Docker build (17 Rust + 7 Python tests expected) and phone validation. Photos tab: month/year headers, featured photo when recent/default and portrait, varied mosaic and regular tiles, no duplicate entries; pinch outward enlarges, inward shrinks, five persisted levels, manual density menu, scroll anchor retained approximately by media index. Verify rapid scroll with 8k+ items, portrait/landscape, no accidental opens during pinch, filters and alphabetical sort without date headers, missing date fallback, albums unchanged, opening photo/video, themes and permission changes. v0.1.0 closure merge observed on main at 85926862ded306f708ea67aa5723f27feae6a248; final build smoke-test result not separately reported. Branch inherits closure source. No CI.
+
+### RC1 user result
+11/12 passed. User clarified the pending smoothness item refers to pinch zoom in/out animation, not vertical scrolling. RC1 merged to main. Quantitative performance not measured.
+
+## v0.2.0 RC1.1 — LUMEN Fluid Motion
+Pending Docker and phone tests: live pinch response, smooth reflow both directions, small/cancelled gesture settling, limits, repeated pinches, approximate focal anchor, no accidental opens, themes and retained functions; test reduced motion, rotation/background/permission invalidation. No CI.
+
+### RC1.1 user result
+8/8 passed: smooth zoom in/out, live response, no abrupt jumps, approximate position retained, no excessive thumbnail flicker, landscape and previous features retained. Pinch animation issue closed. Device-specific stress tests remain unreported.
+
+## v0.2.0 RC1.2 — LUMEN Photo Viewer
+Pending local Docker build and phone acceptance. Verify photos open full-screen without distortion, controls toggle with tap, details show available original dimensions/size/name/album/date/MIME, back preserves gallery position and filters, portrait and landscape, loading/error states, repeated open/close, permissions and offline, external video fallback and timeline pinch regression. Rotation or background closes viewer deliberately in this RC; restoring photo and gestures are RC2. No file edits, no remote CI.
+
+### RC1.2 user result
+11/11 passed: full-screen, proportions, hide/show controls, metadata, landscape, gallery position, repeated photo open/close, timeline pinch animation, offline and previous functions. Device-specific errors and rotation restoration were not part of that acceptance.
+
+## v0.2.0 RC2 — LUMEN Gesture Experience
+Pending local Docker build and device acceptance. Verify focal pinch 1x–5x, double-tap 2.5x and reset, pan within bounds, no page navigation during zoom/pinch, swipe left/right at fit, previous/next controls and boundaries, photo-only navigation within selected album/filter/order, rapid swipes without stale images/metadata, rotate and reopen same authorized URI at fit, back preserves gallery position, offline and mosaic gesture regression. Background invalidation closes viewer; recreation only restores authorized items. No new permissions/dependencies or remote CI.

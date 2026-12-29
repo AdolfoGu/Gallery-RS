@@ -1,10 +1,27 @@
 # Changelog
 
+## 0.2.0 RC2 — LUMEN Gesture Experience (pending validation)
+
+- Focal photo zoom, double tap, bounded pan, horizontal photo navigation and position indicator.
+- Restore authorized photo after activity recreation; cancel obsolete decodes and suppress stale results.
+- No new dependencies or permissions. RC1.2 accepted 11/11.
+
+## 0.2.0 RC1.2 — LUMEN Photo Viewer (user accepted 11/11)
+
+- Immersive photo viewer, hide/show controls, read-only file details, loading/error states and bounded decode.
+- RC1.1 accepted 8/8; timeline and gesture implementation unchanged.
+- Viewer gestures, rotation continuity and integrated video remain later RCs.
+
+## 0.2.0 RC1.1 — LUMEN Fluid Motion (user accepted 8/8)
+
+- Live pinch preview and animated tile positions/scales, thumbnail fallback, smooth settling.
+- RC1 user acceptance 11/12; pinch animation resolved in RC1.1. Viewer moved to RC1.2.
+
 ## 0.2.0 RC1 — LUMEN Timeline Experience (pending validation)
 
 - Photo timeline with month headings, featured image, mixed-size mosaic, pinch and manual density adjustment.
 - Capture date sorting with modification fallback; album navigation and themes retained.
-- Viewer postponed to RC1.1; all compilation local Docker.
+- Viewer postponed to RC1.2; all compilation local Docker.
 
 ## 0.1.0 — Gallery Core (internal closure; final build pending)
 
