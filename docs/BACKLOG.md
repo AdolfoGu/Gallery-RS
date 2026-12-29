@@ -1,0 +1,41 @@
+# Gallery RS — Product backlog
+
+Owner: technical/product direction delegated by Adolfo. Priority: P0 mandatory, P1 important, P2 optional. Status: RC1 accepted for the tested phone (9/9 Rust tests, Docker APK generated, 12/12 user checks). RC2 implementation pending build and device verification; other Android versions and large libraries remain unverified. No RC is accepted until build and device gates pass.
+
+| ID | Target | Priority | Scope and acceptance |
+|---|---|---|---|
+| GR-001 | 0.1 RC1 | P0 | Docker build from clean commit, Rust tests, lint, signed debug APK, 16 KB zip alignment, ELF ABI checks, SHA256, no Internet/broad storage permission. |
+| GR-002 | 0.1 RC1 | P0 | Install APK on ARM64 Android 10+; open real photos and albums, empty state; no crashes. |
+| GR-025 | 0.1 RC2 | P0 | Debounced MediaStore observer plus resume/manual refresh; scan cancellation and invalidation on background. |
+| GR-026 | 0.1 RC2 | P0 | Separate denied/empty/no-results/error states; permission changes never publish stale catalog. |
+| GR-027 | 0.1 RC2 | P1 | Clear access scope label and manage-access action; keep prototype UI. |
+| GR-028 | 0.1 RC2 | P0 | Export actual Cargo.lock from successful Docker build; commit it and build with --locked. |
+| GR-003 | 0.1 RC2 | P0 | Full/partial/denied/revoked access; only granted media appears, stale thumbnails cleared, safe rescan. |
+| GR-004 | 0.1 RC2 | P0 | Volume + album identity, URI-based data, orientation, sort, search and external video opening. |
+| GR-005 | 0.1 RC3 | P0 | Cancel stale work, bound cache and decoding, avoid full-resolution thumbnail decoding; benchmark 1k/10k items on named test device. |
+| GR-006 | 0.1 RC4 | P0 | Commit Cargo.lock, pin toolchain/deps where practical; document tested Android/device matrix and remaining limitations. |
+| GR-007 | 0.2 RC1 | P0 | Full-screen photo viewer; swipe, pinch, double-tap, rotation, safe downsampling; preserve selection and scroll. |
+| GR-008 | 0.2 RC2 | P1 | Native integrated video playback via Android Media3; playback controls, lifecycle, errors, no background autoplay. |
+| GR-009 | 0.2 RC3 | P1 | GIF/animated WebP where supported, metadata and format fallback. |
+| GR-010 | 0.3 RC1 | P0 | Native share using scoped content URI, batch selection, read-only details. |
+| GR-011 | 0.3 RC2 | P0 | Rename/copy/move via MediaStore or SAF with consent, collisions handled; never delete source before verified copy. |
+| GR-012 | 0.3 RC3 | P0 | Trash/restore and permanent deletion with explicit confirmation; fail safely on denial; test only synthetic fixtures initially. |
+| GR-013 | 0.4 RC1 | P0 | Rust-owned persistent local index (SQLite), incremental updates, paging; never expose ungranted media. |
+| GR-014 | 0.4 RC2 | P1 | Favorites, album pinning, sorting, optional hidden-album display (not a security vault). |
+| GR-015 | 0.4 RC3 | P1 | Search names, albums, media type, date and size, offline. |
+| GR-016 | 0.5 RC1 | P0 | Native Material-inspired visual system, bottom navigation Photos/Albums/Favorites, toolbar, date grouping, grid density. |
+| GR-017 | 0.5 RC2 | P1 | System/light/dark/AMOLED themes, persisted preferences, adaptive insets and tablet grid. |
+| GR-018 | 0.5 RC3 | P0 | Spanish/English localization, screen readers, 48dp targets, font scaling, contrast and keyboard navigation. |
+| GR-019 | 0.6 | P2 | Optional local image editing (rotate/crop, save copy), EXIF info with privacy controls; no destructive edits by default. |
+| GR-020 | 0.7 | P2 | Duplicate candidate discovery using local hashes; manual review only, no auto-delete. |
+| GR-021 | 0.8 | P1 | Storage and cache settings, clean cache, backup settings only; no automatic photo upload or private photo export. |
+| GR-022 | 0.9 | P0 | Measured startup and memory on actual devices, large library regression, dependencies/license/security review, no network permission. |
+| GR-023 | 1.0 | P0 | Stable release signing, upgrade test from previous stable, README ES/EN, changelog, checksums, release notes and user-approved publication. |
+
+## Release gates
+- All compilation and automated validation runs locally in Docker. Do not configure or trigger GitHub Actions or remote CI runners.
+- RC: clean committed source, successful Docker verification, installed APK and user acceptance. Debug signature must stay local.
+- Feature: Rust unit tests for domain logic; Android behavior tested using synthetic media and real permission paths.
+- Release: no known data loss, no critical/high unmitigated issues; signing and distribution decision explicit.
+- Performance targets (provisional, not measured): usable first screen within 2 seconds for indexed 10k library on a documented midrange phone; smooth scroll targeting 60fps; bounded memory and no ANR. Cold first scan measured separately, not guaranteed.
+- Excluded: accounts, cloud, ads, analytics, face recognition, proprietary QuickPic code, background network, all-files permission by default. Android TV/Windows not in v1 scope.
