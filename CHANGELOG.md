@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 RC1 — LUMEN Smart Index (pending validation)
+
+- Add disposable private SQLite public metadata index with Rust generation-based reuse planner and fresh authorized census.
+- Reconcile changed/removed rows transactionally, provider epoch checks, bounded fetches and paged SQLite reads; fallback to normal scan for limited access, API29 and failures.
+- Retain existing UI and vault. UI pagination and performance measurements pending. No new dependencies, permissions or CI.
+
 ## 0.3.0 — LUMEN File Management & Privacy (internal closure; final build pending)
 
 - Consolidate the RC4 source baseline, preserving selection/share, public media operations, local vault, optional public recycle bin, and shared video gestures.

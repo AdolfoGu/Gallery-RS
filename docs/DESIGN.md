@@ -56,3 +56,6 @@ Shared add-only drag engine, separate private selection IDs cleared on lock; pub
 
 ## RC3.4 — Recycle Bin
 Dedicated non-exported public TrashActivity, shared LumenSelectionDrag, compact LUMEN toolbar, expiry labels and accessible media previews where supported. Never show private records. Restore and permanent delete use Android consent, with explicit destructive confirmation and visible-snapshot validation.
+
+## 0.4 RC1 Smart Index
+MediaStore remains the only authorization source. Fresh per-volume URI/generation census, Rust plan of missing metadata, platform SQLite storage, bounded reads and transactional upsert/removal. Existing Rust catalog query and full-result LUMEN UI retained. Full-access Android 11+ only; full scan on partial/API29/error. Persistent metadata is app-private, no backup, no vault access, no network. No instant display of cached-only records.

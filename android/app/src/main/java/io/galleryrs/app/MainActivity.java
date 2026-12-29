@@ -900,17 +900,37 @@ public final class MainActivity extends Activity {
         final int token=scanGeneration;
         final boolean photos=photosAccess(), videos=videosAccess(), selected=selectedAccess();
         final String scope=accessSnapshot();
-        if(!photos&&!videos&&!selected){restorePhotoUri="";restorePosition=-1;restoreMedia=-1;resetAlbums();status.setText("Sin acceso · Concede permisos para comenzar.");return;}
+        if(!photos&&!videos&&!selected){
+            catalogWorker.submit(()->SmartIndex.clear(getApplicationContext()));
+            restorePhotoUri="";restorePosition=-1;restoreMedia=-1;resetAlbums();status.setText("Sin acceso · Concede permisos para comenzar.");return;
+        }
         final CancellationSignal signal=new CancellationSignal();scanSignal=signal;scanning=true;
         status.setText("Cargando archivos locales… · "+accessLabel());
         pendingScan=catalogWorker.submit(()->{try{
             long started=SystemClock.elapsedRealtime();
             signal.throwIfCanceled();
-            JSONArray data=new JSONArray();
-            for(String volume:MediaStore.getExternalVolumeNames(this)){
-                signal.throwIfCanceled();
-                if(photos||selected)collect(MediaStore.Images.Media.getContentUri(volume),volume,data,"image/*",signal);
-                if(videos||selected)collect(MediaStore.Video.Media.getContentUri(volume),volume,data,"video/*",signal);
+            JSONArray data=null;
+            // Never reuse persistent metadata for partial or single-kind access or API 29.
+            if(Build.VERSION.SDK_INT>=30&&photos&&videos){
+                try{
+                    data=SmartIndex.refresh(getApplicationContext(),signal,
+                        ()->!destroyed&&foreground&&token==scanGeneration&&scope.equals(accessSnapshot())&&photosAccess()&&videosAccess(),
+                        (collection,volume,out,fallback,where,args)->collect(collection,volume,out,fallback,signal,where,args));
+                }catch(android.os.OperationCanceledException e){throw e;}
+                catch(Exception|LinkageError e){
+                    signal.throwIfCanceled();
+                    SmartIndex.clear(getApplicationContext());
+                    Log.d("GalleryRSPerf","index_fallback=1");
+                }
+            }else SmartIndex.clear(getApplicationContext());
+            signal.throwIfCanceled();
+            if(data==null){
+                data=new JSONArray();
+                for(String volume:MediaStore.getExternalVolumeNames(this)){
+                    signal.throwIfCanceled();
+                    if(photos||selected)collect(MediaStore.Images.Media.getContentUri(volume),volume,data,"image/*",signal);
+                    if(videos||selected)collect(MediaStore.Video.Media.getContentUri(volume),volume,data,"video/*",signal);
+                }
             }
             signal.throwIfCanceled();
             String snapshot=data.toString();int count=data.length();
@@ -929,8 +949,11 @@ public final class MainActivity extends Activity {
         });}});
     }
     private void collect(Uri collection,String volume,JSONArray out,String fallback,CancellationSignal signal)throws JSONException{
+        collect(collection,volume,out,fallback,signal,null,null);
+    }
+    private void collect(Uri collection,String volume,JSONArray out,String fallback,CancellationSignal signal,String where,String[] args)throws JSONException{
         String[] projection=Build.VERSION.SDK_INT>=30?new String[]{"_id","_display_name","bucket_display_name","mime_type","date_modified","relative_path","datetaken","_size","generation_modified"}:new String[]{"_id","_display_name","bucket_display_name","mime_type","date_modified","relative_path","datetaken","_size"};
-        try(Cursor c=getContentResolver().query(collection,projection,null,null,null,signal)){
+        try(Cursor c=getContentResolver().query(collection,projection,where,args,null,signal)){
             if(c==null)throw new IllegalStateException("MediaStore returned no cursor");
             while(c.moveToNext()){
                 signal.throwIfCanceled();

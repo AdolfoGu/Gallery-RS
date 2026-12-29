@@ -71,3 +71,5 @@ Owner: technical/product direction delegated by Adolfo. Priority: P0 mandatory, 
 - GR-046 / 0.3 RC4: source review and hardening implemented; local Docker and disposable-fixture acceptance required before closure. Identity roundtrip, ambiguous publication preservation, private directory durability, interrupted-record setup guard. Remaining provider consent race, fault-injection and Android/device coverage explicitly open.
 
 - GR-058 / 0.3.0: internal closure at versionCode 38. RC4 reported working; no full acceptance checklist/logs. Final local APK build and upgrade smoke test remain required. Existing Android/permission/fault coverage open. Next v0.4 RC1 Smart Index; no public release.
+
+- GR-013 / 0.4 RC1 Smart Index: Rust-owned reuse plan and existing query engine, platform SQLite adapter in no-backup storage, live URI/generation census on every full-access scan, version/volume/timezone invalidation, bounded metadata batches and paged database reads, transactional changes, fail-safe full-scan fallback. UI pagination and SQL-side filtered queries deferred; measurements and device acceptance pending.

@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Media {
@@ -59,10 +59,52 @@ pub fn catalog(input: Vec<Media>, q: Query) -> Catalog {
     Catalog { items, albums: counts.into_values().collect() }
 }
 
+/// MediaStore is the authority. The database can only contribute a row for an
+/// exact, currently visible URI and generation, in the same provider epoch.
+#[derive(Debug, Deserialize)]
+pub struct IndexKey { pub uri:String, pub generation:i64 }
+
+fn index_uri(uri:&str)->Option<(&str,&str)> {
+    let mut parts=uri.strip_prefix("content://media/")?.split('/');
+    let volume=parts.next()?;let kind=parts.next()?;
+    if volume.is_empty() || !matches!(kind,"images"|"video") || parts.next()?!="media" {return None;}
+    if parts.next()?.parse::<u64>().ok()?==0 || parts.next().is_some(){return None;}
+    Some((volume,kind))
+}
+pub fn index_missing(live:Vec<IndexKey>, cached:Vec<Media>)->Result<Vec<String>, &'static str> {
+    let mut old=HashMap::new();
+    for row in cached {
+        if old.insert(row.uri.clone(),row).is_some(){return Err("Duplicate cached row");}
+    }
+    let mut seen=HashSet::new();let mut missing=Vec::new();
+    for key in live {
+        let (volume,kind)=index_uri(&key.uri).ok_or("Invalid media URI")?;
+        if key.generation<0 || !seen.insert(key.uri.clone()){return Err("Invalid live identity");}
+        let reusable=old.get(&key.uri).map_or(false,|row|
+            row.generation==key.generation && row.volume==volume &&
+            !row.name.is_empty() &&
+            (if kind=="images"{row.mime.starts_with("image/")}else{row.mime.starts_with("video/")}));
+        if !reusable {missing.push(key.uri);}
+    }
+    Ok(missing)
+}
+
 #[cfg(target_os = "android")]
 mod android {
     use super::*;
     use jni::{objects::{JClass, JString}, sys::jstring, JNIEnv};
+    #[no_mangle]
+    pub extern "system" fn Java_io_galleryrs_app_NativeCore_indexMissing(mut env: JNIEnv, _: JClass, live: JString, cached: JString) -> jstring {
+        let result = (|| -> Result<String, Box<dyn std::error::Error>> {
+            let live:String=env.get_string(&live)?.into();
+            let cached:String=env.get_string(&cached)?.into();
+            Ok(serde_json::to_string(&index_missing(serde_json::from_str(&live)?,serde_json::from_str(&cached)?)?)?)
+        })();
+        match result {
+            Ok(json)=>match env.new_string(json){Ok(s)=>s.into_raw(),Err(_)=>std::ptr::null_mut()},
+            Err(_)=>{let _=env.throw_new("java/lang/IllegalArgumentException","Invalid index snapshot");std::ptr::null_mut()}
+        }
+    }
     #[no_mangle]
     pub extern "system" fn Java_io_galleryrs_app_NativeCore_catalog(mut env: JNIEnv, _: JClass, input: JString, query: JString) -> jstring {
         let result = (|| -> Result<String, Box<dyn std::error::Error>> {
@@ -93,6 +135,36 @@ mod tests {
         assert_eq!(c.items[0].size,m.size);assert_eq!(c.items[0].generation,m.generation);
         let old:Media=serde_json::from_str(r#"{"uri":"content://media/external/1","name":"a.jpg","album":"A","mime":"image/jpeg","modified":1}"#).unwrap();
         assert_eq!(old.size,-1);assert_eq!(old.generation,-1);
+    }
+    fn indexed(id:u8,generation:i64)->Media {
+        let mut m=item(id,"Foto.jpg","DCIM/","image/jpeg",1);
+        m.uri=format!("content://media/external_primary/images/media/{id}");
+        m.volume="external_primary".into();m.generation=generation;m
+    }
+    fn key(m:&Media)->IndexKey{IndexKey{uri:m.uri.clone(),generation:m.generation}}
+    #[test] fn index_reuses_only_current_generations(){
+        let a=indexed(1,4);let b=indexed(2,5);let stale=indexed(2,3);let removed=indexed(3,6);let added=indexed(4,7);
+        assert_eq!(index_missing(vec![key(&a),key(&b),key(&added)],vec![a.clone(),stale,removed]).unwrap(),vec![b.uri,added.uri]);
+    }
+    #[test] fn index_never_returns_cached_only_rows(){
+        assert!(index_missing(vec![],vec![indexed(1,2)]).unwrap().is_empty());
+    }
+    #[test] fn index_rejects_invalid_and_duplicate_live_keys(){
+        let m=indexed(1,4);
+        assert!(index_missing(vec![key(&m),key(&m)],vec![]).is_err());
+        assert!(index_missing(vec![IndexKey{uri:"file:///private".into(),generation:1}],vec![]).is_err());
+        assert!(index_missing(vec![IndexKey{uri:m.uri,generation:-1}],vec![]).is_err());
+    }
+    #[test] fn index_rejects_wrong_volume_or_mime(){
+        let a=indexed(1,4);let mut wrong=a.clone();wrong.volume="other".into();
+        assert_eq!(index_missing(vec![key(&a)],vec![wrong]).unwrap(),vec![a.uri.clone()]);
+        let mut wrong=a.clone();wrong.mime="video/mp4".into();
+        assert_eq!(index_missing(vec![key(&a)],vec![wrong]).unwrap(),vec![a.uri]);
+    }
+    #[test] fn index_cold_scan_and_duplicate_cache(){
+        let a=indexed(1,4);
+        assert_eq!(index_missing(vec![key(&a)],vec![]).unwrap(),vec![a.uri.clone()]);
+        assert!(index_missing(vec![key(&a)],vec![a.clone(),a]).is_err());
     }
     #[test] fn newest_first() { assert_eq!(catalog(sample(),Query::default()).items[0].name,"Video.mp4"); }
     #[test] fn filters_kind() { assert_eq!(catalog(sample(),Query{kind:"image".into(),..Default::default()}).items.len(),2); }
