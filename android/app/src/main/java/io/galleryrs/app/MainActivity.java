@@ -37,6 +37,8 @@ public final class MainActivity extends Activity {
     private final LruCache<String, Bitmap> cache = new LruCache<String,Bitmap>(16*1024*1024) {
         @Override protected int sizeOf(String k, Bitmap b) { return b.getAllocationByteCount(); }
     };
+    private static final String ACCESS_PREFS="gallery_access";
+    private static final String INITIAL_ACCESS_HANDLED="initial_access_handled";
     private static final int BG=0xff111318, FG=0xffeef1f8, PANEL=0xff242830;
     private LinearLayout root;
     private TextView status;
@@ -103,7 +105,19 @@ public final class MainActivity extends Activity {
         return "Sin acceso";
     }
     private String accessSnapshot(){return photosAccess()+":"+videosAccess()+":"+selectedAccess();}
-    private void requestAccess(){if(Build.VERSION.SDK_INT>=34)requestPermissions(new String[]{Manifest.permission.READ_MEDIA_IMAGES,Manifest.permission.READ_MEDIA_VIDEO,Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED},7);else if(Build.VERSION.SDK_INT>=33)requestPermissions(new String[]{Manifest.permission.READ_MEDIA_IMAGES,Manifest.permission.READ_MEDIA_VIDEO},7);else requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE},7);}
+    private void requestInitialAccessIfNeeded(){
+        if(!foreground||destroyed||!initialized)return;
+        android.content.SharedPreferences prefs=getSharedPreferences(ACCESS_PREFS,MODE_PRIVATE);
+        if(prefs.getBoolean(INITIAL_ACCESS_HANDLED,false))return;
+        if(access()){
+            prefs.edit().putBoolean(INITIAL_ACCESS_HANDLED,true).apply();
+            return;
+        }
+        requestAccess();
+    }
+    private void requestAccess(){
+        getSharedPreferences(ACCESS_PREFS,MODE_PRIVATE).edit().putBoolean(INITIAL_ACCESS_HANDLED,true).apply();
+        if(Build.VERSION.SDK_INT>=34)requestPermissions(new String[]{Manifest.permission.READ_MEDIA_IMAGES,Manifest.permission.READ_MEDIA_VIDEO,Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED},7);else if(Build.VERSION.SDK_INT>=33)requestPermissions(new String[]{Manifest.permission.READ_MEDIA_IMAGES,Manifest.permission.READ_MEDIA_VIDEO},7);else requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE},7);}
     @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] results){super.onRequestPermissionsResult(request,permissions,results);if(request==7&&foreground)scan();}
     @Override protected void onResume(){
         super.onResume();foreground=true;
@@ -113,6 +127,7 @@ public final class MainActivity extends Activity {
             observerRegistered=true;
         }catch(RuntimeException ignored){/* Manual refresh and onResume remain available. */}
         scan();
+        requestInitialAccessIfNeeded();
     }
     @Override protected void onPause(){
         foreground=false;

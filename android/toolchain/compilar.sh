@@ -5,9 +5,9 @@ bash -n android/toolchain/compilar.sh
 python3 -m py_compile scripts/verify_apk.py
 (
   cd /work/core
-  if [[ -f Cargo.lock ]]; then lock=(--locked); else cargo generate-lockfile; lock=(--locked); fi
-  cargo test "${lock[@]}"
-  cargo ndk -t arm64-v8a -t armeabi-v7a --platform 29 -o /work/android/app/src/main/jniLibs build --release "${lock[@]}"
+  test -f Cargo.lock || { echo 'Falta core/Cargo.lock versionado' >&2; exit 1; }
+  cargo test --locked
+  cargo ndk -t arm64-v8a -t armeabi-v7a --platform 29 -o /work/android/app/src/main/jniLibs build --release --locked
 )
 gradle -p android --no-daemon :app:assembleDebug :app:lintDebug
 apk=android/app/build/outputs/apk/debug/app-debug.apk
