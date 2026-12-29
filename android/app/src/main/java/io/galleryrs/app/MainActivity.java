@@ -70,9 +70,7 @@ public final class MainActivity extends Activity {
     private final ThreadPoolExecutor viewerWorker = new ThreadPoolExecutor(1,1,0,TimeUnit.SECONDS,new LinkedBlockingQueue<>());
     private final ThreadPoolExecutor thumbs = new ThreadPoolExecutor(3,3,0,TimeUnit.SECONDS,new LinkedBlockingQueue<>(64),new ThreadPoolExecutor.AbortPolicy());
     private final IdentityHashMap<ImageView, ThumbRequest> pendingThumbs=new IdentityHashMap<>();
-    private final LruCache<String, Bitmap> cache = new LruCache<String,Bitmap>((int)Math.max(4L*1024*1024,Math.min(32L*1024*1024,Runtime.getRuntime().maxMemory()/16))) {
-        @Override protected int sizeOf(String k, Bitmap b) { return b.getAllocationByteCount(); }
-    };
+    private volatile LruCache<String,Bitmap> cache=SmartIndex.newThumbnailCache();
     private static final String ACCESS_PREFS="gallery_access";
     private static final String INITIAL_ACCESS_HANDLED="initial_access_handled";
     private int BG=0xff111318, FG=0xffeef1f8, PANEL=0xff1b1f27, ACCENT=0xffa9c7ff, SECONDARY=0xffb9c2d0, SELECTED=0xff28436a;
@@ -142,7 +140,7 @@ public final class MainActivity extends Activity {
     private void cancelViewerTask(){if(pendingViewer!=null){pendingViewer.cancel(true);if(pendingViewer instanceof Runnable)viewerWorker.remove((Runnable)pendingViewer);pendingViewer=null;}}
     private boolean observerRegistered=false;
     private final Handler ui=new Handler(Looper.getMainLooper());
-    private final Runnable mediaChanged=()->scan();
+    private final Runnable mediaChanged=()->scan("observer");
     private final ContentObserver observer=new ContentObserver(ui){
         @Override public void onChange(boolean selfChange, Uri uri){
             if(!foreground||destroyed)return;
@@ -945,7 +943,7 @@ public final class MainActivity extends Activity {
             getContentResolver().registerContentObserver(Uri.parse("content://media/"),true,observer);
             observerRegistered=true;
         }catch(RuntimeException ignored){/* Manual refresh and onResume remain available. */}
-        scan();
+        scan("resume");
         if(renameApproved&&pendingRename!=null){renameApproved=false;performRename(true);}
         if(moveApproved&&pendingMove!=null)executeApprovedMove();
         requestInitialAccessIfNeeded();
@@ -997,8 +995,9 @@ public final class MainActivity extends Activity {
         for(ThumbRequest request:new ArrayList<>(pendingThumbs.values()))request.cancel();
         pendingThumbs.clear();thumbs.getQueue().clear();
         defaultCatalog=null;verifiedSnapshot=null;
-        // Hide and cancel everything immediately; cached public pixels may only be reused after a fresh matching census.
-        if(bitmapSnapshot==null||!photosAccess()||!videosAccess()){bitmapSnapshot=null;synchronized(cache){cache.evictAll();}}
+        // Detach all cached public pixels. Only an authorized snapshot can reattach its own cache.
+        if(bitmapSnapshot==null||!photosAccess()||!videosAccess()){cache.evictAll();}
+        bitmapSnapshot=null;cache=SmartIndex.newThumbnailCache();
         if(activeViewer!=null){activeViewer.dismiss();activeViewer=null;}
         activePhotoUri="";activePhotoView=null;
         ((BaseAdapter)grid.getAdapter()).notifyDataSetChanged();
@@ -1006,9 +1005,11 @@ public final class MainActivity extends Activity {
     private void resetAlbums(){
         album="";albumTitle="";albumCards=new JSONArray();destinationAlbums=new JSONArray();refreshChrome();
     }
-    private void scan(){
+    private void scan(){scan("explicit");}
+    private void scan(String reason){
         if(!foreground||destroyed||!initialized)return;
         invalidateMedia();
+        Log.d("GalleryRSPerf","scan_reason="+reason);
         final int token=scanGeneration;
         scanStartedAt=SystemClock.elapsedRealtime();
         final boolean photos=photosAccess(), videos=videosAccess(), selected=selectedAccess();
@@ -1026,15 +1027,23 @@ public final class MainActivity extends Activity {
             JSONArray data=null;SmartIndex.Snapshot indexed=null;
             // Never reuse persistent metadata for partial or single-kind access or API 29.
             if(Build.VERSION.SDK_INT>=30&&photos&&videos){
-                try{
-                    indexed=SmartIndex.refresh(getApplicationContext(),signal,
-                        ()->!destroyed&&foreground&&token==scanGeneration&&scope.equals(accessSnapshot()),
-                        (collection,volume,out,fallback,where,args)->collect(collection,volume,out,fallback,signal,where,args));
-                }catch(android.os.OperationCanceledException e){throw e;}
-                catch(Exception|LinkageError e){
-                    signal.throwIfCanceled();
-                    SmartIndex.clear(getApplicationContext());
-                    Log.d("GalleryRSPerf","index_fallback=1");
+                for(int attempt=0;attempt<2;attempt++){
+                    try{
+                        indexed=SmartIndex.refresh(getApplicationContext(),signal,
+                            ()->!destroyed&&foreground&&token==scanGeneration&&scope.equals(accessSnapshot()),
+                            (collection,volume,out,fallback,where,args)->collect(collection,volume,out,fallback,signal,where,args));
+                        break;
+                    }catch(android.os.OperationCanceledException e){throw e;}
+                    catch(SmartIndex.ChangedDuringScan e){
+                        signal.throwIfCanceled();
+                        Log.d("GalleryRSPerf","index_retry="+(attempt+1));
+                        // Provider races are not database corruption; keep persistent metadata.
+                    }catch(Exception|LinkageError e){
+                        signal.throwIfCanceled();
+                        SmartIndex.clear(getApplicationContext());
+                        Log.d("GalleryRSPerf","index_fallback=1 reason="+e.getClass().getSimpleName());
+                        break;
+                    }
                 }
             }else SmartIndex.clear(getApplicationContext());
             signal.throwIfCanceled();
@@ -1052,8 +1061,10 @@ public final class MainActivity extends Activity {
             runOnUiThread(()->{
                 if(destroyed||!foreground||token!=scanGeneration)return;
                 if(!scope.equals(accessSnapshot())){scan();return;}
-                if(authorized==null||authorized!=bitmapSnapshot){synchronized(cache){cache.evictAll();}}
+                cache.evictAll();
+                cache=authorized==null?SmartIndex.newThumbnailCache():authorized.thumbnails();
                 bitmapSnapshot=authorized;verifiedSnapshot=authorized;
+                Log.d("GalleryRSPerf","thumb_cache_bytes="+cache.size());
                 scanning=false;rawJson=snapshot;rawCount=count;
                 Log.d("GalleryRSPerf","scan_ms="+(SystemClock.elapsedRealtime()-started)+" items="+count);
                 renderCatalog(true);
@@ -1111,7 +1122,7 @@ public final class MainActivity extends Activity {
             else if(size==3){q.put("size_min",10*MIB);q.put("size_before",100*MIB);}
             else if(size==4){q.put("size_min",100*MIB);}
             if(format!=0)q.put("format_mimes",new JSONArray(Arrays.asList(FORMAT_MIMES[format].split("\\|"))));
-            JSONObject result=canonical?(authorized==null?new JSONObject(NativeCore.catalog(data,"{}")):authorized.defaultCatalog()):new JSONObject(NativeCore.catalog(data,q.toString()));
+            JSONObject result=canonical?(authorized==null?new JSONObject(NativeCore.catalog(data,"{}")):authorized.defaultCatalog()):(authorized==null?new JSONObject(NativeCore.catalog(data,q.toString())):authorized.query(q.toString()));
             runOnUiThread(()->publishCatalog(result,token,scope,showAlbums,showFavorites,requestedAlbum,text,k,started,canonical));
         }catch(Exception|LinkageError e){runOnUiThread(()->{if(!destroyed&&foreground&&token==queryGeneration){status.setText("Error en el núcleo Rust. Verifica la compilación del APK.");showLibraryState("No se pudo cargar la biblioteca.",false);}});}});
     }
@@ -1163,20 +1174,21 @@ public final class MainActivity extends Activity {
     }
     private final class ThumbRequest implements Runnable {
         final ImageView image;final String key,uri;final int generation,size;
+        final LruCache<String,Bitmap> requestCache;
         final CancellationSignal signal=new CancellationSignal();
         ThumbRequest(ImageView image,String key,String uri,int generation,int size){
-            this.image=image;this.key=key;this.uri=uri;this.generation=generation;this.size=size;
+            this.image=image;this.key=key;this.uri=uri;this.generation=generation;this.size=size;this.requestCache=cache;
         }
         void cancel(){thumbs.remove(this);signal.cancel();}
         @Override public void run(){
             Bitmap bitmap=null;
             try{
                 if(destroyed||!foreground||generation!=scanGeneration||signal.isCanceled())return;
-                Bitmap cached=cache.get(key);
+                Bitmap cached=requestCache.get(key);
                 bitmap=cached!=null?cached:getContentResolver().loadThumbnail(Uri.parse(uri),new Size(size,size),signal);
-                if(bitmap!=null)synchronized(cache){
+                if(bitmap!=null)synchronized(requestCache){
                     if(destroyed||!foreground||generation!=scanGeneration||signal.isCanceled())return;
-                    cache.put(key,bitmap);
+                    requestCache.put(key,bitmap);
                 }
             }catch(Exception ignored){}finally{
                 final Bitmap result=bitmap;
@@ -1757,5 +1769,5 @@ public final class MainActivity extends Activity {
         full.setPageListener(loadPhoto::accept);
         loadPhoto.accept(0);
     }
-    @Override protected void onDestroy(){destroyed=true;copyCancelled=true;pendingRename=null;pendingMove=null;fileWorker.shutdownNow();if(copyDialog!=null){copyDialog.dismiss();copyDialog=null;}if(activeViewer!=null){activeViewer.dismiss();activeViewer=null;}if(timeline!=null)timeline.cancelMotion();ui.removeCallbacks(mediaChanged);if(scanSignal!=null)scanSignal.cancel();cancelCatalogTask(pendingScan);cancelCatalogTask(pendingQuery);cancelViewerTask();for(ThumbRequest request:new ArrayList<>(pendingThumbs.values()))request.cancel();pendingThumbs.clear();search.removeCallbacks(searchAction);catalogWorker.shutdownNow();viewerWorker.shutdownNow();thumbs.shutdownNow();cache.evictAll();super.onDestroy();}
+    @Override protected void onDestroy(){destroyed=true;copyCancelled=true;pendingRename=null;pendingMove=null;fileWorker.shutdownNow();if(copyDialog!=null){copyDialog.dismiss();copyDialog=null;}if(activeViewer!=null){activeViewer.dismiss();activeViewer=null;}if(timeline!=null)timeline.cancelMotion();ui.removeCallbacks(mediaChanged);if(scanSignal!=null)scanSignal.cancel();cancelCatalogTask(pendingScan);cancelCatalogTask(pendingQuery);cancelViewerTask();for(ThumbRequest request:new ArrayList<>(pendingThumbs.values()))request.cancel();pendingThumbs.clear();search.removeCallbacks(searchAction);catalogWorker.shutdownNow();viewerWorker.shutdownNow();thumbs.shutdownNow();if(bitmapSnapshot==null)cache.evictAll();super.onDestroy();}
 }

@@ -2,7 +2,7 @@
 
 Galería Android ligera, local y de código abierto con núcleo Rust y puente Java/JNI para MediaStore. Sin cuentas, backend, publicidad ni permiso INTERNET. Proyecto independiente de QuickPic, licencia MIT.
 
-**Estado:** v0.4.0 RC3.1 — LUMEN Format Search, rama de validación. RC3 de fecha y tamaño validada por el usuario y fusionada a `main`. RC3.1 pendiente de Docker local y teléfono. Android 10+, índice incremental Android 11+ con acceso completo; no publicación pública.
+**Estado:** v0.4.0 RC3.2 — LUMEN Resume Stability, rama de validación. RC3.1 fusionada a `main` por autorización del usuario; recarga recurrente reportada. RC3.2 pendiente de compilación y medición. Android 10+, índice incremental Android 11+ con acceso completo; no publicación pública.
 
 
 ## Cierre interno v0.3.0 — LUMEN File Management & Privacy
@@ -114,3 +114,7 @@ Desde Filtros y orden > Búsqueda avanzada: combinar nombre/álbum, tipo de medi
 
 ## v0.4.0 RC3.1 — LUMEN Format Search
 Añade formato multimedia en Búsqueda avanzada con 17 grupos MIME predefinidos (JPEG/JPG, PNG, WebP, GIF, HEIC/HEIF, AVIF, BMP, TIFF, DNG, MP4/M4V, MOV, MKV, WebM, AVI, 3GP/3G2, MPEG y WMV). No infiere el formato a partir de la extensión; los formatos no incluidos se muestran con Cualquier formato. Combina filtros en Rust sin modificar los archivos. Conserva el estado al rotar y no altera la bóveda. Pendiente validación local. La paginación real del catálogo en la interfaz permanece pendiente antes del cierre de v0.4.0.
+
+
+## v0.4.0 RC3.2 — LUMEN Resume Stability
+Mantiene miniaturas públicas en RAM dentro de la instantánea del proceso, no de la Activity. Solo se conectan a la UI después de un censo nuevo con coincidencia exacta de URI/generación y versión del proveedor/volúmenes/zona horaria; acceso parcial y revocado no reutilizan imágenes. Cambios globales del proveedor no invalidan una instantánea si las filas visibles coinciden y la época permanece estable durante el escaneo. Reintenta una vez carreras transitorias sin borrar SQLite; otros errores conservan el fallback. Hasta dos consultas filtradas pequeñas se memorizan por instantánea. Los cierres reales del proceso siguen requiriendo carga inicial. Registra scan_reason, index_memory_hit, index_retry, thumb_cache_bytes y métricas existentes, sin nombres ni rutas. Sin caché de imágenes en disco, permisos nuevos ni CI; paginación pendiente.

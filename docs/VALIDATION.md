@@ -210,3 +210,7 @@ RC2.2 accepted by user and fast-forwarded to main (5e955e403cf6c4c2b050527081f1e
 
 ## 0.4 RC3.1 — Format Search
 User confirmed RC3 date and size filters work; integrated into main. RC3.1 adds MIME-based format groups and tests for aliases, generic MIME, wrong filename extensions, combined favorites/date/size/name/album filters and unfiltered album totals. On phone verify JPEG/PNG and video formats available on the device, combined filters, clear, rotate, favorites, unchanged unfiltered views and vault. No local build/tests performed here; no CI. True UI pagination remains pending.
+
+
+## 0.4 RC3.2 — Resume Stability
+User requested RC3.1 merge and reported recurrence of reload seen in earlier video. Source comparison confirmed RC2.2 fast paths were not removed, but cache belonged to Activity, and warm snapshot matching included global provider generations even when all visible URI/generations matched. RC3.2 keeps a bounded cache on verified process snapshots, requires fresh authorized census before attachment, retries transient races without wiping SQLite, and memoizes bounded filtered queries. Verify repeated Home/resume, Back/reopen (Activity recreation), cold force-stop/reopen separately, Fotos/Álbumes/Favoritos with filters, external add/delete/rename, permission revocation and partial access, theme/rotation, vault unchanged. Capture `adb logcat -s GalleryRSPerf:D` for scan_reason, index_memory_hit, index_retry, thumb_cache_bytes, scan_ms, query_ms, first_thumb_ready_ms. No device timings or new APK generated here. No CI.

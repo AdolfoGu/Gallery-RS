@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 RC3.2 — LUMEN Resume Stability (pending validation)
+
+- Bind bounded public thumbnail cache to the verified in-process snapshot rather than Activity lifetime; never attach it before current authorization and exact live census.
+- Permit reuse across unrelated MediaStore global generation changes with identical visible URI/generations and stable scan epoch; retry transient provider races without discarding SQLite.
+- Memoize up to two bounded filtered results per snapshot, add reason/cache diagnostics. Cold process startup remains a separate path; no benchmark claimed, no CI.
+
 ## 0.4.0 RC3.1 — LUMEN Format Search (pending validation)
 
 - Add 17 predefined MIME format groups to advanced search, combine with existing filters; no extension-only guesses.

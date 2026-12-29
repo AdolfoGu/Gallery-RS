@@ -5,6 +5,8 @@ import android.content.ContentUris;
 import android.content.ContentValues;
 import android.content.Context;
 import android.database.Cursor;
+import android.graphics.Bitmap;
+import android.util.LruCache;
 import android.database.sqlite.SQLiteDatabase;
 import android.net.Uri;
 import android.os.Build;
@@ -29,17 +31,45 @@ final class SmartIndex {
     private static final String FILE="lumen-public-index-v1.db";
     private static final int MAX_MEMORY_ROWS=30000;
     private static Snapshot warm;
+    static LruCache<String,Bitmap> newThumbnailCache(){
+        return new LruCache<String,Bitmap>((int)Math.max(4L*1024*1024,Math.min(32L*1024*1024,Runtime.getRuntime().maxMemory()/16))){
+            @Override protected int sizeOf(String key,Bitmap bitmap){return bitmap.getAllocationByteCount();}
+        };
+    }
+    static final class ChangedDuringScan extends IOException {
+        ChangedDuringScan(String message){super(message);}
+    }
     static final class Snapshot {
         private final Epoch epoch;
         private final Map<String,Live> live;
         final String json;
         final int count;
         private JSONObject defaultCatalog;
+        private LruCache<String,Bitmap> thumbnails;
+        private final LinkedHashMap<String,JSONObject> recentQueries=new LinkedHashMap<>(4,0.75f,true);
+        synchronized LruCache<String,Bitmap> thumbnails(){
+            if(thumbnails==null)thumbnails=newThumbnailCache();
+            return thumbnails;
+        }
+        synchronized void dropThumbnails(){if(thumbnails!=null)thumbnails.evictAll();}
+        synchronized JSONObject query(String request)throws Exception{
+            JSONObject result=recentQueries.get(request);
+            if(result==null){
+                result=new JSONObject(NativeCore.catalog(json,request));
+                JSONArray items=result.optJSONArray("items");
+                // Bound the number and size of memoized filtered results.
+                if(items!=null&&items.length()<=10000&&request.length()<=65536){
+                    recentQueries.put(request,result);
+                    while(recentQueries.size()>2)recentQueries.remove(recentQueries.keySet().iterator().next());
+                }
+            }
+            return result;
+        }
         Snapshot(Epoch epoch,Map<String,Live> live,JSONArray rows){
             this.epoch=epoch;this.live=live;json=rows.toString();count=rows.length();
         }
         boolean matches(Epoch current,Map<String,Live> rows){
-            if(!epoch.same(current)||live.size()!=rows.size())return false;
+            if(!epoch.sameNamespace(current)||live.size()!=rows.size())return false;
             for(Live row:rows.values()){
                 Live old=live.get(row.uri);
                 if(old==null||old.generation!=row.generation)return false;
@@ -57,7 +87,7 @@ final class SmartIndex {
     private static File file(Context c){return new File(c.getNoBackupFilesDir(),FILE);}
     // Delete only this disposable database and its sidecars, never vault or media files.
     static void clear(Context c){
-        synchronized(IO){warm=null;try{SQLiteDatabase.deleteDatabase(file(c));}catch(RuntimeException ignored){}}
+        synchronized(IO){if(warm!=null)warm.dropThumbnails();warm=null;try{SQLiteDatabase.deleteDatabase(file(c));}catch(RuntimeException ignored){}}
     }
     private static void check(CancellationSignal signal,BooleanSupplier allowed){
         signal.throwIfCanceled();if(!allowed.getAsBoolean())throw new OperationCanceledException();
@@ -93,7 +123,8 @@ final class SmartIndex {
             JSONObject volumes=new JSONObject();for(Map.Entry<String,String> e:versions.entrySet())volumes.put(e.getKey(),e.getValue());
             object.put("volumes",volumes);return object.toString();
         }
-        boolean same(Epoch other){return versions.equals(other.versions)&&generations.equals(other.generations)&&zone.equals(other.zone);}
+        boolean sameNamespace(Epoch other){return versions.equals(other.versions)&&zone.equals(other.zone);}
+        boolean same(Epoch other){return sameNamespace(other)&&generations.equals(other.generations);}
     }
     private static final class Live {
         final Uri collection;final String volume,fallback;final long id,generation;final String uri;
@@ -116,7 +147,7 @@ final class SmartIndex {
     private static void acceptFresh(JSONArray batch,Uri collection,Map<String,Live> live,Set<String> missing,Map<String,JSONObject> fresh,CancellationSignal signal,BooleanSupplier allowed)throws Exception{
         for(int i=0;i<batch.length();i++){
             check(signal,allowed);JSONObject row=batch.getJSONObject(i);String uri=row.getString("uri");Live expected=live.get(uri);
-            if(expected==null||!missing.contains(uri)||!expected.collection.equals(collection)||row.optLong("generation",-1)!=expected.generation||fresh.put(uri,row)!=null)throw new IOException("Live row changed");
+            if(expected==null||!missing.contains(uri)||!expected.collection.equals(collection)||row.optLong("generation",-1)!=expected.generation||fresh.put(uri,row)!=null)throw new ChangedDuringScan("Live row changed");
         }
     }
     static Snapshot refresh(Context context,CancellationSignal signal,BooleanSupplier allowed,Collector collector)throws Exception{
@@ -133,11 +164,11 @@ final class SmartIndex {
             if(warm!=null&&warm.matches(epoch,live)){
                 signal.throwIfCanceled();
                 if(!guard.force())throw new OperationCanceledException();
-                if(!epoch.same(new Epoch(context)))throw new IOException("MediaStore changed before memory reuse");
+                if(!epoch.same(new Epoch(context)))throw new ChangedDuringScan("MediaStore changed before memory reuse");
                 Log.d("GalleryRSPerf","index_memory_hit=1 index_ms="+(SystemClock.elapsedRealtime()-start)+" reused="+live.size());
                 return warm;
             }
-            warm=null;
+            if(warm!=null)warm.dropThumbnails();warm=null;
             File path=file(context);
             try(SQLiteDatabase db=SQLiteDatabase.openOrCreateDatabase(path,null)){
                 if(db.getVersion()!=0&&db.getVersion()!=SCHEMA)throw new IOException("Unsupported cache schema");
@@ -201,7 +232,7 @@ final class SmartIndex {
                         acceptFresh(batch,first.collection,live,missing,fresh,signal,allowed);
                     }
                 }
-                if(fresh.size()!=missing.size())throw new IOException("Live row disappeared");
+                if(fresh.size()!=missing.size())throw new ChangedDuringScan("Live row disappeared");
                 JSONArray result=new JSONArray();
                 for(Live key:live.values()){
                     check(signal,allowed);JSONObject row=missing.contains(key.uri)?fresh.get(key.uri):cached.get(key.uri);
@@ -210,7 +241,7 @@ final class SmartIndex {
                 }
                 // Reject a scan that raced a provider update, volume change or timezone change.
                 signal.throwIfCanceled();if(!guard.force())throw new OperationCanceledException();
-            if(!epoch.same(new Epoch(context)))throw new IOException("MediaStore changed during index scan");
+            if(!epoch.same(new Epoch(context)))throw new ChangedDuringScan("MediaStore changed during index scan");
                 int removed=0;
                 if(!reuse||!fresh.isEmpty()||cached.size()!=live.size()){
                 db.beginTransaction();
@@ -230,8 +261,8 @@ final class SmartIndex {
                 }finally{db.endTransaction();}
                 }
                 signal.throwIfCanceled();if(!guard.force())throw new OperationCanceledException();
-                if(!epoch.same(new Epoch(context)))throw new IOException("MediaStore changed before publication");
-                Log.d("GalleryRSPerf","index_ms="+(SystemClock.elapsedRealtime()-start)+" reused="+(live.size()-fresh.size())+" refreshed="+fresh.size()+" removed="+removed);
+                if(!epoch.same(new Epoch(context)))throw new ChangedDuringScan("MediaStore changed before publication");
+                Log.d("GalleryRSPerf","index_memory_hit=0 index_ms="+(SystemClock.elapsedRealtime()-start)+" reused="+(live.size()-fresh.size())+" refreshed="+fresh.size()+" removed="+removed);
                 Snapshot snapshot=new Snapshot(epoch,live,result);
                 if(snapshot.count<=MAX_MEMORY_ROWS)warm=snapshot;
                 return snapshot;
