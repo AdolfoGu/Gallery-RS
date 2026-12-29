@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0 RC3.2 — LUMEN Vault Thumbnail Cache (pending validation)
+
+- Adaptive memory cache, shared-size private thumbnails, two bounded workers, deduplicated/cancelled requests and small idle prefetch.
+- Encrypted bounded private thumbnail cache reused across sessions; delete cache on record retirement and clear decoded bitmaps on lock. Original media unchanged.
+
 ## 0.3.0 RC3.1 — LUMEN Quick Delete (pending validation)
 
 - Add delete shortcuts beside share (public selection) and select all (private selection), preserving existing confirmation and operation behavior.

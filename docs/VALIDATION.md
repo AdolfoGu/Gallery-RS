@@ -157,3 +157,6 @@ RC3 follow-up: process-wide synchronization for AtomicFile metadata readers/writ
 
 ## RC3.1 — Quick Delete
 User reports RC3 in order and requests toolbar shortcuts. Shared delete vector, direct public trash action adjacent to share and private permanent delete action adjacent to select all. Both route through prior confirmation and limit; no new deletion path. Test one/many, cancel, over 100, Android 10 public button hidden, private lock and narrow portrait. Local Docker and phone validation pending. No CI.
+
+## RC3.2 — Vault Thumbnail Cache
+RC3.1 reported working. Compare initial cold load vs repeated scroll, return after lock/unlock, video thumbnails, density changes, fast scroll, mixed files, memory pressure and delete/move cache invalidation; confirm no thumbnails exposed to gallery or screenshots and no original mutation. Disk cache is encrypted and bounded, no permissions or dependencies. Legacy encrypted videos still use placeholder. Local build/Lint/device and timing measurements pending; no CI.

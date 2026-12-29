@@ -29,6 +29,8 @@ final class VaultStore {
     private static final SecureRandom RANDOM=new SecureRandom();
     // AtomicFile readers and writers must not overlap, including another Activity instance.
     private static final Object RECORD_IO=new Object();
+    private static final long THUMB_DISK_LIMIT=48L*1024*1024;
+    private static final int THUMB_MAX_BYTES=512*1024, THUMB_MAX_FILES=1200;
     private final Context context;
     private final SharedPreferences prefs;
     private final File dir;
@@ -328,6 +330,62 @@ final class VaultStore {
             }
         }
     }
+    // Cache only encrypted, disposable previews. Never cache original media or plaintext on disk.
+    private File thumbnailDirectory(){return new File(dir,".thumbs-v2");}
+    private File thumbnailFile(Entry entry)throws IOException{
+        file(entry.id); // Reuse the existing strict UUID validation.
+        return new File(thumbnailDirectory(),entry.id+".thumb");
+    }
+    private String thumbnailAad(Entry entry){return entry.id+":thumb-v2:"+entry.size;}
+    byte[] readThumbnail(Entry entry,byte[] key,BooleanSupplier allowed)throws Exception{
+        synchronized(RECORD_IO){
+            requireKey(key);requireActive(allowed);
+            File cached=thumbnailFile(entry);
+            if(!cached.isFile())return null;
+            byte[] encrypted=null,plain=null;
+            try{
+                try(InputStream in=new android.util.AtomicFile(cached).openRead()){
+                    encrypted=readLimited(in,THUMB_MAX_BYTES+28,allowed);
+                }
+                plain=unpack(new SecretKeySpec(key,"AES"),encrypted,thumbnailAad(entry));
+                requireActive(allowed);cached.setLastModified(System.currentTimeMillis());
+                byte[] result=plain;plain=null;return result;
+            }catch(Exception e){
+                if(allowed.getAsBoolean())new android.util.AtomicFile(cached).delete();
+                return null;
+            }finally{wipe(encrypted);wipe(plain);}
+        }
+    }
+    void saveThumbnail(Entry entry,byte[] key,byte[] compressed,BooleanSupplier allowed)throws Exception{
+        if(compressed.length==0||compressed.length>THUMB_MAX_BYTES)return;
+        synchronized(RECORD_IO){
+            requireActive(allowed);currentEntryLocked(entry,key);
+            File folder=thumbnailDirectory();
+            if(!folder.isDirectory()&&!folder.mkdirs())return;
+            byte[] encrypted=pack(cipher(Cipher.ENCRYPT_MODE,new SecretKeySpec(key,"AES"),null),compressed,thumbnailAad(entry));
+            android.util.AtomicFile atomic=new android.util.AtomicFile(thumbnailFile(entry));
+            FileOutputStream out=null;
+            try{
+                requireActive(allowed);out=atomic.startWrite();out.write(encrypted);requireActive(allowed);atomic.finishWrite(out);out=null;
+                trimThumbnailsLocked();
+            }finally{if(out!=null)atomic.failWrite(out);wipe(encrypted);}
+        }
+    }
+    private void trimThumbnailsLocked(){
+        File[] files=thumbnailDirectory().listFiles((folder,name)->name.endsWith(".thumb"));
+        if(files==null)return;
+        long total=0;for(File f:files)total+=f.length();
+        if(total<=THUMB_DISK_LIMIT&&files.length<=THUMB_MAX_FILES)return;
+        Arrays.sort(files,Comparator.comparingLong(File::lastModified));int remaining=files.length;
+        for(File f:files){
+            if(total<=THUMB_DISK_LIMIT&&remaining<=THUMB_MAX_FILES)break;
+            long bytes=f.length();new android.util.AtomicFile(f).delete();
+            if(!f.exists()){total-=bytes;remaining--;}
+        }
+    }
+    private void removeThumbnailLocked(Entry entry){
+        try{new android.util.AtomicFile(thumbnailFile(entry)).delete();}catch(Exception ignored){}
+    }
     private Entry currentEntry(Entry expected,byte[] key)throws Exception{
         synchronized(RECORD_IO){return currentEntryLocked(expected,key);}
     }
@@ -406,6 +464,7 @@ final class VaultStore {
             retired.renameTo(source);
             throw new IOException("No se pudo retirar el archivo privado.");
         }
+        removeThumbnailLocked(entry);
     }
     void recoverCopy(Entry entry,byte[] key,String path,BooleanSupplier allowed)throws Exception{recover(entry,key,path,false,allowed);}
     void recover(Entry entry,byte[] key,String path,boolean move,BooleanSupplier allowed)throws Exception{
