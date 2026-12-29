@@ -104,7 +104,7 @@ public final class VaultActivity extends Activity {
     }
     private Button action(String title,Runnable run,boolean primary){
         Button b=new Button(this);b.setAllCaps(false);b.setText(title);b.setTextSize(15);b.setTextColor(primary?onAccent:foregroundColor);
-        b.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));b.setMinHeight(dp(48));b.setMinimumHeight(dp(48));b.setPadding(dp(14),dp(8),dp(14),dp(8));
+        b.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));b.setMinHeight(dp(48));b.setMinimumHeight(dp(48));b.setPadding(dp(14),dp(8),dp(14),dp(8));
         b.setBackground(ripple(primary?accent:surface,14,primary?0:outline));b.setOnClickListener(w->run.run());return b;
     }
     private Button button(String title,Runnable run){return action(title,run,false);}
