@@ -26,9 +26,10 @@ Owner: technical/product direction delegated by Adolfo. Priority: P0 mandatory, 
 | GR-008 | 0.2 RC3 | P1 | Native integrated local video via pinned Media3 1.6.1; content-only source, play/pause/seek/mute, 10s skips, immersive controls, paused rotation restore, release on dismissal and access invalidation, errors. User accepted 13/13 on main. |
 | GR-009 | 0.2 RC4 | P1 | GIF/animated WebP via Android ImageDecoder and AnimatedImageDrawable; repeat, pause/resume, zoom, slide, read-only metadata, bounded dimensions, static fallback and lifecycle stop. User accepted 13/13 on main. |
 | GR-045 | 0.2.0 | P0 | Internal closure of Media Experience: version metadata, local Docker build, APK verification, upgrade smoke test, preserve validated baseline; no public release. |
-| GR-010 | 0.3 RC1 | P0 | Native share using scoped content URI, batch selection, read-only details. |
+| GR-010 | 0.3 RC1 | P0 | Long-press URI-based batch selection in timeline/album, select all filtered results, contextual toolbar, single/multiple native share with temporary read grants and ClipData, 100-item send limit, reset on catalog/scope invalidation; photo viewer direct share. Pending local acceptance. |
 | GR-011 | 0.3 RC2 | P0 | Rename/copy/move via MediaStore or SAF with consent, collisions handled; never delete source before verified copy. |
 | GR-012 | 0.3 RC3 | P0 | Trash/restore and permanent deletion with explicit confirmation; fail safely on denial; test only synthetic fixtures initially. |
+| GR-046 | 0.3 RC4 | P0 | File safety regression audit: consent, collision handling, failed operations, source integrity, partial access, cancellation and no unintended modification. |
 | GR-013 | 0.4 RC1 | P0 | Rust-owned persistent local index (SQLite), incremental updates, paging; never expose ungranted media. |
 | GR-014 | 0.4 RC2 | P1 | Favorites, album pinning, sorting, optional hidden-album display (not a security vault). |
 | GR-015 | 0.4 RC3 | P1 | Search names, albums, media type, date and size, offline. |

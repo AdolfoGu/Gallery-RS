@@ -16,6 +16,7 @@ import android.text.format.Formatter;
 import android.view.inputmethod.InputMethodManager;
 import android.content.ContentUris;
 import android.content.Intent;
+import android.content.ClipData;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.database.ContentObserver;
@@ -72,7 +73,12 @@ public final class MainActivity extends Activity {
     private static final String INITIAL_ACCESS_HANDLED="initial_access_handled";
     private int BG=0xff111318, FG=0xffeef1f8, PANEL=0xff1b1f27, ACCENT=0xffa9c7ff, SECONDARY=0xffb9c2d0, SELECTED=0xff28436a;
     private boolean landscape, light, albumScreen=false, searchVisible=false;
-    private LinearLayout root, searchRow;
+    private LinearLayout root, searchRow, normalBar, selectionBar;
+    private TextView selectionTitle;
+    private ImageButton selectionAll, selectionShare;
+    private final LinkedHashSet<String> selectedUris=new LinkedHashSet<>();
+    private boolean selecting=false;
+    private static final int MAX_SHARE_ITEMS=100;
     private TextView status, title, photosTab, albumsTab, mediaFilter;
     private ImageButton backButton, filterButton;
     private GridView grid;
@@ -145,6 +151,141 @@ public final class MainActivity extends Activity {
         grid.setColumnWidth(dp(albumScreen?154:108));
         grid.setVisibility(timelineMode()?View.GONE:View.VISIBLE);
         timeline.setVisibility(timelineMode()?View.VISIBLE:View.GONE);
+        updateSelectionChrome();
+    }
+    private boolean selectionAccess(){
+        return !albumScreen&&foreground&&!destroyed&&!scanning&&access()&&publishedScope.equals(accessSnapshot());
+    }
+    private JSONObject findCurrentMedia(String uri){
+        if(uri==null||uri.isEmpty())return null;
+        for(int i=0;i<items.length();i++){
+            JSONObject item=items.optJSONObject(i);
+            if(item!=null&&uri.equals(item.optString("uri")))return item;
+        }
+        return null;
+    }
+    private boolean shareable(JSONObject item){
+        if(item==null)return false;
+        String mime=item.optString("mime"),value=item.optString("uri");
+        return !value.isEmpty()&&"content".equals(Uri.parse(value).getScheme())&&(mime.startsWith("image/")||mime.startsWith("video/"));
+    }
+    private void updateSelectionChrome(){
+        if(selectionBar==null)return;
+        normalBar.setVisibility(selecting?View.GONE:View.VISIBLE);
+        selectionBar.setVisibility(selecting?View.VISIBLE:View.GONE);
+        searchRow.setVisibility(!selecting&&searchVisible?View.VISIBLE:View.GONE);
+        mediaFilter.setVisibility(!selecting&&!albumScreen?View.VISIBLE:View.GONE);
+        selectionTitle.setText(selectedUris.size()+" seleccionados");
+        selectionShare.setEnabled(!selectedUris.isEmpty());selectionShare.setAlpha(selectedUris.isEmpty()?0.4f:1f);
+        boolean all=items.length()>0&&selectedUris.size()==items.length();
+        selectionAll.setContentDescription(all?"Deseleccionar todo":"Seleccionar todo");
+        selectionAll.setSelected(all);selectionAll.setColorFilter(all?ACCENT:FG);
+    }
+    private void decorateSelection(FrameLayout tile,String uri){
+        tile.setTag(uri);
+        boolean selected=selecting&&selectedUris.contains(uri);
+        tile.setSelected(selected);
+        GradientDrawable border=new GradientDrawable();
+        border.setColor(selected?(light?0x22345da8:0x33a9c7ff):Color.TRANSPARENT);
+        border.setStroke(selected?dp(3):0,ACCENT);
+        tile.setForeground(selected?border:null);
+        TextView mark=(TextView)tile.findViewWithTag("lumen_selection_mark");
+        if(mark==null){
+            mark=new TextView(this);mark.setTag("lumen_selection_mark");mark.setGravity(Gravity.CENTER);mark.setTextSize(16);
+            mark.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(dp(26),dp(26),Gravity.TOP|Gravity.END);
+            lp.setMargins(0,dp(5),dp(5),0);tile.addView(mark,lp);
+        }
+        mark.setVisibility(selecting&&!uri.isEmpty()?View.VISIBLE:View.GONE);
+        mark.setText(selected?"✓":"");mark.setTextColor(light?Color.WHITE:0xff111318);
+        GradientDrawable dot=rounded(selected?ACCENT:0x66000000,20);
+        if(!selected)dot.setStroke(dp(2),Color.WHITE);
+        mark.setBackground(dot);
+        if(tile.getChildCount()>0&&tile.getChildAt(0) instanceof ImageView){
+            ImageView img=(ImageView)tile.getChildAt(0);
+            img.setSelected(selected);
+        }
+    }
+    private void refreshSelection(){
+        updateSelectionChrome();
+        if(grid!=null)for(int i=0;i<grid.getChildCount();i++){
+            View child=grid.getChildAt(i);
+            if(child instanceof LinearLayout&&((LinearLayout)child).getChildCount()>0){
+                View tile=((LinearLayout)child).getChildAt(0);
+                if(tile instanceof FrameLayout&&tile.getTag() instanceof String)decorateSelection((FrameLayout)tile,(String)tile.getTag());
+            }
+        }
+        if(timeline!=null)for(int i=0;i<timeline.getChildCount();i++){
+            View row=timeline.getChildAt(i);
+            if(row instanceof TimelineBlock){
+                TimelineBlock block=(TimelineBlock)row;
+                for(int k=0;k<block.getChildCount();k++){
+                    View tile=block.getChildAt(k);
+                    if(tile instanceof FrameLayout&&tile.getTag() instanceof String)decorateSelection((FrameLayout)tile,(String)tile.getTag());
+                }
+            }
+        }
+    }
+    private void exitSelection(){
+        if(!selecting&&selectedUris.isEmpty())return;
+        selecting=false;selectedUris.clear();refreshSelection();
+    }
+    private boolean toggleSelected(JSONObject item){
+        if(!selectionAccess()||!shareable(item))return false;
+        String uri=item.optString("uri");
+        if(!selecting){selecting=true;hideKeyboard();}
+        if(!selectedUris.add(uri))selectedUris.remove(uri);
+        if(selectedUris.isEmpty())selecting=false;
+        refreshSelection();return true;
+    }
+    private void selectAllMedia(){
+        if(!selecting||!selectionAccess())return;
+        if(selectedUris.size()==items.length()){exitSelection();return;}
+        selectedUris.clear();
+        for(int i=0;i<items.length();i++){
+            JSONObject item=items.optJSONObject(i);if(shareable(item))selectedUris.add(item.optString("uri"));
+        }
+        if(selectedUris.isEmpty())selecting=false;
+        refreshSelection();
+    }
+    private void shareSelected(){
+        if(!selecting||!selectionAccess()||selectedUris.isEmpty())return;
+        if(selectedUris.size()>MAX_SHARE_ITEMS){
+            new AlertDialog.Builder(this).setTitle("Selecciona menos archivos")
+                .setMessage("Por estabilidad, comparte hasta "+MAX_SHARE_ITEMS+" archivos por envío. No se enviará ninguno hasta reducir la selección.")
+                .setPositiveButton("Aceptar",null).show();return;
+        }
+        ArrayList<JSONObject> list=new ArrayList<>();
+        for(String uri:selectedUris){
+            JSONObject item=findCurrentMedia(uri);
+            if(!shareable(item)){exitSelection();Toast.makeText(this,"La biblioteca cambió. Selecciona los archivos nuevamente.",Toast.LENGTH_SHORT).show();return;}
+            list.add(item);
+        }
+        shareMedia(list);
+    }
+    private void shareMedia(ArrayList<JSONObject> list){
+        if(!selectionAccess()||list.isEmpty()||list.size()>MAX_SHARE_ITEMS)return;
+        ArrayList<Uri> uris=new ArrayList<>();
+        boolean photos=false,videos=false;
+        for(JSONObject item:list){
+            if(!shareable(item))return;
+            String mime=item.optString("mime");
+            photos|=mime.startsWith("image/");videos|=mime.startsWith("video/");
+            uris.add(Uri.parse(item.optString("uri")));
+        }
+        String type=uris.size()==1?list.get(0).optString("mime"):photos&&videos?"*/*":photos?"image/*":"video/*";
+        Intent intent=new Intent(uris.size()==1?Intent.ACTION_SEND:Intent.ACTION_SEND_MULTIPLE);
+        intent.setType(type);
+        if(uris.size()==1)intent.putExtra(Intent.EXTRA_STREAM,uris.get(0));
+        else intent.putParcelableArrayListExtra(Intent.EXTRA_STREAM,uris);
+        ClipData clip=new ClipData("Archivos multimedia",new String[]{type},new ClipData.Item(uris.get(0)));
+        for(int n=1;n<uris.size();n++)clip.addItem(new ClipData.Item(uris.get(n)));
+        intent.setClipData(clip);intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        try{
+            Intent chooser=Intent.createChooser(intent,"Compartir");
+            chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(chooser);
+        }catch(RuntimeException e){Toast.makeText(this,"No se pudieron compartir los archivos seleccionados.",Toast.LENGTH_SHORT).show();}
     }
     private void hideKeyboard(){
         ((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(search.getWindowToken(),0);
@@ -157,7 +298,8 @@ public final class MainActivity extends Activity {
         else {hideKeyboard();search.setText("");}
     }
     private void switchSection(boolean showAlbums,String selected,String label){
-        if(albumScreen==showAlbums&&album.equals(selected))return;
+        if(albumScreen==showAlbums&&album.equals(selected)){exitSelection();return;}
+        exitSelection();
         ++queryGeneration;cancelCatalogTask(pendingQuery);pendingQuery=null;
         albumScreen=showAlbums;album=selected;albumTitle=label;restorePosition=-1;restoreTop=0;restoreMedia=-1;
         items=new JSONArray();albumCards=new JSONArray();clearTimeline();search.removeCallbacks(searchAction);search.setText("");search.removeCallbacks(searchAction);searchVisible=false;hideKeyboard();
@@ -172,6 +314,7 @@ public final class MainActivity extends Activity {
     }
     private void selectMediaKind(String value){
         if(kind.equals(value))return;
+        exitSelection();
         kind=value;restorePosition=-1;restoreMedia=-1;updateMediaFilter();
         items=new JSONArray();clearTimeline();clearTileImages(grid);
         ((BaseAdapter)grid.getAdapter()).notifyDataSetChanged();
@@ -234,7 +377,7 @@ public final class MainActivity extends Activity {
         albumsTab=navTab("Álbumes",R.drawable.ic_lumen_albums,()->switchSection(true,"",""));
         if(landscape){nav.addView(photosTab,new LinearLayout.LayoutParams(-1,dp(56)));nav.addView(albumsTab,new LinearLayout.LayoutParams(-1,dp(56)));shell.addView(nav,new LinearLayout.LayoutParams(dp(76),-1));shell.addView(content,new LinearLayout.LayoutParams(0,-1,1));}
         else {nav.addView(photosTab,new LinearLayout.LayoutParams(0,dp(52),1));nav.addView(albumsTab,new LinearLayout.LayoutParams(0,dp(52),1));shell.addView(content,new LinearLayout.LayoutParams(-1,0,1));shell.addView(nav,new LinearLayout.LayoutParams(-1,-2));}
-        LinearLayout bar=new LinearLayout(this);bar.setGravity(Gravity.CENTER_VERTICAL);bar.setPadding(dp(8),0,dp(4),0);
+        LinearLayout bar=new LinearLayout(this);normalBar=bar;bar.setGravity(Gravity.CENTER_VERTICAL);bar.setPadding(dp(8),0,dp(4),0);
         backButton=iconButton(R.drawable.ic_lumen_back,"Volver a álbumes",()->switchSection(true,"",""));
         bar.addView(backButton,new LinearLayout.LayoutParams(dp(48),dp(48)));
         title=new TextView(this);title.setTextSize(22);title.setTextColor(FG);title.setSingleLine(true);title.setEllipsize(android.text.TextUtils.TruncateAt.END);title.setPadding(dp(4),0,0,0);bar.addView(title,new LinearLayout.LayoutParams(0,-2,1));
@@ -242,6 +385,12 @@ public final class MainActivity extends Activity {
         filterButton=iconButton(R.drawable.ic_lumen_filter,"Filtros y orden",()->openFilters(filterButton));bar.addView(filterButton,new LinearLayout.LayoutParams(dp(48),dp(48)));
         ImageButton more=iconButton(R.drawable.ic_lumen_more,"Más opciones",()->{});more.setOnClickListener(v->openMenu(v));bar.addView(more,new LinearLayout.LayoutParams(dp(48),dp(48)));
         content.addView(bar,new LinearLayout.LayoutParams(-1,dp(52)));
+        selectionBar=new LinearLayout(this);selectionBar.setGravity(Gravity.CENTER_VERTICAL);selectionBar.setBackgroundColor(PANEL);selectionBar.setPadding(dp(4),0,dp(4),0);
+        ImageButton selectionClose=iconButton(R.drawable.ic_lumen_close,"Cancelar selección",this::exitSelection);selectionBar.addView(selectionClose,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        selectionTitle=new TextView(this);selectionTitle.setTextColor(FG);selectionTitle.setTextSize(18);selectionTitle.setSingleLine(true);selectionTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);selectionBar.addView(selectionTitle,new LinearLayout.LayoutParams(0,-2,1));
+        selectionAll=iconButton(R.drawable.ic_lumen_select_all,"Seleccionar todo",this::selectAllMedia);selectionBar.addView(selectionAll,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        selectionShare=iconButton(R.drawable.ic_lumen_share,"Compartir seleccionados",this::shareSelected);selectionBar.addView(selectionShare,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        selectionBar.setVisibility(View.GONE);content.addView(selectionBar,new LinearLayout.LayoutParams(-1,dp(52)));
         searchRow=new LinearLayout(this);searchRow.setGravity(Gravity.CENTER_VERTICAL);searchRow.setPadding(dp(12),0,dp(12),0);
         search=new EditText(this);search.setSingleLine(true);search.setTextSize(16);search.setTextColor(FG);search.setHintTextColor(SECONDARY);search.setBackground(rounded(PANEL,16));search.setPadding(dp(14),0,dp(14),0);
         searchRow.addView(search,new LinearLayout.LayoutParams(-1,dp(48)));content.addView(searchRow,new LinearLayout.LayoutParams(-1,-2));
@@ -254,13 +403,15 @@ public final class MainActivity extends Activity {
         grid.setRecyclerListener(v->{if(v instanceof LinearLayout&&((LinearLayout)v).getChildCount()>0&&((LinearLayout)v).getChildAt(0) instanceof FrameLayout){View child=((FrameLayout)((LinearLayout)v).getChildAt(0)).getChildAt(0);if(child instanceof ImageView)cancelThumb((ImageView)child);}});
         grid.setOnItemClickListener((adapter,v,pos,id)->{
             JSONObject item=(albumScreen?albumCards:items).optJSONObject(pos);if(item==null||!foreground||!publishedScope.equals(accessSnapshot()))return;
-            if(albumScreen)switchSection(false,item.optString("id"),albumLabel(item));else open(item);
+            if(albumScreen)switchSection(false,item.optString("id"),albumLabel(item));else if(selecting)toggleSelected(item);else open(item);
         });
+        grid.setOnItemLongClickListener((adapter,v,pos,id)->!albumScreen&&toggleSelected(items.optJSONObject(pos)));
         timeline=new TimelineList();timeline.setItemsCanFocus(true);timeline.setClipChildren(false);timeline.setDivider(null);timeline.setDividerHeight(0);timeline.setPadding(dp(3),0,dp(3),dp(4));timeline.setClipToPadding(false);timeline.setAdapter(new TimelineAdapter());timeline.setRecyclerListener(v->{if(v instanceof TimelineBlock){TimelineBlock block=(TimelineBlock)v;for(int i=0;i<block.getChildCount();i++)timeline.resetTile(block.getChildAt(i));}clearTileImages(v);});content.addView(timeline,new LinearLayout.LayoutParams(-1,0,1));
         if(state!=null)search.setText(state.getString("search",""));
         refreshChrome();initialized=true;
     }
     @Override public void onBackPressed(){
+        if(selecting){exitSelection();return;}
         if(searchVisible){toggleSearch();return;}
         if(!albumScreen&&!album.isEmpty()){switchSection(true,"","");return;}
         if(albumScreen){switchSection(false,"","");return;}
@@ -333,6 +484,7 @@ public final class MainActivity extends Activity {
         if(task!=null){task.cancel(false);if(task instanceof Runnable)catalogWorker.remove((Runnable)task);}
     }
     private void invalidateMedia(){
+        exitSelection();
         ++scanGeneration;++queryGeneration;
         if(scanSignal!=null){scanSignal.cancel();scanSignal=null;}
         cancelCatalogTask(pendingScan);pendingScan=null;
@@ -420,6 +572,7 @@ public final class MainActivity extends Activity {
                     if(showAlbums&&obj.optString("name").toLowerCase(Locale.ROOT).contains(text.trim().toLowerCase(Locale.ROOT)))albumCards.put(obj);
                 }
                 if(!exists&&!showAlbums){restorePhotoUri="";album="";albumTitle="";restorePosition=-1;refreshChrome();renderCatalog(false);return;}
+                exitSelection();
                 items=result.optJSONArray("items");if(items==null)items=new JSONArray();publishedScope=scope;
                 refreshChrome();((BaseAdapter)grid.getAdapter()).notifyDataSetChanged();
                 if(timelineMode()){timeline.cancelMotion();rebuildTimeline(restoreMedia);restoreMedia=-1;}
@@ -749,7 +902,8 @@ public final class MainActivity extends Activity {
                     String uri=o.optString("uri");int size=row.hero?640:row.mosaic&&i==0?384:240;
                     String key=uri+":"+o.optLong("modified")+":"+scanGeneration+":"+size;
                     image.setTag(key);
-                    tile.setContentDescription(o.optString("name"));tile.setFocusable(true);tile.setClickable(true);tile.setOnClickListener(v->{if(foreground&&publishedScope.equals(accessSnapshot()))open(o);});
+                    tile.setContentDescription(o.optString("name"));tile.setFocusable(true);tile.setClickable(true);tile.setOnClickListener(v->{if(!foreground||!publishedScope.equals(accessSnapshot()))return;if(selecting)toggleSelected(o);else open(o);});
+                    tile.setOnLongClickListener(v->toggleSelected(o));
                     Bitmap hit=cache.get(key);
                     if(!uri.isEmpty()&&foreground&&!destroyed&&publishedScope.equals(accessSnapshot())){
                         if(hit!=null)image.setImageBitmap(hit);
@@ -767,6 +921,7 @@ public final class MainActivity extends Activity {
                         FrameLayout.LayoutParams bp=new FrameLayout.LayoutParams(dp(28),dp(22),Gravity.BOTTOM|Gravity.END);bp.setMargins(0,0,dp(4),dp(4));tile.addView(badge,bp);
                     }
                 }
+                decorateSelection(tile,o==null?"":o.optString("uri"));
                 addView(tile);
             }
             requestLayout();
@@ -801,7 +956,7 @@ public final class MainActivity extends Activity {
                 cell.addView(photo,new LinearLayout.LayoutParams(-1,-2));name=new TextView(MainActivity.this);name.setTextColor(FG);name.setTextSize(13);name.setMaxLines(2);name.setEllipsize(android.text.TextUtils.TruncateAt.END);name.setPadding(dp(6),dp(4),dp(6),dp(6));cell.addView(name);cell.setLayoutParams(new AbsListView.LayoutParams(-1,-2));
             }else{cell=(LinearLayout)recycled;photo=(FrameLayout)cell.getChildAt(0);image=(ImageView)photo.getChildAt(0);badge=(TextView)photo.getChildAt(1);name=(TextView)cell.getChildAt(1);}
             cancelThumb(image);JSONObject o=data().optJSONObject(pos);
-            if(o==null){name.setVisibility(View.GONE);badge.setVisibility(View.GONE);return cell;}
+            if(o==null){name.setVisibility(View.GONE);badge.setVisibility(View.GONE);decorateSelection(photo,"");return cell;}
             final int generation=scanGeneration;String uri=albumScreen?o.optString("cover_uri"):o.optString("uri");
             String key=uri+":"+(albumScreen?o.optLong("cover_modified"):o.optLong("modified"))+":"+generation;
             String label=albumScreen?albumLabel(o):o.optString("name");
@@ -809,6 +964,7 @@ public final class MainActivity extends Activity {
             name.setVisibility(albumScreen?View.VISIBLE:View.GONE);
             badge.setVisibility(!albumScreen&&o.optString("mime").startsWith("video/")?View.VISIBLE:View.GONE);
             image.setContentDescription(albumScreen?label+", "+o.optInt("count")+" archivos":label);
+            decorateSelection(photo,albumScreen?"":uri);
             image.setTag(key);Bitmap hit=cache.get(key);
             if(!uri.isEmpty()&&foreground&&!destroyed&&publishedScope.equals(accessSnapshot())){
                 if(hit!=null)image.setImageBitmap(hit);else requestThumb(image,key,uri,generation);
@@ -945,6 +1101,12 @@ public final class MainActivity extends Activity {
         animationButton.setVisibility(View.GONE);
         animationButton.setOnClickListener(v->{if(!viewerCurrent(dialog,generation)||full.isPageAnimating())return;full.toggleAnimation();animationButton.setImageResource(full.isAnimationRunning()?R.drawable.ic_lumen_pause:R.drawable.ic_lumen_play);animationButton.setContentDescription(full.isAnimationRunning()?"Pausar animación":"Reproducir animación");});
         toolbar.addView(animationButton,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        ImageButton sharePhoto=viewerButton(R.drawable.ic_lumen_share,"Compartir fotografía",()->{
+            if(!viewerCurrent(dialog,generation)||switching[0]||full.isPageAnimating())return;
+            JSONObject current=photos.get(index[0]);
+            if(findCurrentMedia(current.optString("uri"))==null)return;
+            ArrayList<JSONObject> one=new ArrayList<>();one.add(current);shareMedia(one);
+        });toolbar.addView(sharePhoto,new LinearLayout.LayoutParams(dp(48),dp(48)));
         toolbar.addView(info,new LinearLayout.LayoutParams(dp(48),dp(48)));
         LinearLayout navigation=new LinearLayout(this);navigation.setGravity(Gravity.CENTER_VERTICAL);navigation.setBackgroundColor(0xb8000000);
         ImageButton previous=viewerButton(R.drawable.ic_lumen_back,"Fotografía anterior",()->{});

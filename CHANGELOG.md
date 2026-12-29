@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0 RC1 — LUMEN Selection & Share (pending validation)
+
+- Contextual single/batch selection on timeline and album contents, count, select all and cancel.
+- Native share using content URIs, temporary read grants, mixed media support, 100-item send limit without silent truncation, photo viewer share.
+- Selection cleared on catalog invalidation or background; no source changes or new permissions/dependencies.
+- Main only, local Docker; 0.2.0 final smoke test not separately reported.
+
 ## 0.2.0 — Media Experience (internal closure; final build pending)
 
 - Chronological LUMEN mosaic inspired by Xperia, five persisted density levels and animated pinch reflow.
