@@ -82,7 +82,7 @@ public final class VaultActivity extends Activity {
     }
     @Override protected void onResume(){super.onResume();resumed=true;
         if(pendingUnlock!=null){byte[] result=pendingUnlock;pendingUnlock=null;acceptKey(result);}
-        if(pendingAuthMessage!=null){String message=pendingAuthMessage;pendingAuthMessage=null;if(key==null)lockedScreen();notice(message);}
+        if(pendingAuthMessage!=null){String message=pendingAuthMessage;pendingAuthMessage=null;if(key==null){lockedScreen();authFeedback(message,false);}else notice(message);}
     }
     @Override protected void onPause(){resumed=false;if(!authenticating)lock();else closePreview();super.onPause();}
     @Override protected void onStop(){cancelAuth();lock();super.onStop();}
@@ -161,7 +161,7 @@ public final class VaultActivity extends Activity {
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setVerticalScrollBarEnabled(false);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         FrameLayout center=new FrameLayout(this);scroll.addView(center,new ScrollView.LayoutParams(-1,-2));
         LinearLayout column=vertical();column.setGravity(Gravity.CENTER_HORIZONTAL);
-        int width=Math.min(dp(420),Math.max(dp(240),getResources().getDisplayMetrics().widthPixels-dp(48)));
+        int width=Math.min(dp(420),Math.max(dp(180),getResources().getDisplayMetrics().widthPixels-dp(48)));
         FrameLayout.LayoutParams cp=new FrameLayout.LayoutParams(width,-2,Gravity.CENTER);cp.topMargin=dp(20);cp.bottomMargin=dp(20);center.addView(column,cp);
         ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.ic_lumen_vault);mark.setColorFilter(accent);mark.setPadding(dp(20),dp(20),dp(20),dp(20));mark.setBackground(shape(surface,28,outline));mark.setContentDescription("Bóveda privada");column.addView(mark,new LinearLayout.LayoutParams(dp(80),dp(80)));
         TextView headline=label("Bóveda privada",28,foregroundColor,true);headline.setGravity(Gravity.CENTER);addSpaced(column,headline,18);
@@ -570,7 +570,7 @@ public final class VaultActivity extends Activity {
                         busy=false;if(preview!=dialog||req!=serial[0])return;
                         zoom.setPageLoading(false);progress.setVisibility(View.GONE);
                         if(result==null){if(zoom.getDrawable()==null)failure.setVisibility(View.VISIBLE);else notice("No se pudo abrir la imagen.");return;}
-                        index[0]=target;title.setText(item.name);subtitle.setText(android.text.format.Formatter.formatFileSize(this,item.size)+" · Bóveda privada");count.setText((target+1)+" / "+photos.size());zoom.showMedia(result,direction);
+                        index[0]=target;title.setText(item.name);subtitle.setText(android.text.format.Formatter.formatFileSize(VaultActivity.this,item.size)+" · Bóveda privada");count.setText((target+1)+" / "+photos.size());zoom.showMedia(result,direction);
                         anim.setVisibility(zoom.hasAnimation()?View.VISIBLE:View.GONE);anim.setImageResource(R.drawable.ic_lumen_pause);
                     });
                 });
