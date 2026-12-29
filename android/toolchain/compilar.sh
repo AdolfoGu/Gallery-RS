@@ -3,6 +3,7 @@ set -euo pipefail
 cd /work
 bash -n android/toolchain/compilar.sh
 python3 -m py_compile scripts/verify_apk.py
+python3 -m unittest discover -s scripts -p 'test_verify_apk.py'
 (
   cd /work/core
   test -f Cargo.lock || { echo 'Falta core/Cargo.lock versionado' >&2; exit 1; }
@@ -22,7 +23,18 @@ if grep -Eq 'android[.]permission[.](INTERNET|MANAGE_EXTERNAL_STORAGE|CAMERA|REC
   echo 'Permiso no permitido en Gallery RS' >&2
   exit 1
 fi
-python3 scripts/verify_apk.py "$apk"
+printf '%s\n' "$permissions" > /tmp/gallery-apk-permissions.txt
+python3 scripts/verify_apk.py "$apk" --permissions /tmp/gallery-apk-permissions.txt
+{
+  printf 'source_commit=%s\n' "${GALLERY_SOURCE_COMMIT:-unknown}"
+  printf 'docker_image=%s\n' "${GALLERY_DOCKER_IMAGE:-unknown}"
+  rustc --version
+  cargo --version
+  cargo ndk --version
+  java -version 2>&1
+  gradle --version
+  sha256sum core/Cargo.lock
+} > /output/BUILD-INFO.txt
 cp core/Cargo.lock /output/Cargo.lock
 cp "$apk" /output/Gallery-RS.apk
 (cd /output && sha256sum Gallery-RS.apk > Gallery-RS.apk.sha256)

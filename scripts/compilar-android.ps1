@@ -16,6 +16,10 @@ try {
         & docker build --platform linux/amd64 --build-arg ACEPTAR_LICENCIAS=si -t $image android/toolchain
         if ($LASTEXITCODE -ne 0) { throw 'Fallo la preparacion Android.' }
     }
+    $commit = & git rev-parse HEAD
+    if ($LASTEXITCODE -ne 0 -or -not $commit) { throw 'No se pudo identificar HEAD.' }
+    $imageId = & docker image inspect --format '{{.Id}}' $image
+    if ($LASTEXITCODE -ne 0 -or -not $imageId) { throw 'No se pudo identificar la imagen.' }
     $temp = Join-Path ([IO.Path]::GetTempPath()) ('gallery-rs-' + [Guid]::NewGuid().ToString('N'))
     $out = Join-Path $temp 'output'
     $sign = Join-Path $env:LOCALAPPDATA 'Gallery-RS\android-firma'
@@ -23,15 +27,16 @@ try {
     $tar = Join-Path $temp 'source.tar'
     & git archive --format=tar -o $tar HEAD
     if ($LASTEXITCODE -ne 0) { throw 'No se pudo archivar HEAD.' }
-    & docker run --rm --platform linux/amd64 --mount "type=bind,source=$tar,target=/input/source.tar,readonly" --mount "type=bind,source=$out,target=/output" --mount "type=bind,source=$sign,target=/root/.android" --mount 'type=volume,source=gallery-rs-android-gradle,target=/root/.gradle' --mount 'type=volume,source=gallery-rs-android-cargo,target=/usr/local/cargo/registry' $image bash -ec 'tar -xf /input/source.tar -C /work; bash /work/android/toolchain/compilar.sh'
+    & docker run --rm --platform linux/amd64 --env "GALLERY_SOURCE_COMMIT=$commit" --env "GALLERY_DOCKER_IMAGE=$imageId" --mount "type=bind,source=$tar,target=/input/source.tar,readonly" --mount "type=bind,source=$out,target=/output" --mount "type=bind,source=$sign,target=/root/.android" --mount 'type=volume,source=gallery-rs-android-gradle,target=/root/.gradle' --mount 'type=volume,source=gallery-rs-android-cargo,target=/usr/local/cargo/registry' $image bash -ec 'tar -xf /input/source.tar -C /work; bash /work/android/toolchain/compilar.sh'
     if ($LASTEXITCODE -ne 0) { throw 'Compilacion o comprobaciones fallidas. No se publica un APK nuevo.' }
-    foreach ($name in @('Gallery-RS.apk','Gallery-RS.apk.sha256','Cargo.lock')) {
+    foreach ($name in @('Gallery-RS.apk','Gallery-RS.apk.sha256','Cargo.lock','BUILD-INFO.txt')) {
         if (-not (Test-Path (Join-Path $out $name) -PathType Leaf)) { throw "Falta $name" }
     }
     $dest = 'dist/android'
     New-Item -ItemType Directory -Force -Path $dest | Out-Null
     Copy-Item (Join-Path $out 'Gallery-RS.apk*') $dest -Force
     Copy-Item (Join-Path $out 'Cargo.lock') $dest -Force
+    Copy-Item (Join-Path $out 'BUILD-INFO.txt') $dest -Force
     Write-Host "APK generado: $dest/Gallery-RS.apk" -ForegroundColor Green
     Write-Host "Conserva en privado la firma debug: $sign"
 } finally {

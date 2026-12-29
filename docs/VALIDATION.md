@@ -25,7 +25,7 @@ Cargo.lock published by user in commit 57cab82a1823fec70ac738b19492ea40c1e75f94.
 - User reported all 6 acceptance checks passed: fresh install auto-prompt, allow, deny, no automatic repeat, manual grant, prior features retained. Device-specific partial/SD scenarios remain unverified unless separately reported.
 
 ## v0.1.0 RC3 — Performance
-Pending local Docker build (14 Rust tests expected) and device verification.
+RC3.1 user acceptance reported below. Timing measurements and large-library/SD-specific cases not independently verified.
 - Upgrade RC2.1, verify permission flow and catalog.
 - Scroll rapidly in both directions; verify no wrong/blank persistent thumbnails, then wait for visible thumbnails.
 - Search quickly, change sort and album while scanning, verify only latest results.
@@ -34,4 +34,7 @@ Pending local Docker build (14 Rust tests expected) and device verification.
 - Optional Android adb logcat -s GalleryRSPerf: record scan_ms/query_ms, item count, device model/OS. Compare RC2.1 only if comparable timing exists; no measured speedup claimed. Test 1k/10k real library if available; synthetic Rust 10k test is not device benchmark.
 
 ## v0.1.0 RC3.1 — LUMEN Horizon
-Official launcher icon chosen by user; vector Android adaptation with adaptive and monochrome resources. Pending local Docker compile and device validation: correct icon in launcher and settings, circular/rounded masks without clipping, themed icon when supported, upgrade from previous build and all RC3 performance/regression checks. RC3 has not yet been reported accepted.
+Official launcher icon chosen by user; 9/9 checks passed on user's phone: launcher icon, startup, thumbnails, fast scroll, search and filters, correct thumbnails, retained permissions, opening photos/videos, offline. No quantitative performance or themed launcher/SD/partial-access results reported.
+
+## v0.1.0 RC4 — Stability
+Pending local build (14 Rust and 7 Python tests expected). Verify upgrade, rotation with selected album/filter/search, background and return at same scroll position, denied/revoked permission, automatic refresh and offline. Confirm BUILD-INFO.txt and SHA256. Device matrix: user's phone (model/Android not yet supplied); Android 10/13/14+ and ARMv7 unverified unless reported; SD/large library and measured timing pending. No remote CI.
