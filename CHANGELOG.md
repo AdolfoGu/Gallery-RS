@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 RC1.1 — LUMEN Selection Experience (pending validation)
+
+- Keep rendered thumbnails behind translucent native share chooser; suspend tasks, clear on stop, revalidate on return.
+- Drag to add photos/videos in selection mode, edge auto-scroll, standard share icon.
+- RC1 user confirmed selection and chooser display; full checklist pending. No new dependencies, permissions or CI.
+
 ## 0.3.0 RC1 — LUMEN Selection & Share (pending validation)
 
 - Contextual single/batch selection on timeline and album contents, count, select all and cancel.

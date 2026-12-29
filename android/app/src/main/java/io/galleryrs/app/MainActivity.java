@@ -41,6 +41,7 @@ import android.util.LruCache;
 import android.util.Size;
 import android.view.Gravity;
 import android.view.MotionEvent;
+import android.view.ViewConfiguration;
 import android.animation.ValueAnimator;
 import android.graphics.Canvas;
 import android.graphics.RectF;
@@ -78,10 +79,12 @@ public final class MainActivity extends Activity {
     private ImageButton selectionAll, selectionShare;
     private final LinkedHashSet<String> selectedUris=new LinkedHashSet<>();
     private boolean selecting=false;
+    private boolean sharePending=false,retainingShareFrame=false;
+    private ZoomPhotoView activePhotoView;
     private static final int MAX_SHARE_ITEMS=100;
     private TextView status, title, photosTab, albumsTab, mediaFilter;
     private ImageButton backButton, filterButton;
-    private GridView grid;
+    private SelectionGrid grid;
     private TimelineList timeline;
     private final ArrayList<TimelineRow> timelineRows=new ArrayList<>();
     private int density=4,restoreMedia=-1;
@@ -228,7 +231,9 @@ public final class MainActivity extends Activity {
     }
     private void exitSelection(){
         if(!selecting&&selectedUris.isEmpty())return;
-        selecting=false;selectedUris.clear();refreshSelection();
+        selecting=false;selectedUris.clear();
+        if(grid!=null)grid.drag.stop();if(timeline!=null)timeline.drag.stop();
+        refreshSelection();
     }
     private boolean toggleSelected(JSONObject item){
         if(!selectionAccess()||!shareable(item))return false;
@@ -284,8 +289,9 @@ public final class MainActivity extends Activity {
         try{
             Intent chooser=Intent.createChooser(intent,"Compartir");
             chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            sharePending=true;
             startActivity(chooser);
-        }catch(RuntimeException e){Toast.makeText(this,"No se pudieron compartir los archivos seleccionados.",Toast.LENGTH_SHORT).show();}
+        }catch(RuntimeException e){sharePending=false;Toast.makeText(this,"No se pudieron compartir los archivos seleccionados.",Toast.LENGTH_SHORT).show();}
     }
     private void hideKeyboard(){
         ((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(search.getWindowToken(),0);
@@ -399,7 +405,7 @@ public final class MainActivity extends Activity {
         status=new TextView(this);status.setTextColor(SECONDARY);status.setTextSize(12);status.setPadding(dp(4),dp(3),dp(8),dp(5));summary.addView(status,new LinearLayout.LayoutParams(0,-2,1));status.setOnClickListener(v->{if(!access())requestAccess();});
         mediaFilter=new TextView(this);mediaFilter.setTextSize(13);mediaFilter.setGravity(Gravity.CENTER);mediaFilter.setPadding(dp(12),0,dp(12),0);mediaFilter.setMinWidth(dp(84));mediaFilter.setClickable(true);mediaFilter.setFocusable(true);mediaFilter.setOnClickListener(v->chooseMediaKind());
         summary.addView(mediaFilter,new LinearLayout.LayoutParams(-2,dp(48)));content.addView(summary,new LinearLayout.LayoutParams(-1,-2));
-        grid=new GridView(this);grid.setNumColumns(GridView.AUTO_FIT);grid.setHorizontalSpacing(dp(3));grid.setVerticalSpacing(dp(3));grid.setPadding(dp(4),0,dp(4),dp(4));grid.setClipToPadding(false);grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);grid.setAdapter(new MediaAdapter());content.addView(grid,new LinearLayout.LayoutParams(-1,0,1));
+        grid=new SelectionGrid();grid.setNumColumns(GridView.AUTO_FIT);grid.setHorizontalSpacing(dp(3));grid.setVerticalSpacing(dp(3));grid.setPadding(dp(4),0,dp(4),dp(4));grid.setClipToPadding(false);grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);grid.setAdapter(new MediaAdapter());content.addView(grid,new LinearLayout.LayoutParams(-1,0,1));
         grid.setRecyclerListener(v->{if(v instanceof LinearLayout&&((LinearLayout)v).getChildCount()>0&&((LinearLayout)v).getChildAt(0) instanceof FrameLayout){View child=((FrameLayout)((LinearLayout)v).getChildAt(0)).getChildAt(0);if(child instanceof ImageView)cancelThumb((ImageView)child);}});
         grid.setOnItemClickListener((adapter,v,pos,id)->{
             JSONObject item=(albumScreen?albumCards:items).optJSONObject(pos);if(item==null||!foreground||!publishedScope.equals(accessSnapshot()))return;
@@ -461,7 +467,9 @@ public final class MainActivity extends Activity {
         if(Build.VERSION.SDK_INT>=34)requestPermissions(new String[]{Manifest.permission.READ_MEDIA_IMAGES,Manifest.permission.READ_MEDIA_VIDEO,Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED},7);else if(Build.VERSION.SDK_INT>=33)requestPermissions(new String[]{Manifest.permission.READ_MEDIA_IMAGES,Manifest.permission.READ_MEDIA_VIDEO},7);else requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE},7);}
     @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] results){super.onRequestPermissionsResult(request,permissions,results);if(request==7&&foreground)scan();}
     @Override protected void onResume(){
-        super.onResume();foreground=true;pausedPhotoUri="";pausedVideoPosition=0L;
+        super.onResume();foreground=true;
+        if(sharePending&&!pausedPhotoUri.isEmpty()&&access())restorePhotoUri=pausedPhotoUri;
+        sharePending=false;retainingShareFrame=false;pausedPhotoUri="";pausedVideoPosition=0L;
         if(!initialized)return;
         try{
             getContentResolver().registerContentObserver(Uri.parse("content://media/"),true,observer);
@@ -477,13 +485,33 @@ public final class MainActivity extends Activity {
         foreground=false;
         ui.removeCallbacks(mediaChanged);search.removeCallbacks(searchAction);
         if(observerRegistered){getContentResolver().unregisterContentObserver(observer);observerRegistered=false;}
-        invalidateMedia();
+        if(sharePending&&!scanning&&access()&&publishedScope.equals(accessSnapshot()))freezeShareFrame();
+        else invalidateMedia();
         super.onPause();
+    }
+    // A translucent system chooser may pause this activity without hiding it.
+    // Keep only already rendered pixels; suspend all work. Full stop/re-entry still invalidates and rescans.
+    private void freezeShareFrame(){
+        retainingShareFrame=true;
+        ++scanGeneration;++queryGeneration;
+        if(scanSignal!=null){scanSignal.cancel();scanSignal=null;}
+        cancelCatalogTask(pendingScan);pendingScan=null;
+        cancelCatalogTask(pendingQuery);pendingQuery=null;
+        cancelViewerTask();
+        grid.drag.stop();timeline.drag.stop();timeline.cancelMotion();
+        for(ThumbRequest request:new ArrayList<>(pendingThumbs.values()))request.cancel();
+        pendingThumbs.clear();thumbs.getQueue().clear();
+        if(activePhotoView!=null)activePhotoView.suspendForShare();
+    }
+    @Override protected void onStop(){
+        if(retainingShareFrame){retainingShareFrame=false;invalidateMedia();}
+        super.onStop();
     }
     private void cancelCatalogTask(Future<?> task){
         if(task!=null){task.cancel(false);if(task instanceof Runnable)catalogWorker.remove((Runnable)task);}
     }
     private void invalidateMedia(){
+        retainingShareFrame=false;
         exitSelection();
         ++scanGeneration;++queryGeneration;
         if(scanSignal!=null){scanSignal.cancel();scanSignal=null;}
@@ -497,7 +525,7 @@ public final class MainActivity extends Activity {
         pendingThumbs.clear();thumbs.getQueue().clear();
         synchronized(cache){cache.evictAll();}
         if(activeViewer!=null){activeViewer.dismiss();activeViewer=null;}
-        activePhotoUri="";
+        activePhotoUri="";activePhotoView=null;
         ((BaseAdapter)grid.getAdapter()).notifyDataSetChanged();
     }
     private void resetAlbums(){
@@ -731,6 +759,7 @@ public final class MainActivity extends Activity {
             Math.round((x+span)*(width+gap)/(float)row.columns)-gap,(y+span)*unit-gap};
     }
     private final class TimelineList extends ListView{
+        private final SelectionDrag drag=new SelectionDrag(this);
         private final ScaleGestureDetector detector;
         private final PathInterpolator easing=new PathInterpolator(0.2f,0f,0f,1f);
         private boolean multi=false,cancelGesture=false;
@@ -859,6 +888,7 @@ public final class MainActivity extends Activity {
             getViewTreeObserver().addOnPreDrawListener(pendingLayout);invalidate();
         }
         @Override public boolean dispatchTouchEvent(MotionEvent event){
+            if(drag.handle(event,e->super.dispatchTouchEvent(e)))return true;
             int action=event.getActionMasked();
             if(action==MotionEvent.ACTION_DOWN){multi=false;cancelGesture=false;}
             if(action==MotionEvent.ACTION_CANCEL)cancelGesture=true;
@@ -866,6 +896,114 @@ public final class MainActivity extends Activity {
             detector.onTouchEvent(event);
             if(multi){if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_CANCEL){multi=false;getParent().requestDisallowInterceptTouchEvent(false);}return true;}
             return super.dispatchTouchEvent(event);
+        }
+    }
+    private final class SelectionGrid extends GridView{
+        final SelectionDrag drag=new SelectionDrag(this);
+        SelectionGrid(){super(MainActivity.this);}
+        @Override public boolean dispatchTouchEvent(MotionEvent event){
+            if(drag.handle(event,e->super.dispatchTouchEvent(e)))return true;
+            return super.dispatchTouchEvent(event);
+        }
+    }
+    // Shared drag selection for both layouts. Hit actual visible tile bounds, not a fixed column count.
+    // Add-only gesture: crossing the same URI twice cannot deselect it.
+    private final class SelectionDrag{
+        final AbsListView list;
+        final int slop=ViewConfiguration.get(MainActivity.this).getScaledTouchSlop();
+        boolean armed,dragging,blocked,swallow;
+        float downX,downY,lastX,lastY;
+        String startUri="";
+        final Runnable autoScroll=new Runnable(){
+            @Override public void run(){
+                if(!dragging||!selecting||!selectionAccess()){stop();return;}
+                int step=edgeStep();
+                if(step==0)return;
+                if(!list.canScrollVertically(step>0?1:-1))return;
+                list.scrollListBy(step);
+                mark(lastX,lastY,lastX,lastY);
+                list.postOnAnimation(this);
+            }
+        };
+        SelectionDrag(AbsListView list){this.list=list;}
+        void stop(){armed=false;dragging=false;blocked=false;startUri="";list.removeCallbacks(autoScroll);}
+        int edgeStep(){
+            float edge=Math.min(dp(64),list.getHeight()/4f);
+            if(edge<=0)return 0;
+            float strength=lastY<edge?-(edge-lastY)/edge:lastY>list.getHeight()-edge?(lastY-(list.getHeight()-edge))/edge:0;
+            return Math.round(Math.max(-1f,Math.min(1f,strength))*dp(18));
+        }
+        private boolean hit(float x1,float y1,float x2,float y2,RectF r){
+            float dx=x2-x1,dy=y2-y1,t0=0f,t1=1f;
+            if(Math.abs(dx)<0.001f){if(x1<r.left||x1>=r.right)return false;}
+            else{float a=(r.left-x1)/dx,b=(r.right-x1)/dx;t0=Math.max(t0,Math.min(a,b));t1=Math.min(t1,Math.max(a,b));}
+            if(Math.abs(dy)<0.001f){if(y1<r.top||y1>=r.bottom)return false;}
+            else{float a=(r.top-y1)/dy,b=(r.bottom-y1)/dy;t0=Math.max(t0,Math.min(a,b));t1=Math.min(t1,Math.max(a,b));}
+            return t0<=t1;
+        }
+        private LinkedHashSet<String> intersect(float x1,float y1,float x2,float y2){
+            LinkedHashSet<String> found=new LinkedHashSet<>();
+            for(int n=0;n<list.getChildCount();n++){
+                View row=list.getChildAt(n);
+                if(row instanceof TimelineBlock){
+                    TimelineBlock block=(TimelineBlock)row;
+                    for(int k=0;k<block.getChildCount();k++)collectHit(row,block.getChildAt(k),x1,y1,x2,y2,found);
+                }else if(list==grid&&row instanceof LinearLayout&&((LinearLayout)row).getChildCount()>0){
+                    collectHit(row,((LinearLayout)row).getChildAt(0),x1,y1,x2,y2,found);
+                }
+            }
+            return found;
+        }
+        private void collectHit(View row,View tile,float x1,float y1,float x2,float y2,LinkedHashSet<String> found){
+            if(!(tile.getTag() instanceof String))return;
+            String uri=(String)tile.getTag();if(uri.isEmpty())return;
+            float left=row.getLeft()+tile.getLeft(),top=row.getTop()+tile.getTop();
+            RectF r=new RectF(left,top,left+tile.getWidth(),top+tile.getHeight());
+            if(!r.intersect(0f,0f,list.getWidth(),list.getHeight()))return;
+            if(hit(x1,y1,x2,y2,r))found.add(uri);
+        }
+        private void mark(float x1,float y1,float x2,float y2){
+            if(!selecting||!selectionAccess())return;
+            if(selectedUris.addAll(intersect(x1,y1,x2,y2)))refreshSelection();
+        }
+        boolean handle(MotionEvent event,java.util.function.Predicate<MotionEvent> dispatch){
+            int action=event.getActionMasked();
+            if(action==MotionEvent.ACTION_DOWN){
+                stop();swallow=false;downX=lastX=event.getX();downY=lastY=event.getY();
+                if(selectionAccess()){
+                    LinkedHashSet<String> initial=intersect(downX,downY,downX,downY);
+                    if(!initial.isEmpty()){startUri=initial.iterator().next();armed=true;}
+                }
+                return false;
+            }
+            if(swallow){
+                if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_CANCEL){swallow=false;stop();list.getParent().requestDisallowInterceptTouchEvent(false);}
+                return true;
+            }
+            if(event.getPointerCount()>1){
+                blocked=true;
+                if(dragging){stop();swallow=true;return true;}
+                return false;
+            }
+            if(action==MotionEvent.ACTION_CANCEL||action==MotionEvent.ACTION_UP){
+                boolean consumed=dragging;stop();if(consumed)list.getParent().requestDisallowInterceptTouchEvent(false);return consumed;
+            }
+            if(action!=MotionEvent.ACTION_MOVE||blocked||!armed||!selecting||!selectionAccess())return false;
+            float x=event.getX(),y=event.getY();
+            if(!dragging){
+                if(Math.hypot(x-downX,y-downY)<slop)return false;
+                dragging=true;
+                MotionEvent cancel=MotionEvent.obtain(event);cancel.setAction(MotionEvent.ACTION_CANCEL);dispatch.test(cancel);cancel.recycle();
+                list.getParent().requestDisallowInterceptTouchEvent(true);
+                if(list==timeline)timeline.cancelMotion();
+                if(!startUri.isEmpty()&&selectedUris.add(startUri))refreshSelection();
+            }
+            for(int i=0;i<event.getHistorySize();i++){
+                float hx=event.getHistoricalX(i),hy=event.getHistoricalY(i);mark(lastX,lastY,hx,hy);lastX=hx;lastY=hy;
+            }
+            mark(lastX,lastY,x,y);lastX=x;lastY=y;
+            list.removeCallbacks(autoScroll);if(edgeStep()!=0)list.postOnAnimation(autoScroll);
+            return true;
         }
     }
     private final class TimelineAdapter extends BaseAdapter{
@@ -1144,10 +1282,10 @@ public final class MainActivity extends Activity {
             if(p.bottomMargin!=margin){p.bottomMargin=margin;details.setLayoutParams(p);}
             return insets.consumeSystemWindowInsets();
         });
-        dialog.setContentView(body);activeViewer=dialog;
+        dialog.setContentView(body);activeViewer=dialog;activePhotoView=full;
         dialog.setOnDismissListener(d->{
             toolbar.animate().cancel();full.clearPhoto();
-            if(activeViewer==dialog){activeViewer=null;activePhotoUri="";cancelViewerTask();}
+            if(activeViewer==dialog){activeViewer=null;activePhotoView=null;activePhotoUri="";cancelViewerTask();}
         });
         dialog.show();Window window=dialog.getWindow();
         if(window!=null){window.setLayout(-1,-1);window.setBackgroundDrawableResource(android.R.color.black);}

@@ -65,6 +65,7 @@ final class ZoomPhotoView extends ImageView {
     boolean isAnimationRunning(){return hasAnimation()&&((AnimatedImageDrawable)getDrawable()).isRunning();}
     private void stopAnimation(){if(hasAnimation())((AnimatedImageDrawable)getDrawable()).stop();}
     private void startAnimationIfReady(){if(animationWanted&&hasAnimation()&&isAttachedToWindow()&&getWindowVisibility()==View.VISIBLE&&!isPageAnimating())((AnimatedImageDrawable)getDrawable()).start();}
+    void suspendForShare(){animationWanted=false;stopAnimation();cancelZoom();cancelPage();}
     void toggleAnimation(){if(!hasAnimation())return;animationWanted=!animationWanted;if(animationWanted)startAnimationIfReady();else stopAnimation();}
     @Override public boolean performClick(){super.performClick();return true;}
     private void cancelZoom(){if(zoomAnimator!=null){zoomAnimator.cancel();zoomAnimator=null;}}
