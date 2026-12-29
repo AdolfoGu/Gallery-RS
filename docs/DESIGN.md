@@ -18,5 +18,8 @@ Use system typography (Roboto), 8dp spacing base, 48dp min tap target, 12-16dp s
 
 ## Navigation
 Photos (default): top app bar, search and sorting, date groups, three-column adaptive grid with pinch/grid-density option later. Videos have duration overlay. Albums: two-column covers, title and count, pinned albums first. Favorites: same grid, empty state. Settings via top-right overflow; theme, grid density, sorting, permissions, cache, about and privacy. Viewer: full-screen black, tap to hide chrome, share/favorite/details/delete only after corresponding features pass. Use native back and preserve scroll.
+## RC5 — early LUMEN rollout
+Portrait: compact app bar, optional search row, status line, photo-first square grid and bottom navigation. Landscape: two-item side rail, adaptive columns and compact app bar. Albums use real newest-media covers calculated by Rust; open album and return via back. Themes System/Light/Dark/AMOLED persisted. Settings actions are functional via overflow. Favorites, timeline date sections, video duration and full localization are deferred; no placeholder buttons.
+
 ## Delivery
-RC1 existing native widgets are a functional prototype, not final artwork. Establish navigation and tokens incrementally; polish in v0.5 after data and file safety. Localized Spanish/English; no marketing text in media views. Dark/AMOLED modes must set system bar contrast. No external assets required. UI native Android bridge; Rust owns domain rules and indexing rather than duplicating them in UI.
+LUMEN baseline accepted in RC5 (12/12 user checks). Future media features follow this design system; v0.5 remains the complete polish and accessibility milestone. Localized Spanish/English; no marketing text in media views. Dark/AMOLED modes must set system bar contrast. No external assets required. UI native Android bridge; Rust owns domain rules and indexing rather than duplicating them in UI.

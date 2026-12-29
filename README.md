@@ -2,7 +2,7 @@
 
 Galería Android ligera, local y de código abierto con núcleo Rust y puente Java/JNI para MediaStore. Sin cuentas, backend, publicidad ni permiso INTERNET. Proyecto independiente de QuickPic, licencia MIT.
 
-**Estado:** v0.1.0 RC4 en desarrollo. RC1: 12/12, RC2.1: 6/6, RC3.1: 9/9 pruebas de aceptación reportadas por el usuario. Cargo.lock versionado. LUMEN Horizon validado en el dispositivo. RC4 pendiente de compilación y pruebas. Android 10+ (API 29), SDK 35, ARM64 y ARMv7.
+**Estado:** v0.1.0 — Gallery Core, cierre interno preparado a partir de RC5 aceptada. RC1: 12/12, RC2.1: 6/6, RC3.1: 9/9 y RC5: 12/12 comprobaciones de usuario. La compilación final con versionCode 8 y su prueba de actualización están pendientes; no es una publicación pública. Cargo.lock versionado. LUMEN Horizon e interfaz adaptable validados en el dispositivo de prueba. Android 10+ (API 29), SDK 35, ARM64 y ARMv7 configurados; matriz de dispositivos pendiente.
 
 ## Compilar APK en Windows con Docker Desktop
 
@@ -16,10 +16,12 @@ powershell -ExecutionPolicy Bypass -File .\scripts\compilar-android.ps1
 
 Docker ejecuta pruebas Rust, pruebas Python del verificador, Gradle assembleDebug y lintDebug, verificación de firma, alineación 16 KB, lista exacta de permisos, ZIP y arquitecturas ELF. Genera BUILD-INFO.txt con commit, imagen Docker, versiones y hash de Cargo.lock. La etiqueta base Rust sigue siendo móvil; se registra la imagen real para trazabilidad sin reconstruir la imagen validada. No reemplaza pruebas reales. Cargo.lock está versionado en core/Cargo.lock. Docker exige ese archivo, usa --locked durante pruebas/compilación y exporta una copia a dist/android/Cargo.lock. Toda compilación y validación se ejecuta localmente en Docker. No usar GitHub Actions ni otros runners remotos: el proyecto no dispone de minutos gratuitos de CI.
 
-## Alcance RC4
-Catálogo MediaStore, miniaturas y caché en memoria, álbumes, búsqueda/filtros/orden, visor estático limitado a 2048 px, video delegado, acceso parcial Android 14+. No incluye todavía zoom, video integrado, GIF animado, favoritos, temas, operaciones destructivas ni SQLite persistente. RC2 incorpora identificación de álbumes por volumen y ruta, actualización observada de MediaStore, escaneo cancelable, estados de permisos diferenciados e invalidación de datos en segundo plano. RC3 agrega cancelación de miniaturas por celda y generación, caché adaptativa de 4–32 MiB, cola acotada, serialización del catálogo una vez por escaneo y ordenación Rust con claves precalculadas. El catálogo en memoria aún necesita pruebas con bibliotecas grandes; no es un índice persistente. Los logs de depuración GalleryRSPerf solo contienen duración y conteos, sin nombres ni rutas.
+## Alcance v0.1.0
+Catálogo MediaStore, miniaturas y caché en memoria, álbumes, búsqueda/filtros/orden, visor estático limitado a 2048 px, video delegado, acceso parcial Android 14+. No incluye todavía zoom, video integrado, GIF animado, favoritos, operaciones destructivas ni SQLite persistente. RC2 incorpora identificación de álbumes por volumen y ruta, actualización observada de MediaStore, escaneo cancelable, estados de permisos diferenciados e invalidación de datos en segundo plano. RC3 agrega cancelación de miniaturas por celda y generación, caché adaptativa de 4–32 MiB, cola acotada, serialización del catálogo una vez por escaneo y ordenación Rust con claves precalculadas. El catálogo en memoria aún necesita pruebas con bibliotecas grandes; no es un índice persistente. Los logs de depuración GalleryRSPerf solo contienen duración y conteos, sin nombres ni rutas.
 
 RC4 restaura búsqueda, filtros, álbum y posición de cuadrícula al recrear la actividad; conserva la posición al volver del segundo plano cuando hay acceso. Revalida el alcance de permisos antes de mostrar miniaturas o abrir imágenes. No almacena un índice persistente.
+
+RC5 introduce barra compacta, búsqueda bajo demanda, filtros/orden mediante menú, navegación real Fotos/Álbumes (barra inferior vertical, lateral horizontal), cuadrícula adaptable con miniaturas cuadradas y portadas de álbum calculadas por Rust. Temas Sistema/Claro/Oscuro/AMOLED persistentes. Agrupación por fechas, favoritos, duración de videos y ajustes completos siguen en el backlog.
 
 ## Permisos en el primer inicio
 En una instalación nueva sin acceso multimedia, Gallery RS solicita automáticamente los permisos de lectura mediante el diálogo del sistema. Si se concede acceso parcial o se rechaza, no vuelve a solicitarlo automáticamente; Gestionar acceso permite solicitarlo manualmente. Si Android ya no muestra el diálogo, habilitar los permisos desde Ajustes del sistema. En actualizaciones con acceso existente no se vuelve a solicitar. No se requiere acceso a todos los archivos.
@@ -32,6 +34,6 @@ En una instalación nueva sin acceso multimedia, Gallery RS solicita automática
 ## Dirección de producto
 - [Backlog y criterios de aceptación](docs/BACKLOG.md).
 - [Sistema visual LUMEN](docs/DESIGN.md).
-- RC1–RC4: núcleo, permisos, rendimiento, estabilidad. v0.2 visor; v0.3 gestión segura; v0.4 organización e índice Rust; v0.5 diseño; v0.6–0.8 funciones locales; v0.9 auditoría; v1.0 publicación.
+- RC1–RC5: núcleo, permisos, rendimiento, estabilidad e interfaz LUMEN. v0.2 visor multimedia y gestos; v0.3 gestión segura; v0.4 organización e índice Rust; v0.5 diseño; v0.6–0.8 funciones locales; v0.9 auditoría; v1.0 publicación.
 
 Licencia MIT para nuestro código original; sin recursos ni código de QuickPic.
