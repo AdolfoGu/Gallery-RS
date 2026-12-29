@@ -109,7 +109,7 @@ public final class MainActivity extends Activity {
     private int rawCount=0;
     private String publishedScope="";
     private int restorePosition=-1, restoreTop=0;
-    private JSONArray albumCards=new JSONArray();
+    private JSONArray albumCards=new JSONArray(), destinationAlbums=new JSONArray();
     private String albumTitle="";
     private String album="", kind="", sort="newest";
     private boolean initialized=false, scanning=false;
@@ -378,7 +378,7 @@ public final class MainActivity extends Activity {
         if(request==MOVE_CONSENT){
             if(pendingMove==null)return;
             if(result==RESULT_OK){moveApproved=true;if(foreground)executeApprovedMove();}
-            else{pendingMove=null;moveApproved=false;if(foreground){updateSelectionChrome();Toast.makeText(this,"Movimiento cancelado.",Toast.LENGTH_SHORT).show();}}
+            else{Transfer cancelled=pendingMove;pendingMove=null;moveApproved=false;if(!cancelled.viewerUri.isEmpty()){restorePhotoUri=cancelled.viewerUri;restoreVideoPosition=cancelled.viewerPosition;}if(foreground){updateSelectionChrome();Toast.makeText(this,"Movimiento cancelado.",Toast.LENGTH_SHORT).show();if(!restorePhotoUri.isEmpty())scan();}}
             return;
         }
         if(request!=RENAME_CONSENT||pendingRename==null)return;
@@ -404,9 +404,10 @@ public final class MainActivity extends Activity {
         for(JSONObject item:list)if(!fileActionsAvailable(item))return;
         if(move&&Build.VERSION.SDK_INT<30)return;
         String scope=accessSnapshot();
+        if(move){String volume=list.get(0).optString("volume");for(JSONObject item:list)if(!volume.equals(item.optString("volume"))){Toast.makeText(this,"Elige archivos del mismo almacenamiento para moverlos.",Toast.LENGTH_LONG).show();return;}}
         ArrayList<JSONObject> choices=new ArrayList<>();
-        for(int i=0;i<albumCards.length();i++){
-            JSONObject card=albumCards.optJSONObject(i);
+        for(int i=0;i<destinationAlbums.length();i++){
+            JSONObject card=destinationAlbums.optJSONObject(i);
             if(card!=null&&destinationCompatible(list,card.optString("name"),card.optString("volume"),move))choices.add(card);
         }
         choices.sort(Comparator.comparing(card->card.optString("name").toLowerCase(Locale.ROOT)));
@@ -556,7 +557,7 @@ public final class MainActivity extends Activity {
         exitSelection();
         ++queryGeneration;cancelCatalogTask(pendingQuery);pendingQuery=null;
         albumScreen=showAlbums;album=selected;albumTitle=label;restorePosition=-1;restoreTop=0;restoreMedia=-1;
-        items=new JSONArray();albumCards=new JSONArray();clearTimeline();search.removeCallbacks(searchAction);search.setText("");search.removeCallbacks(searchAction);searchVisible=false;hideKeyboard();
+        items=new JSONArray();albumCards=new JSONArray();destinationAlbums=new JSONArray();clearTimeline();search.removeCallbacks(searchAction);search.setText("");search.removeCallbacks(searchAction);searchVisible=false;hideKeyboard();
         refreshChrome();((BaseAdapter)grid.getAdapter()).notifyDataSetChanged();grid.setSelection(0);
         if(access()&&!scanning)renderCatalog(true);
     }
@@ -810,7 +811,7 @@ public final class MainActivity extends Activity {
         cancelCatalogTask(pendingQuery);pendingQuery=null;
         cancelViewerTask();
         scanning=false;
-        rawJson="[]";rawCount=0;items=new JSONArray();albumCards=new JSONArray();publishedScope="";
+        rawJson="[]";rawCount=0;items=new JSONArray();albumCards=new JSONArray();destinationAlbums=new JSONArray();publishedScope="";
         clearTimeline();clearTileImages(grid);
         for(ThumbRequest request:new ArrayList<>(pendingThumbs.values()))request.cancel();
         pendingThumbs.clear();thumbs.getQueue().clear();
@@ -820,7 +821,7 @@ public final class MainActivity extends Activity {
         ((BaseAdapter)grid.getAdapter()).notifyDataSetChanged();
     }
     private void resetAlbums(){
-        album="";albumTitle="";albumCards=new JSONArray();refreshChrome();
+        album="";albumTitle="";albumCards=new JSONArray();destinationAlbums=new JSONArray();refreshChrome();
     }
     private void scan(){
         if(!foreground||destroyed||!initialized)return;
@@ -884,7 +885,7 @@ public final class MainActivity extends Activity {
             JSONObject result=new JSONObject(NativeCore.catalog(data,q.toString()));
             runOnUiThread(()->{if(destroyed||!foreground||token!=queryGeneration)return;
                 if(!scope.equals(accessSnapshot())){scan();return;}
-                JSONArray allAlbums=result.optJSONArray("albums");albumCards=new JSONArray();boolean exists=requestedAlbum.isEmpty();
+                JSONArray allAlbums=result.optJSONArray("albums");albumCards=new JSONArray();destinationAlbums=allAlbums==null?new JSONArray():allAlbums;boolean exists=requestedAlbum.isEmpty();
                 if(allAlbums!=null)for(int i=0;i<allAlbums.length();i++){
                     JSONObject obj=allAlbums.optJSONObject(i);if(obj==null)continue;
                     if(obj.optString("id").equals(requestedAlbum)){exists=true;albumTitle=albumLabel(obj);}
