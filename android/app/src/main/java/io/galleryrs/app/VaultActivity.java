@@ -50,6 +50,12 @@ public final class VaultActivity extends Activity {
     private final ThreadPoolExecutor thumbnailWorker=new ThreadPoolExecutor(1,1,0,TimeUnit.SECONDS,new ArrayBlockingQueue<>(40),new ThreadPoolExecutor.AbortPolicy());
     private final android.util.LruCache<String,Bitmap> privateThumbs=new android.util.LruCache<String,Bitmap>(8*1024*1024){@Override protected int sizeOf(String k,Bitmap b){return b.getAllocationByteCount();}};
     private GridView privateGrid;
+    private TextView gridStatus,emptyTitle,emptyMessage,authStatusLabel;
+    private LinearLayout emptyState;
+    private ProgressBar gridLoading;
+    private final ArrayList<Button> filterButtons=new ArrayList<>();
+    private int mutedColor=0xffaab4c4,outline=0xff303744,onAccent=0xff111318;
+    private boolean lightTheme;
     private int columns=4;
     private String filter="Todo", query="";
     private int background=0xff111318,foregroundColor=0xffeef1f8,surface=0xff1b1f27,accent=0xffa9c7ff;
@@ -60,9 +66,14 @@ public final class VaultActivity extends Activity {
         moveImport=getIntent().getBooleanExtra("move_into_vault",false)&&Build.VERSION.SDK_INT>=30;
         String theme=getSharedPreferences("lumen_ui",MODE_PRIVATE).getString("theme","dark");
         boolean light="light".equals(theme)||"system".equals(theme)&&(getResources().getConfiguration().uiMode&android.content.res.Configuration.UI_MODE_NIGHT_MASK)!=android.content.res.Configuration.UI_MODE_NIGHT_YES;
-        if(light){background=0xfff8f9fc;foregroundColor=0xff171b24;surface=0xffffffff;accent=0xff345da8;}
+        lightTheme=light;
+        if(light){background=0xfff8f9fc;foregroundColor=0xff171b24;surface=0xffffffff;accent=0xff345da8;mutedColor=0xff596579;outline=0xffdce2ed;onAccent=Color.WHITE;}
         else if("amoled".equals(theme)){background=Color.BLACK;surface=0xff101114;}
-        columns=Math.max(2,Math.min(6,getSharedPreferences("lumen_ui",MODE_PRIVATE).getInt("timeline_density",4)));
+        columns=Math.max(2,Math.min(6,getSharedPreferences("lumen_ui",MODE_PRIVATE).getInt("vault_density",getSharedPreferences("lumen_ui",MODE_PRIVATE).getInt("timeline_density",4))));
+        getWindow().setStatusBarColor(background);getWindow().setNavigationBarColor(background);
+        if(Build.VERSION.SDK_INT>=30){WindowInsetsController controller=getWindow().getInsetsController();if(controller!=null){int mask=WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;controller.setSystemBarsAppearance(light?mask:0,mask);}}
+        else getWindow().getDecorView().setSystemUiVisibility(light?View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR:0);
+        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         ArrayList<String> requested=getIntent().getStringArrayListExtra("import_uris");
         if(state==null&&requested!=null&&requested.size()<=VaultStore.MAX_BATCH)imports=new ArrayList<>(requested);
         // Do not replay an import or removal request when the Activity is recreated.
@@ -80,24 +91,55 @@ public final class VaultActivity extends Activity {
     private TextView text(String value,int size){
         TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(foregroundColor);t.setPadding(0,dp(8),0,dp(8));return t;
     }
-    private Button button(String label,Runnable action){
-        Button b=new Button(this);b.setAllCaps(false);b.setText(label);b.setOnClickListener(v->action.run());return b;
+    private android.graphics.drawable.GradientDrawable shape(int color,int radius,int stroke){
+        android.graphics.drawable.GradientDrawable d=rounded(color,radius);
+        if(stroke!=0)d.setStroke(dp(1),stroke);return d;
     }
+    private android.graphics.drawable.RippleDrawable ripple(int color,int radius,int stroke){
+        return new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(lightTheme?0x19345da8:0x26a9c7ff),shape(color,radius,stroke),null);
+    }
+    private TextView label(String value,int size,int color,boolean strong){
+        TextView t=text(value,size);t.setTextColor(color);t.setPadding(0,0,0,0);
+        if(strong)t.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));return t;
+    }
+    private Button action(String title,Runnable run,boolean primary){
+        Button b=new Button(this);b.setAllCaps(false);b.setText(title);b.setTextSize(15);b.setTextColor(primary?onAccent:foregroundColor);
+        b.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));b.setMinHeight(dp(48));b.setMinimumHeight(dp(48));b.setPadding(dp(14),dp(8),dp(14),dp(8));
+        b.setBackground(ripple(primary?accent:surface,14,primary?0:outline));b.setOnClickListener(w->run.run());return b;
+    }
+    private Button button(String title,Runnable run){return action(title,run,false);}
+    private void addSpaced(LinearLayout parent,View view,int top){
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(top);parent.addView(view,lp);
+    }
+    private LinearLayout vertical(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);return l;}
     private void page(String title){
-        root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(20),dp(18),dp(20),dp(18));root.setBackgroundColor(background);
+        root=vertical();root.setBackgroundColor(background);root.setPadding(dp(16),dp(12),dp(16),dp(12));
+        root.setFocusableInTouchMode(true);root.setSaveEnabled(false);
         root.setOnApplyWindowInsetsListener((v,insets)->{
-            if(Build.VERSION.SDK_INT>=30){android.graphics.Insets i=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());root.setPadding(dp(20)+i.left,dp(18)+i.top,dp(20)+i.right,dp(18)+i.bottom);}
-            else root.setPadding(dp(20),dp(18)+insets.getSystemWindowInsetTop(),dp(20),dp(18)+insets.getSystemWindowInsetBottom());
+            if(Build.VERSION.SDK_INT>=30){android.graphics.Insets i=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());v.setPadding(dp(16)+i.left,dp(12)+i.top,dp(16)+i.right,dp(12)+i.bottom);}
+            else v.setPadding(dp(16)+insets.getSystemWindowInsetLeft(),dp(12)+insets.getSystemWindowInsetTop(),dp(16)+insets.getSystemWindowInsetRight(),dp(12)+insets.getSystemWindowInsetBottom());
             return insets;
         });
-        setContentView(root);root.addView(text(title,25));
+        setContentView(root);root.requestApplyInsets();root.requestFocus();
+        if(!title.isEmpty())root.addView(text(title,25));
     }
     private EditText pinField(String hint){
-        EditText e=new EditText(this);e.setTextColor(foregroundColor);e.setHintTextColor(foregroundColor);e.setHint(hint);
+        EditText e=new EditText(this);e.setTextColor(foregroundColor);e.setHintTextColor(mutedColor);e.setHint(hint);
         e.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_VARIATION_PASSWORD);
         e.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(12)});
         e.setSingleLine(true);e.setSaveEnabled(false);e.setLongClickable(false);e.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+        e.setTextSize(19);e.setGravity(Gravity.CENTER);e.setLetterSpacing(.12f);e.setPadding(dp(12),dp(12),dp(12),dp(12));e.setMinHeight(dp(56));e.setBackground(shape(background,14,outline));
         return e;
+    }
+    private void hideKeyboard(){
+        View focus=getCurrentFocus();
+        if(focus!=null){android.view.inputmethod.InputMethodManager keyboard=getSystemService(android.view.inputmethod.InputMethodManager.class);if(keyboard!=null)keyboard.hideSoftInputFromWindow(focus.getWindowToken(),0);focus.clearFocus();}
+    }
+    private void authFeedback(String message,boolean error){
+        if(authStatusLabel!=null&&key==null){authStatusLabel.setText(message);authStatusLabel.setTextColor(error?(lightTheme?0xffa42d35:0xffffb4ab):mutedColor);authStatusLabel.setVisibility(View.VISIBLE);}
+    }
+    private void animateEntrance(View view){
+        if(android.animation.ValueAnimator.areAnimatorsEnabled()){view.setAlpha(0f);view.setTranslationY(dp(8));view.animate().alpha(1f).translationY(0f).setDuration(180).start();}
     }
     private int authStatus(int authenticators){
         if(Build.VERSION.SDK_INT<30)return -1;
@@ -108,38 +150,60 @@ public final class VaultActivity extends Activity {
     private boolean fingerprintAvailable(){return authStatus(BiometricManager.Authenticators.BIOMETRIC_STRONG)==BiometricManager.BIOMETRIC_SUCCESS;}
     private boolean credentialAvailable(){return authStatus(BiometricManager.Authenticators.DEVICE_CREDENTIAL)==BiometricManager.BIOMETRIC_SUCCESS;}
     private void authNotice(String message){
-        if(resumed){if(key==null)lockedScreen();notice(message);}
+        if(resumed){if(key==null){lockedScreen();authFeedback(message,false);}else notice(message);}
         else pendingAuthMessage=message;
     }
     private void lockedScreen(){
-        page("Bóveda privada");root.addView(text("Archivos privados · Solo en este dispositivo",14));
+        page("");
+        LinearLayout top=new LinearLayout(this);top.setGravity(Gravity.CENTER_VERTICAL);
+        top.addView(glyph(R.drawable.ic_lumen_back,"Volver a Gallery RS",this::finish,false),new LinearLayout.LayoutParams(dp(48),dp(48)));
+        top.addView(label("LUMEN  /  PRIVADO",12,mutedColor,true),new LinearLayout.LayoutParams(0,-2,1));root.addView(top);
+        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setVerticalScrollBarEnabled(false);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        FrameLayout center=new FrameLayout(this);scroll.addView(center,new ScrollView.LayoutParams(-1,-2));
+        LinearLayout column=vertical();column.setGravity(Gravity.CENTER_HORIZONTAL);
+        int width=Math.min(dp(420),Math.max(dp(240),getResources().getDisplayMetrics().widthPixels-dp(48)));
+        FrameLayout.LayoutParams cp=new FrameLayout.LayoutParams(width,-2,Gravity.CENTER);cp.topMargin=dp(20);cp.bottomMargin=dp(20);center.addView(column,cp);
+        ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.ic_lumen_vault);mark.setColorFilter(accent);mark.setPadding(dp(20),dp(20),dp(20),dp(20));mark.setBackground(shape(surface,28,outline));mark.setContentDescription("Bóveda privada");column.addView(mark,new LinearLayout.LayoutParams(dp(80),dp(80)));
+        TextView headline=label("Bóveda privada",28,foregroundColor,true);headline.setGravity(Gravity.CENTER);addSpaced(column,headline,18);
+        TextView subtitle=label("Tu espacio personal, solo en este dispositivo.",14,mutedColor,false);subtitle.setGravity(Gravity.CENTER);addSpaced(column,subtitle,8);
+        LinearLayout card=vertical();card.setPadding(dp(20),dp(20),dp(20),dp(20));card.setBackground(shape(surface,22,outline));addSpaced(column,card,24);
         boolean create=!store.configured();
-        if(create&&store.hasRecords()){root.addView(text("No se encontró la configuración de la bóveda. No se crearán claves nuevas ni se eliminarán archivos.",15));root.addView(button("Volver",this::finish));return;}
-        if(create)root.addView(text("Crea un PIN de 6 a 12 dígitos. Si pierdes el PIN y el acceso del teléfono, no podremos recuperar las copias. Desinstalar o borrar datos elimina la bóveda.",14));
-        EditText pin=pinField(create?"Nuevo PIN":"PIN de la bóveda");root.addView(pin);
-        EditText repeat=create?pinField("Repite el PIN"):null;if(repeat!=null)root.addView(repeat);
-        root.addView(button(create?"Crear bóveda":"Desbloquear",()->{
+        if(create&&store.hasRecords()){card.addView(label("No se encontró la configuración de la bóveda. No se crearán claves nuevas ni se eliminarán archivos.",15,foregroundColor,false));addSpaced(card,button("Volver",this::finish),16);return;}
+        card.addView(label(create?"Configura tu acceso":"Desbloquea tu espacio",19,foregroundColor,true));
+        addSpaced(card,label(create?"Elige un PIN de 6 a 12 dígitos.":"Introduce el PIN de tu bóveda.",13,mutedColor,false),6);
+        EditText pin=pinField(create?"Nuevo PIN":"PIN de la bóveda");addSpaced(card,pin,18);
+        EditText repeat=create?pinField("Repite el PIN"):null;if(repeat!=null)addSpaced(card,repeat,10);
+        authStatusLabel=label("",13,mutedColor,false);authStatusLabel.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);authStatusLabel.setVisibility(View.GONE);addSpaced(card,authStatusLabel,10);
+        Button submit=action(create?"Crear bóveda":"Desbloquear",()->{},true);
+        Runnable unlock=()->{
             if(busy||authenticating||!resumed)return;
-            if(!create&&store.waitMillis()>0){notice("Espera "+((store.waitMillis()+999)/1000)+" segundos antes de volver a intentar.");return;}
+            if(!create&&store.waitMillis()>0){authFeedback("Espera "+((store.waitMillis()+999)/1000)+" segundos antes de volver a intentar.",true);return;}
             char[] value=pin.getText().toString().toCharArray();char[] confirmation=repeat==null?null:repeat.getText().toString().toCharArray();
             pin.setText("");if(repeat!=null)repeat.setText("");
             boolean valid=VaultStore.validPin(value)&&(confirmation==null||Arrays.equals(value,confirmation));
             if(confirmation!=null)Arrays.fill(confirmation,'\0');
-            if(!valid){Arrays.fill(value,'\0');notice("Comprueba el PIN de 6 a 12 dígitos.");return;}
-            busy=true;final int token=epoch;
+            if(!valid){Arrays.fill(value,'\0');authFeedback("Comprueba que los PIN coincidan y tengan de 6 a 12 dígitos.",true);return;}
+            hideKeyboard();busy=true;submit.setEnabled(false);submit.setAlpha(.65f);authFeedback("Verificando acceso…",false);final int token=epoch;
             worker.submit(()->{
                 byte[] unlocked=null;try{unlocked=create?store.setup(value):store.unlock(value);}catch(Exception ignored){}finally{Arrays.fill(value,'\0');}
                 byte[] result=unlocked;
-                ui.post(()->{if(token!=epoch||!resumed){VaultStore.wipe(result);return;}busy=false;if(result==null)notice("PIN incorrecto o acceso no disponible.");else acceptKey(result);});
+                ui.post(()->{if(token!=epoch||!resumed){VaultStore.wipe(result);return;}busy=false;submit.setEnabled(true);submit.setAlpha(1f);
+                    if(result==null){long wait=store.waitMillis();authFeedback(wait>0?"Demasiados intentos. Espera "+((wait+999)/1000)+" segundos.":"PIN incorrecto o acceso no disponible.",true);}
+                    else acceptKey(result);});
             });
-        }));
-        if(!create&&store.bioConfigured()){
-            if(fingerprintAvailable())root.addView(button("Desbloquear con huella",()->authenticate(false,true)));
-            if(credentialAvailable())root.addView(button("Usar bloqueo del teléfono",()->authenticate(false,false)));
+        };
+        submit.setOnClickListener(w->unlock.run());addSpaced(card,submit,16);
+        pin.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);pin.setOnEditorActionListener((w,id,event)->{if(id==android.view.inputmethod.EditorInfo.IME_ACTION_DONE){if(repeat!=null)repeat.requestFocus();else unlock.run();return true;}return false;});
+        if(repeat!=null){repeat.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);repeat.setOnEditorActionListener((w,id,event)->{if(id==android.view.inputmethod.EditorInfo.IME_ACTION_DONE){unlock.run();return true;}return false;});}
+        if(!create&&store.bioConfigured()&&phoneAvailable()){
+            TextView alternative=label("OTRAS FORMAS DE ACCESO",11,mutedColor,true);alternative.setGravity(Gravity.CENTER);addSpaced(card,alternative,20);
+            if(fingerprintAvailable()){Button finger=action("Usar huella dactilar",()->{hideKeyboard();authenticate(false,true);},false);addSpaced(card,finger,10);}
+            if(credentialAvailable())addSpaced(card,action("Usar bloqueo del teléfono",()->{hideKeyboard();authenticate(false,false);},false),8);
         }
-        root.addView(button("Volver",this::finish));
+        TextView foot=label(create?"No hay respaldo automático. Desinstalar Gallery RS o borrar sus datos elimina la bóveda.":"Acceso privado · Sin conexión · Bloqueo automático",12,mutedColor,false);foot.setGravity(Gravity.CENTER);addSpaced(column,foot,20);
+        if(resumed)animateEntrance(card);
     }
-    private void acceptKey(byte[] master){VaultStore.wipe(key);key=master;showContents();}
+    private void acceptKey(byte[] master){hideKeyboard();authStatusLabel=null;VaultStore.wipe(key);key=master;showContents();}
     private void notice(String message){if(resumed&&!isFinishing())Toast.makeText(this,message,Toast.LENGTH_LONG).show();}
     private void closePreview(){
         if(privateZoom!=null){privateZoom.clearPhoto();privateZoom=null;}
@@ -158,7 +222,7 @@ public final class VaultActivity extends Activity {
     }
     private void lock(){
         if(actionDialog!=null){AlertDialog old=actionDialog;actionDialog=null;old.dismiss();}
-        ++epoch;busy=false;thumbnailWorker.getQueue().clear();privateThumbs.evictAll();visibleEntries.clear();if(privateGrid!=null){privateGrid.setAdapter(null);privateGrid=null;}query="";filter="Todo";closePreview();VaultStore.wipe(key);key=null;VaultStore.wipe(pendingUnlock);pendingUnlock=null;pendingAuthMessage=null;
+        ++epoch;busy=false;thumbnailWorker.getQueue().clear();privateThumbs.evictAll();visibleEntries.clear();if(privateGrid!=null){privateGrid.setAdapter(null);privateGrid.setTag(null);privateGrid=null;}filterButtons.clear();gridStatus=null;emptyState=null;emptyTitle=null;emptyMessage=null;gridLoading=null;authStatusLabel=null;query="";filter="Todo";closePreview();VaultStore.wipe(key);key=null;VaultStore.wipe(pendingUnlock);pendingUnlock=null;pendingAuthMessage=null;
         if(!isFinishing()&&store!=null)lockedScreen();
     }
     private void cancelAuth(){
@@ -214,10 +278,11 @@ public final class VaultActivity extends Activity {
     }
     private void showContents(){
         if(key==null||!resumed)return;
-        page("Bóveda privada");
+        page("");
         LinearLayout actions=new LinearLayout(this);actions.setGravity(Gravity.CENTER_VERTICAL);
         actions.addView(glyph(R.drawable.ic_lumen_back,"Volver",this::finish,false),new LinearLayout.LayoutParams(dp(48),dp(48)));
-        TextView label=text("Archivos privados",16);actions.addView(label,new LinearLayout.LayoutParams(0,-2,1));
+        LinearLayout heading=vertical();heading.addView(label("Bóveda privada",20,foregroundColor,true));heading.addView(label("Álbum privado",12,mutedColor,false));actions.addView(heading,new LinearLayout.LayoutParams(0,-2,1));
+        actions.addView(glyph(R.drawable.ic_lumen_vault,"Bloquear bóveda",this::lock,false),new LinearLayout.LayoutParams(dp(48),dp(48)));
         ImageButton settings=glyph(R.drawable.ic_lumen_more,"Opciones de bóveda",()->{},false);
         settings.setOnClickListener(w->{
             if(key==null||busy||!resumed)return;
@@ -225,21 +290,32 @@ public final class VaultActivity extends Activity {
             choices.add("Bloquear");run.add(this::lock);
             if(fingerprintAvailable()){choices.add("Configurar huella");run.add(()->authenticate(true,true));}
             if(credentialAvailable()){choices.add("Configurar bloqueo del teléfono");run.add(()->authenticate(true,false));}
-            choices.add("Tamaño del mosaico");run.add(()->showActionDialog(new AlertDialog.Builder(this).setTitle("Columnas").setSingleChoiceItems(new String[]{"2","3","4","5","6"},columns-2,(d,n)->{columns=n+2;d.dismiss();if(privateGrid!=null){privateGrid.setNumColumns(columns);refreshPrivateGrid();}}).setNegativeButton("Cerrar",null).create()));
+            choices.add("Tamaño del mosaico");run.add(()->showActionDialog(new AlertDialog.Builder(this).setTitle("Columnas").setSingleChoiceItems(new String[]{"2","3","4","5","6"},columns-2,(d,n)->{setDensity(n+2);d.dismiss();}).setNegativeButton("Cerrar",null).create()));
             showActionDialog(new AlertDialog.Builder(this).setTitle("Bóveda privada").setItems(choices.toArray(new String[0]),(d,n)->run.get(n).run()).setNegativeButton("Cancelar",null).create());
         });actions.addView(settings,new LinearLayout.LayoutParams(dp(48),dp(48)));root.addView(actions);
         if(!imports.isEmpty()){
-            root.addView(button((moveImport?"Mover ":"Guardar ")+imports.size()+" archivos en bóveda",this::confirmImport));
-            root.addView(button("Cancelar importación",()->{imports.clear();showContents();}));
+            LinearLayout pending=vertical();pending.setPadding(dp(12),dp(12),dp(12),dp(12));pending.setBackground(shape(surface,16,outline));
+            pending.addView(label(imports.size()+" archivos pendientes",14,foregroundColor,true));
+            LinearLayout buttons=new LinearLayout(this);buttons.addView(action("Cancelar",()->{imports.clear();showContents();},false),new LinearLayout.LayoutParams(0,-2,1));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.leftMargin=dp(8);buttons.addView(action(moveImport?"Mover":"Guardar copia",this::confirmImport,true),lp);addSpaced(pending,buttons,8);addSpaced(root,pending,8);
         }
-        EditText search=new EditText(this);search.setSingleLine(true);search.setHint("Buscar archivos");search.setTextColor(foregroundColor);search.setHintTextColor(foregroundColor);search.setText(query);search.setSaveEnabled(false);root.addView(search);
-        LinearLayout filters=new LinearLayout(this);
+        LinearLayout searchBox=new LinearLayout(this);searchBox.setGravity(Gravity.CENTER_VERTICAL);searchBox.setBackground(shape(surface,16,outline));
+        ImageView searchIcon=new ImageView(this);searchIcon.setImageResource(R.drawable.ic_lumen_search);searchIcon.setColorFilter(mutedColor);searchIcon.setPadding(dp(12),dp(12),dp(12),dp(12));searchBox.addView(searchIcon,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        EditText search=new EditText(this);search.setSingleLine(true);search.setTextSize(15);search.setHint("Buscar archivos privados");search.setTextColor(foregroundColor);search.setHintTextColor(mutedColor);search.setText(query);search.setSaveEnabled(false);search.setBackgroundColor(Color.TRANSPARENT);search.setPadding(0,0,dp(4),0);search.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);search.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);searchBox.addView(search,new LinearLayout.LayoutParams(0,dp(48),1));
+        searchBox.addView(glyph(R.drawable.ic_lumen_close,"Limpiar búsqueda",()->{search.setText("");hideKeyboard();},false),new LinearLayout.LayoutParams(dp(48),dp(48)));addSpaced(root,searchBox,12);
+        search.setOnEditorActionListener((w,id,event)->{if(id==android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH){hideKeyboard();return true;}return false;});
+        LinearLayout filters=new LinearLayout(this);filterButtons.clear();
         for(String kind:new String[]{"Todo","Fotos","Videos"}){
-            Button b=button(kind,()->{filter=kind;refreshPrivateGrid();});
-            filters.addView(b,new LinearLayout.LayoutParams(0,-2,1));
-        }root.addView(filters);
-        TextView status=text("Leyendo archivos…",14);root.addView(status);
-        GridView grid=new GridView(this);privateGrid=grid;grid.setNumColumns(columns);grid.setHorizontalSpacing(dp(2));grid.setVerticalSpacing(dp(2));grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);root.addView(grid,new LinearLayout.LayoutParams(-1,0,1));
+            Button b=action(kind,()->{filter=kind;refreshPrivateGrid();},false);b.setTextSize(13);b.setMinHeight(dp(44));b.setMinimumHeight(dp(44));filterButtons.add(b);
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(44),1);if(!"Todo".equals(kind))lp.leftMargin=dp(8);filters.addView(b,lp);
+        }addSpaced(root,filters,12);updateFilters();
+        gridStatus=label("Cargando archivos…",13,mutedColor,false);addSpaced(root,gridStatus,14);
+        FrameLayout content=new FrameLayout(this);LinearLayout.LayoutParams contentLp=new LinearLayout.LayoutParams(-1,0,1);contentLp.topMargin=dp(10);root.addView(content,contentLp);
+        GridView grid=new GridView(this);privateGrid=grid;grid.setNumColumns(columns);grid.setHorizontalSpacing(dp(3));grid.setVerticalSpacing(dp(3));grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);grid.setClipToPadding(false);grid.setVerticalScrollBarEnabled(false);content.addView(grid,new FrameLayout.LayoutParams(-1,-1));
+        emptyState=vertical();emptyState.setGravity(Gravity.CENTER);emptyState.setPadding(dp(20),dp(16),dp(20),dp(16));emptyState.setVisibility(View.GONE);
+        ImageView emptyIcon=new ImageView(this);emptyIcon.setImageResource(R.drawable.ic_lumen_vault);emptyIcon.setColorFilter(accent);emptyIcon.setPadding(dp(16),dp(16),dp(16),dp(16));emptyIcon.setBackground(shape(surface,22,outline));emptyState.addView(emptyIcon,new LinearLayout.LayoutParams(dp(64),dp(64)));
+        emptyTitle=label("",19,foregroundColor,true);emptyTitle.setGravity(Gravity.CENTER);addSpaced(emptyState,emptyTitle,14);
+        emptyMessage=label("",14,mutedColor,false);emptyMessage.setGravity(Gravity.CENTER);addSpaced(emptyState,emptyMessage,8);content.addView(emptyState,new FrameLayout.LayoutParams(-1,-1));
+        gridLoading=new ProgressBar(this);gridLoading.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(accent));gridLoading.setContentDescription("Cargando bóveda");content.addView(gridLoading,new FrameLayout.LayoutParams(dp(36),dp(36),Gravity.CENTER));
         // Pinch adjusts private-grid density without affecting the public timeline.
         final boolean[] multi={false};final float[] factor={1f};
         ScaleGestureDetector pinch=new ScaleGestureDetector(this,new ScaleGestureDetector.SimpleOnScaleGestureListener(){
@@ -248,7 +324,7 @@ public final class VaultActivity extends Activity {
             @Override public void onScaleEnd(ScaleGestureDetector detector){
                 if(key==null||!resumed||privateGrid!=grid||busy)return;
                 int next=Math.max(2,Math.min(6,columns+(factor[0]<0.85f?1:factor[0]>1.18f?-1:0)));
-                if(next!=columns){columns=next;int anchor=grid.getFirstVisiblePosition();grid.setNumColumns(columns);refreshPrivateGrid();grid.setSelection(anchor);}
+                if(next!=columns)setDensity(next);
             }
         });pinch.setQuickScaleEnabled(false);pinch.setStylusScaleEnabled(false);
         grid.setOnTouchListener((w,event)->{
@@ -265,9 +341,9 @@ public final class VaultActivity extends Activity {
             List<VaultStore.Entry> entries=null;try{entries=store.entries(session);}catch(Exception ignored){}finally{VaultStore.wipe(session);}
             List<VaultStore.Entry> result=entries;
             ui.post(()->{
-                if(token!=epoch||key==null||!resumed)return;busy=false;
-                if(result==null){status.setText("No se pudieron verificar los archivos de la bóveda.");return;}
-                grid.setTag(result);status.setText(result.size()+" archivos privados");refreshPrivateGrid();
+                if(token!=epoch||key==null||!resumed||privateGrid!=grid)return;busy=false;gridLoading.setVisibility(View.GONE);
+                if(result==null){gridStatus.setText("No se pudo abrir la biblioteca");showEmpty("No se pudieron cargar los archivos","Vuelve a bloquear y desbloquear la bóveda. Tus archivos se conservan.");return;}
+                grid.setTag(result);refreshPrivateGrid();
                 search.addTextChangedListener(new android.text.TextWatcher(){
                     public void beforeTextChanged(CharSequence s,int start,int count,int after){}
                     public void onTextChanged(CharSequence s,int start,int before,int count){query=s.toString();refreshPrivateGrid();}
@@ -275,6 +351,19 @@ public final class VaultActivity extends Activity {
                 });
             });
         });
+    }
+    private void updateFilters(){
+        for(Button b:filterButtons){boolean active=filter.contentEquals(b.getText());b.setSelected(active);b.setTextColor(active?onAccent:mutedColor);b.setBackground(ripple(active?accent:surface,14,active?0:outline));}
+    }
+    private void showEmpty(String title,String detail){
+        if(emptyState==null||privateGrid==null)return;
+        emptyTitle.setText(title);emptyMessage.setText(detail);emptyState.setVisibility(View.VISIBLE);privateGrid.setVisibility(View.GONE);
+    }
+    private void setDensity(int count){
+        if(privateGrid==null||key==null||count==columns)return;
+        int anchor=privateGrid.getFirstVisiblePosition();columns=Math.max(2,Math.min(6,count));
+        getSharedPreferences("lumen_ui",MODE_PRIVATE).edit().putInt("vault_density",columns).apply();
+        privateGrid.setNumColumns(columns);refreshPrivateGrid();privateGrid.setSelection(anchor);
     }
     @SuppressWarnings("unchecked")
     private void refreshPrivateGrid(){
@@ -284,7 +373,10 @@ public final class VaultActivity extends Activity {
             if("Fotos".equals(filter)&&!e.mime.startsWith("image/")||"Videos".equals(filter)&&!e.mime.startsWith("video/"))continue;
             if(e.name.toLowerCase(Locale.ROOT).contains(query.trim().toLowerCase(Locale.ROOT)))entries.add(e);
         }
-        visibleEntries=entries;
+        visibleEntries=entries;updateFilters();
+        gridStatus.setText(entries.size()+(entries.size()==1?" archivo":" archivos")+" · "+columns+" columnas");
+        if(entries.isEmpty()){privateGrid.setAdapter(null);showEmpty(query.trim().isEmpty()&&"Todo".equals(filter)?"Tu bóveda está vacía":"Sin resultados",query.trim().isEmpty()&&"Todo".equals(filter)?"Selecciona fotos o videos en la galería y guárdalos en tu espacio privado.":"Prueba otro filtro o cambia la búsqueda.");return;}
+        emptyState.setVisibility(View.GONE);privateGrid.setVisibility(View.VISIBLE);
         final int token=epoch;
         privateGrid.setAdapter(new BaseAdapter(){
             public int getCount(){return entries.size();}
@@ -292,26 +384,34 @@ public final class VaultActivity extends Activity {
             public long getItemId(int p){return p;}
             public View getView(int p,View old,ViewGroup parent){
                 VaultStore.Entry entry=entries.get(p);
-                FrameLayout cell=new FrameLayout(VaultActivity.this);int width=Math.max(dp(64),(privateGrid.getWidth()>0?privateGrid.getWidth():getResources().getDisplayMetrics().widthPixels-dp(40))/columns-dp(2));
-                cell.setLayoutParams(new AbsListView.LayoutParams(-1,width));cell.setBackgroundColor(surface);
+                FrameLayout cell=old instanceof FrameLayout?(FrameLayout)old:new FrameLayout(VaultActivity.this);cell.removeAllViews();
+                int width=Math.max(dp(40),(privateGrid.getWidth()>0?privateGrid.getWidth():getResources().getDisplayMetrics().widthPixels-dp(32))/columns-dp(3));
+                cell.setLayoutParams(new AbsListView.LayoutParams(-1,width));cell.setBackground(shape(surface,6,outline));cell.setClipToOutline(true);
                 ImageView image=new ImageView(VaultActivity.this);image.setScaleType(ImageView.ScaleType.CENTER_CROP);image.setTag(entry.id);cell.addView(image,new FrameLayout.LayoutParams(-1,-1));
-                TextView name=text(entry.name,11);name.setTextColor(Color.WHITE);name.setBackgroundColor(0x99000000);name.setSingleLine(true);name.setEllipsize(android.text.TextUtils.TruncateAt.END);name.setPadding(dp(4),dp(2),dp(4),dp(2));cell.addView(name,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
-                if(entry.mime.startsWith("video/")){TextView badge=text("▶",15);badge.setTextColor(Color.WHITE);badge.setBackgroundColor(0x88000000);cell.addView(badge,new FrameLayout.LayoutParams(dp(26),dp(26),Gravity.TOP|Gravity.END));}
+                ImageView placeholder=new ImageView(VaultActivity.this);placeholder.setImageResource(entry.mime.startsWith("video/")?R.drawable.ic_lumen_play:R.drawable.ic_lumen_photos);placeholder.setColorFilter(mutedColor);cell.addView(placeholder,new FrameLayout.LayoutParams(dp(30),dp(30),Gravity.CENTER));
+                boolean video=entry.mime.startsWith("video/");
+                String badge=video?"▶":"image/gif".equals(entry.mime)?"GIF":"";
+                if(!badge.isEmpty()){TextView mark=label(badge,11,Color.WHITE,true);mark.setGravity(Gravity.CENTER);mark.setBackground(shape(0xb3000000,7,0));mark.setPadding(dp(5),0,dp(5),0);FrameLayout.LayoutParams bp=new FrameLayout.LayoutParams(-2,dp(22),Gravity.TOP|Gravity.END);bp.setMargins(dp(4),dp(4),dp(4),dp(4));cell.addView(mark,bp);}
                 Bitmap cached=privateThumbs.get(entry.id);
-                if(cached!=null)image.setImageBitmap(cached);
-                else if(entry.privateFile&&key!=null){
+                if(cached!=null){image.setImageBitmap(cached);placeholder.setVisibility(View.GONE);}
+                else if(key!=null&&(entry.privateFile||!video)){
                     try{thumbnailWorker.execute(()->{
-                        Bitmap bmp=null;byte[] session=null;
+                        Bitmap bmp=null;byte[] session=null,legacy=null;
                         try{
                             byte[] current=key;if(token!=epoch||!resumed||current==null)return;
                             session=current.clone();if(token!=epoch||!resumed)return;
-                            File file=store.privateMedia(entry,session);
-                            if(entry.mime.startsWith("video/"))bmp=android.media.ThumbnailUtils.createVideoThumbnail(file,new android.util.Size(240,240),null);
-                            else bmp=ImageDecoder.decodeBitmap(ImageDecoder.createSource(file),(decoder,info,source)->{int w=info.getSize().getWidth(),h=info.getSize().getHeight();double r=Math.min(1d,240d/Math.max(w,h));decoder.setTargetSize(Math.max(1,(int)(w*r)),Math.max(1,(int)(h*r)));});
-                        }catch(Exception|OutOfMemoryError ignored){}finally{VaultStore.wipe(session);}
-                        Bitmap result=bmp;ui.post(()->{if(token==epoch&&key!=null&&resumed&&result!=null){privateThumbs.put(entry.id,result);image.setImageBitmap(result);}});
-                    });}catch(RejectedExecutionException ignored){/* Bounded queue; rebind on scroll. */}
+                            if(video)bmp=android.media.ThumbnailUtils.createVideoThumbnail(store.privateMedia(entry,session),new android.util.Size(240,240),null);
+                            else{
+                                ImageDecoder.Source source;
+                                if(entry.privateFile)source=ImageDecoder.createSource(store.privateMedia(entry,session));
+                                else{legacy=store.read(entry,session);source=ImageDecoder.createSource(java.nio.ByteBuffer.wrap(legacy));}
+                                bmp=ImageDecoder.decodeBitmap(source,(decoder,info,src)->{int w=info.getSize().getWidth(),h=info.getSize().getHeight();double r=Math.min(1d,240d/Math.max(w,h));decoder.setTargetSize(Math.max(1,(int)(w*r)),Math.max(1,(int)(h*r)));});
+                            }
+                        }catch(Exception|OutOfMemoryError ignored){}finally{VaultStore.wipe(session);VaultStore.wipe(legacy);}
+                        Bitmap result=bmp;ui.post(()->{if(token==epoch&&key!=null&&resumed&&result!=null){privateThumbs.put(entry.id,result);if(image.getParent()==cell&&entry.id.equals(image.getTag())){image.setImageBitmap(result);placeholder.setVisibility(View.GONE);}}});
+                    });}catch(RejectedExecutionException ignored){}
                 }
+                if(columns<=3){TextView name=label(entry.name,11,Color.WHITE,false);name.setBackgroundColor(0x99000000);name.setSingleLine(true);name.setEllipsize(android.text.TextUtils.TruncateAt.END);name.setPadding(dp(6),dp(4),dp(6),dp(4));cell.addView(name,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));}
                 cell.setContentDescription(entry.name);return cell;
             }
         });
@@ -325,6 +425,13 @@ public final class VaultActivity extends Activity {
             else{moveRecovery=n==1;chooseRecovery(entry);}
         }).setNegativeButton("Cancelar",null).create());
     }
+    private void transferScreen(String title,String detail){
+        page("");LinearLayout center=vertical();center.setGravity(Gravity.CENTER);center.setPadding(dp(24),dp(24),dp(24),dp(24));root.addView(center,new LinearLayout.LayoutParams(-1,0,1));
+        ProgressBar progress=new ProgressBar(this);progress.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(accent));center.addView(progress,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        TextView heading=label(title,22,foregroundColor,true);heading.setGravity(Gravity.CENTER);addSpaced(center,heading,20);
+        TextView message=label(detail,14,mutedColor,false);message.setGravity(Gravity.CENTER);addSpaced(center,message,10);
+        addSpaced(center,button("Cancelar y bloquear",this::lock),24);
+    }
     private void confirmImport(){
         if(key==null||busy||imports.isEmpty())return;
         showActionDialog(new AlertDialog.Builder(this).setTitle(moveImport?"Mover a bóveda":"Guardar copias privadas")
@@ -334,7 +441,7 @@ public final class VaultActivity extends Activity {
     private void importFiles(){
         if(key==null||busy||!resumed)return;
         busy=true;final int token=epoch;byte[] session=key.clone();ArrayList<String> requested=new ArrayList<>(imports);imports.clear();boolean move=moveImport;
-        page(move?"Preparando movimiento":"Guardando copias privadas");root.addView(text("Verificando integridad. Los originales permanecen intactos.",15));root.addView(button("Cancelar y bloquear",this::lock));
+        transferScreen(move?"Preparando movimiento":"Guardando copias privadas","Verificando integridad. Los originales permanecen intactos.");
         worker.submit(()->{
             int count=0;String failure="";ArrayList<Uri> originals=new ArrayList<>();ArrayList<VaultStore.Entry> records=new ArrayList<>();
             try{
@@ -405,7 +512,7 @@ public final class VaultActivity extends Activity {
     private void recover(VaultStore.Entry entry,String path){
         if(key==null||busy||!resumed)return;
         busy=true;final int token=epoch;byte[] session=key.clone();final boolean move=moveRecovery;
-        page("Recuperando archivo");root.addView(text("Copiando y verificando SHA-256. El archivo privado se conserva.",15));root.addView(button("Cancelar y bloquear",this::lock));
+        transferScreen("Recuperando archivo","Copiando y verificando SHA-256. El archivo privado se conserva hasta verificar el destino.");
         worker.submit(()->{
             String message;
             try{store.recover(entry,session,path,move,()->token==epoch&&resumed);message=move?"Archivo movido y verificado.":"Copia recuperada y verificada.";}
@@ -431,18 +538,19 @@ public final class VaultActivity extends Activity {
         ImageView outgoing=new ImageView(this);outgoing.setScaleType(ImageView.ScaleType.MATRIX);outgoing.setVisibility(View.GONE);body.addView(outgoing,new FrameLayout.LayoutParams(-1,-1));zoom.setOutgoingView(outgoing);
         LinearLayout bar=new LinearLayout(this);bar.setGravity(Gravity.CENTER_VERTICAL);bar.setBackgroundColor(0xcc000000);
         bar.addView(glyph(R.drawable.ic_lumen_back,"Volver a la bóveda",this::closePreview,true),new LinearLayout.LayoutParams(dp(48),dp(48)));
-        TextView title=text(entry.name,15);title.setTextColor(Color.WHITE);title.setSingleLine(true);title.setEllipsize(android.text.TextUtils.TruncateAt.END);bar.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+        LinearLayout titleBlock=vertical();TextView title=label(entry.name,15,Color.WHITE,true);title.setSingleLine(true);title.setEllipsize(android.text.TextUtils.TruncateAt.END);titleBlock.addView(title);TextView subtitle=label("Bóveda privada",11,0xffbfc8d7,false);titleBlock.addView(subtitle);bar.addView(titleBlock,new LinearLayout.LayoutParams(0,-2,1));
         ImageButton anim=glyph(R.drawable.ic_lumen_pause,"Pausar animación",()->{},true);anim.setVisibility(View.GONE);
         anim.setOnClickListener(w->{if(!zoom.isPageAnimating()){zoom.toggleAnimation();anim.setImageResource(zoom.isAnimationRunning()?R.drawable.ic_lumen_pause:R.drawable.ic_lumen_play);}});bar.addView(anim,new LinearLayout.LayoutParams(dp(48),dp(48)));
         bar.addView(glyph(R.drawable.ic_lumen_more,"Operaciones del archivo",()->{if(!busy&&!zoom.isPageAnimating())entryActions(photos.get(index[0]));},true),new LinearLayout.LayoutParams(dp(48),dp(48)));
         body.addView(bar,new FrameLayout.LayoutParams(-1,-2,Gravity.TOP));
         LinearLayout navigation=new LinearLayout(this);navigation.setGravity(Gravity.CENTER_VERTICAL);navigation.setBackgroundColor(0xcc000000);
         TextView count=text("",13);count.setTextColor(Color.WHITE);count.setGravity(Gravity.CENTER);
-        ProgressBar progress=new ProgressBar(this);body.addView(progress,new FrameLayout.LayoutParams(dp(36),dp(36),Gravity.CENTER));
+        ProgressBar progress=new ProgressBar(this);progress.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(0xffa9c7ff));progress.setContentDescription("Cargando imagen");body.addView(progress,new FrameLayout.LayoutParams(dp(36),dp(36),Gravity.CENTER));
+        TextView failure=label("No se pudo abrir la imagen",15,Color.WHITE,false);failure.setGravity(Gravity.CENTER);failure.setVisibility(View.GONE);body.addView(failure,new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER));
         class Pager{
             void load(int target){
                 if(key==null||!resumed||preview!=dialog||busy||zoom.isPageAnimating()||target<0||target>=photos.size())return;
-                int direction=Integer.compare(target,index[0]);VaultStore.Entry item=photos.get(target);int req=++serial[0];byte[] session=key.clone();busy=true;zoom.setPageLoading(true);progress.setVisibility(View.VISIBLE);
+                int direction=Integer.compare(target,index[0]);VaultStore.Entry item=photos.get(target);int req=++serial[0];byte[] session=key.clone();busy=true;zoom.setPageLoading(true);failure.setVisibility(View.GONE);progress.setVisibility(View.VISIBLE);
                 worker.submit(()->{
                     android.graphics.drawable.Drawable decoded=null;byte[] legacy=null;
                     try{
@@ -461,8 +569,8 @@ public final class VaultActivity extends Activity {
                         if(token!=epoch||key==null||!resumed)return;
                         busy=false;if(preview!=dialog||req!=serial[0])return;
                         zoom.setPageLoading(false);progress.setVisibility(View.GONE);
-                        if(result==null){notice("No se pudo abrir la imagen.");return;}
-                        index[0]=target;title.setText(item.name);count.setText((target+1)+" / "+photos.size());zoom.showMedia(result,direction);
+                        if(result==null){if(zoom.getDrawable()==null)failure.setVisibility(View.VISIBLE);else notice("No se pudo abrir la imagen.");return;}
+                        index[0]=target;title.setText(item.name);subtitle.setText(android.text.format.Formatter.formatFileSize(this,item.size)+" · Bóveda privada");count.setText((target+1)+" / "+photos.size());zoom.showMedia(result,direction);
                         anim.setVisibility(zoom.hasAnimation()?View.VISIBLE:View.GONE);anim.setImageResource(R.drawable.ic_lumen_pause);
                     });
                 });
@@ -470,9 +578,20 @@ public final class VaultActivity extends Activity {
         }
         Pager pager=new Pager();ImageButton previous=glyph(R.drawable.ic_lumen_back,"Anterior",()->pager.load(index[0]-1),true),next=glyph(R.drawable.ic_lumen_back,"Siguiente",()->pager.load(index[0]+1),true);next.setRotation(180);
         navigation.addView(previous,new LinearLayout.LayoutParams(dp(48),dp(48)));navigation.addView(count,new LinearLayout.LayoutParams(0,-2,1));navigation.addView(next,new LinearLayout.LayoutParams(dp(48),dp(48)));body.addView(navigation,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
-        zoom.setPageListener(direction->pager.load(index[0]+direction));zoom.setOnClickListener(w->{int visibility=bar.getVisibility()==View.VISIBLE?View.GONE:View.VISIBLE;bar.setVisibility(visibility);navigation.setVisibility(visibility);});
-        body.setOnApplyWindowInsetsListener((w,insets)->{bar.setPadding(0,insets.getSystemWindowInsetTop(),0,0);navigation.setPadding(0,0,0,insets.getSystemWindowInsetBottom());return insets;});
-        dialog.setContentView(body);dialog.setOnDismissListener(w->{if(preview==dialog)closePreview();});dialog.show();if(dialog.getWindow()!=null)dialog.getWindow().setLayout(-1,-1);pager.load(index[0]);
+        zoom.setPageListener(direction->pager.load(index[0]+direction));zoom.setOnClickListener(w->{boolean show=bar.getVisibility()!=View.VISIBLE;fadeChrome(bar,show);fadeChrome(navigation,show);});
+        body.setOnApplyWindowInsetsListener((w,insets)->{int left=insets.getStableInsetLeft(),right=insets.getStableInsetRight(),top=insets.getStableInsetTop(),bottom=insets.getStableInsetBottom();if(Build.VERSION.SDK_INT>=30){android.graphics.Insets i=insets.getInsetsIgnoringVisibility(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());left=i.left;right=i.right;top=i.top;bottom=i.bottom;}bar.setPadding(left,top,right,0);navigation.setPadding(left,0,right,bottom);return insets;});
+        dialog.setContentView(body);dialog.setOnDismissListener(w->{if(preview==dialog)closePreview();});dialog.show();if(dialog.getWindow()!=null){dialog.getWindow().setLayout(-1,-1);immersivePhoto(dialog.getWindow());}body.requestApplyInsets();pager.load(index[0]);
+    }
+    private void fadeChrome(View view,boolean show){
+        view.animate().cancel();
+        if(show){view.setVisibility(View.VISIBLE);view.setAlpha(1f);if(android.animation.ValueAnimator.areAnimatorsEnabled()){view.setAlpha(0f);view.animate().alpha(1f).setDuration(160).start();}}
+        else{view.setVisibility(View.GONE);view.setAlpha(1f);}
+    }
+    @SuppressWarnings("deprecation")
+    private void immersivePhoto(Window window){
+        window.setStatusBarColor(Color.BLACK);window.setNavigationBarColor(Color.BLACK);
+        if(Build.VERSION.SDK_INT>=30){window.setDecorFitsSystemWindows(false);WindowInsetsController c=window.getInsetsController();if(c!=null){c.setSystemBarsAppearance(0,WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);c.hide(WindowInsets.Type.systemBars());}}
+        else window.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE|View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN|View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
     }
     private void openPrivateVideo(VaultStore.Entry entry){
         if(key==null||busy||!resumed)return;

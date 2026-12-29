@@ -34,6 +34,7 @@ Owner: technical/product direction delegated by Adolfo. Priority: P0 mandatory, 
 | GR-050 | 0.3 RC2.3 | P0 | Experimental encrypted private vault: PIN, optional phone authentication, authenticated encrypted copy import and read-only preview, lock on background, no source deletion. Validate on disposable fixtures. |
 | GR-051 | 0.3 RC2.4 | P0 | User requested app-private album without additional media encryption; preserve legacy encrypted records, streaming copy and recovery (2 GB target), private file playback, PIN/biometric gate; verify recovery before removal. Pending local validation. |
 | GR-052 | 0.3 RC2.5 | P0 | Verified original-byte import and system delete consent, verified recovery move, private grid/search/filter/density/themes, shared zoom and LUMEN video player. Pending device validation; race and crash tests needed. |
+| GR-053 | 0.3 RC2.5.1 | P0 | Integrated vault UX polish: responsive auth, toolbar/search/filter, mosaic/density, viewer/player, empty/loading/error states and spacing; preserve security and file operations. Pending local acceptance. |
 | GR-012 | 0.3 RC3 | P0 | Trash/restore and permanent deletion with explicit confirmation; fail safely on denial; test only synthetic fixtures initially. |
 | GR-046 | 0.3 RC4 | P0 | File safety regression audit: consent, collision handling, failed operations, source integrity, partial access, cancellation and no unintended modification. |
 | GR-013 | 0.4 RC1 | P0 | Rust-owned persistent local index (SQLite), incremental updates, paging; never expose ungranted media. |

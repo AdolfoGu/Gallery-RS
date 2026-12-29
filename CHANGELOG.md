@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 RC2.5.1 — LUMEN Vault UX Polish (pending validation)
+
+- Redesigned responsive lock screen, inline PIN feedback and authentication options.
+- Compact private gallery, theme-aware search/filter, cleaner mosaic, persisted density and empty/loading states.
+- Immersive photo viewer, smoother controls and shared private video player polish. No storage or permission changes; RC2.5 full checklist pending.
+
 ## 0.3.0 RC2.5 — LUMEN Private Experience (pending validation)
 
 - Verified move to and from private album; original-byte checks and Android consent before public source removal.

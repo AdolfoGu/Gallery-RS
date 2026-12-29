@@ -44,3 +44,6 @@ New media is app-private but not additionally encrypted, per user request. Authe
 
 ## RC2.5 — Private Experience
 LUMEN-themed private mosaic with search and type filter, local thumbnail memory cache, density control. Reuse ZoomPhotoView and LumenVideoDialog with private-only local datasource and FLAG_SECURE. Verified source move via system delete request and verified public recovery before retiring private source. Session lock clears UI and previews. Legacy encrypted records supported.
+
+## 0.3 RC2.5.1 — Vault UX Polish
+Single delivery: centered scrollable access card with PIN feedback and alternative authentication, theme-aware header/lock/search/filter chips, square thumbnails with sparse labels and badges, separate persistent density, visible empty/error/loading states, photo immersion and private video controls with accent play. Retain authentication and data operations. Monthly timeline, drag multi-select and legacy video thumbnails remain separate work.
