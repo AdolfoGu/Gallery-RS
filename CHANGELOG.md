@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0 RC3.4 — LUMEN Recycle Bin Management (pending validation)
+
+- Add public system trash view, expiration details, individual and batch restoration and permanent deletion, empty visible trash, shared drag selection.
+- Android 11+ platform consent, accessible rows only, no private vault changes or added permissions. RC3.3.1 reported working.
+
 ## 0.3.0 RC3.3.1 — Left-side video gestures (pending validation)
 
 - Move +10s double tap, temporary 2× hold and feedback to the physical left half in the shared player. Keep forward seek and existing playback controls.

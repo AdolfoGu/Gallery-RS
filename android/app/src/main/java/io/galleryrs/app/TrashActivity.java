@@ -1,0 +1,262 @@
+package io.galleryrs.app;
+
+import android.app.*;
+import android.content.*;
+import android.content.res.*;
+import android.database.ContentObserver;
+import android.graphics.*;
+import android.graphics.drawable.*;
+import android.net.Uri;
+import android.os.*;
+import android.text.TextUtils;
+import android.util.*;
+import android.view.*;
+import android.widget.*;
+import androidx.annotation.RequiresApi;
+import java.util.*;
+import java.util.concurrent.*;
+
+/** Separate public-trash surface. State never crosses into the authenticated vault. */
+@RequiresApi(30)
+public final class TrashActivity extends Activity{
+    private final Handler ui=new Handler(Looper.getMainLooper());
+    private final ExecutorService worker=Executors.newSingleThreadExecutor();
+    private final ThreadPoolExecutor thumbs=new ThreadPoolExecutor(2,2,0,TimeUnit.SECONDS,new ArrayBlockingQueue<>(48),new ThreadPoolExecutor.AbortPolicy());
+    private final LruCache<String,Bitmap> cache=new LruCache<String,Bitmap>((int)Math.max(4L*1024*1024,Math.min(16L*1024*1024,Runtime.getRuntime().maxMemory()/16))){@Override protected int sizeOf(String k,Bitmap b){return b.getAllocationByteCount();}};
+    private final IdentityHashMap<ImageView,Thumb> requests=new IdentityHashMap<>();
+    private final ArrayList<TrashStore.Entry> entries=new ArrayList<>();
+    private final LinkedHashSet<String> selected=new LinkedHashSet<>();
+    private TrashStore store;
+    private LinearLayout root,normalBar,selectionBar;
+    private TextView status,empty,selectionTitle;
+    private ImageButton restore,delete,all,more;
+    private TrashGrid grid;
+    private BaseAdapter adapter;
+    private boolean light,foreground,loading,pendingConsent,observerRegistered;
+    private volatile int generation;
+    private volatile boolean destroyed;
+    private String scope="",message="";
+    private CancellationSignal signal;
+    private AlertDialog dialog;
+    private int BG=0xff111318,FG=0xffeef1f8,PANEL=0xff1b1f27,ACCENT=0xffa9c7ff,SECONDARY=0xffb9c2d0;
+    private static final int RESTORE=101,DELETE=102;
+    private final Runnable refreshLater=()->{if(foreground&&!loading&&!pendingConsent)refresh();};
+    private final ContentObserver observer=new ContentObserver(ui){
+        @Override public void onChange(boolean selfChange){ui.removeCallbacks(refreshLater);ui.postDelayed(refreshLater,450);}
+    };
+    private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
+    private void palette(){
+        String mode=getSharedPreferences("lumen_ui",MODE_PRIVATE).getString("theme","dark");
+        light="light".equals(mode)||"system".equals(mode)&&(getResources().getConfiguration().uiMode&Configuration.UI_MODE_NIGHT_MASK)!=Configuration.UI_MODE_NIGHT_YES;
+        if(light){BG=0xfff8f9fc;FG=0xff171b23;PANEL=0xffffffff;ACCENT=0xff345da8;SECONDARY=0xff515a69;setTheme(R.style.LumenLight);}
+        else if("amoled".equals(mode)){BG=Color.BLACK;PANEL=0xff101114;setTheme(R.style.LumenAmoled);}
+        else setTheme(R.style.AppTheme);
+    }
+    private GradientDrawable rounded(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;}
+    private TextView text(String value,int size,int color){TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(color);return t;}
+    private ImageButton icon(int res,String label,Runnable action){
+        ImageButton b=new ImageButton(this);b.setImageResource(res);b.setColorFilter(FG);b.setContentDescription(label);b.setPadding(dp(12),dp(12),dp(12),dp(12));
+        b.setBackground(new RippleDrawable(ColorStateList.valueOf(light?0x22345da8:0x33a9c7ff),rounded(Color.TRANSPARENT,24),rounded(Color.WHITE,24)));b.setOnClickListener(v->action.run());return b;
+    }
+    private void addIcon(LinearLayout bar,ImageButton b){bar.addView(b,new LinearLayout.LayoutParams(dp(48),dp(48)));}
+    private LinearLayout bar(){LinearLayout b=new LinearLayout(this);b.setGravity(Gravity.CENTER_VERTICAL);b.setPadding(dp(4),0,dp(4),0);return b;}
+    @Override protected void onCreate(Bundle state){
+        palette();super.onCreate(state);
+        if(Build.VERSION.SDK_INT<30){finish();return;}
+        store=new TrashStore(this);
+        pendingConsent=state!=null&&state.getBoolean("pending_consent");
+        root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(BG);
+        getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);
+        getWindow().getDecorView().setSystemUiVisibility(light?View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR:0);
+        normalBar=bar();addIcon(normalBar,icon(R.drawable.ic_lumen_back,"Volver a la galería",this::finish));
+        TextView heading=text("Papelera",22,FG);heading.setSingleLine(true);normalBar.addView(heading,new LinearLayout.LayoutParams(0,-2,1));
+        more=icon(R.drawable.ic_lumen_more,"Opciones de papelera",this::menu);addIcon(normalBar,more);root.addView(normalBar,new LinearLayout.LayoutParams(-1,dp(52)));
+        selectionBar=bar();selectionBar.setBackgroundColor(PANEL);addIcon(selectionBar,icon(R.drawable.ic_lumen_close,"Cancelar selección",this::clearSelection));
+        selectionTitle=text("",18,FG);selectionTitle.setSingleLine(true);selectionTitle.setEllipsize(TextUtils.TruncateAt.END);selectionBar.addView(selectionTitle,new LinearLayout.LayoutParams(0,-2,1));
+        all=icon(R.drawable.ic_lumen_select_all,"Seleccionar todo",this::selectAll);addIcon(selectionBar,all);
+        restore=icon(R.drawable.ic_lumen_restore,"Restaurar seleccionados",()->confirm(snapshot(),false,false));addIcon(selectionBar,restore);
+        delete=icon(R.drawable.ic_lumen_delete,"Eliminar definitivamente",()->confirm(snapshot(),true,false));addIcon(selectionBar,delete);
+        root.addView(selectionBar,new LinearLayout.LayoutParams(-1,dp(52)));
+        status=text("Cargando…",13,SECONDARY);status.setPadding(dp(12),dp(8),dp(12),dp(8));root.addView(status);
+        FrameLayout body=new FrameLayout(this);root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
+        grid=new TrashGrid();grid.setNumColumns(GridView.AUTO_FIT);grid.setColumnWidth(dp(120));grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);grid.setHorizontalSpacing(dp(3));grid.setVerticalSpacing(dp(8));grid.setPadding(dp(4),0,dp(4),dp(4));grid.setClipToPadding(false);grid.setSaveEnabled(false);
+        adapter=new TrashAdapter();grid.setAdapter(adapter);grid.setRecyclerListener(this::clearImages);
+        grid.setOnItemClickListener((p,v,pos,id)->{if(!ready()||pos>=entries.size())return;TrashStore.Entry e=entries.get(pos);if(!selected.isEmpty())toggle(e);else details(e);});
+        grid.setOnItemLongClickListener((p,v,pos,id)->{if(!ready()||pos>=entries.size())return false;toggle(entries.get(pos));return true;});
+        body.addView(grid,new FrameLayout.LayoutParams(-1,-1));
+        empty=text("",16,SECONDARY);empty.setGravity(Gravity.CENTER);empty.setPadding(dp(24),dp(24),dp(24),dp(24));body.addView(empty,new FrameLayout.LayoutParams(-1,-1));empty.setVisibility(View.GONE);
+        root.setOnApplyWindowInsetsListener((v,insets)->{Insets b=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());v.setPadding(b.left,b.top,b.right,b.bottom);return insets.consumeSystemWindowInsets();});
+        setContentView(root);root.requestApplyInsets();updateSelection();
+    }
+    @Override protected void onSaveInstanceState(Bundle out){out.putBoolean("pending_consent",pendingConsent);super.onSaveInstanceState(out);}
+    @Override protected void onResume(){
+        super.onResume();if(store==null)return;foreground=true;
+        try{getContentResolver().registerContentObserver(Uri.parse("content://media/"),true,observer);observerRegistered=true;}catch(RuntimeException ignored){}
+        if(!message.isEmpty()){Toast.makeText(this,message,Toast.LENGTH_LONG).show();message="";}
+        if(pendingConsent){status.setText("Esperando autorización de Android…");updateSelection();}else refresh();
+    }
+    @Override protected void onPause(){
+        foreground=false;ui.removeCallbacks(refreshLater);
+        if(observerRegistered){getContentResolver().unregisterContentObserver(observer);observerRegistered=false;}
+        if(dialog!=null){dialog.dismiss();dialog=null;}
+        if(grid!=null)invalidate();super.onPause();
+    }
+    @Override protected void onDestroy(){
+        destroyed=true;ui.removeCallbacks(refreshLater);if(grid!=null)invalidate();worker.shutdownNow();thumbs.shutdownNow();super.onDestroy();
+    }
+    @Override public void onBackPressed(){if(!selected.isEmpty()){clearSelection();return;}super.onBackPressed();}
+    private boolean ready(){return foreground&&!destroyed&&!loading&&!pendingConsent&&store!=null&&store.access()&&scope.equals(store.scope());}
+    private void invalidate(){
+        generation++;if(signal!=null){signal.cancel();signal=null;}loading=false;
+        grid.drag.stop();selected.clear();
+        for(Thumb t:new ArrayList<>(requests.values()))t.cancel();requests.clear();thumbs.getQueue().clear();cache.evictAll();
+        clearImages(grid);entries.clear();scope="";adapter.notifyDataSetChanged();updateSelection();
+    }
+    private void refresh(){
+        if(!foreground||destroyed||pendingConsent)return;
+        invalidate();
+        if(!store.access()){status.setText("Sin acceso");showEmpty("Concede acceso a fotos y videos desde la galería principal.");return;}
+        final String expected=store.scope();final int token=generation;final CancellationSignal task=new CancellationSignal();signal=task;loading=true;
+        status.setText("Cargando papelera…");showEmpty("Consultando archivos eliminados…");updateSelection();
+        worker.submit(()->{
+            List<TrashStore.Entry> result=null;
+            try{result=store.list(expected,task);}catch(Exception ignored){}
+            final List<TrashStore.Entry> loaded=result;
+            ui.post(()->{
+                if(token!=generation||!foreground||destroyed)return;loading=false;signal=null;
+                if(!expected.equals(store.scope())){refresh();return;}
+                if(loaded==null){status.setText("No se pudo consultar la papelera");showEmpty("Vuelve a intentar desde el menú.");updateSelection();return;}
+                entries.addAll(loaded);scope=expected;adapter.notifyDataSetChanged();
+                status.setText(entries.size()+" archivos · "+store.accessLabel()+"\nAndroid determina cuándo se eliminan definitivamente.");
+                if(entries.isEmpty())showEmpty("No hay archivos eliminados accesibles.");else{empty.setVisibility(View.GONE);grid.setVisibility(View.VISIBLE);}
+                updateSelection();
+            });
+        });
+    }
+    private void showEmpty(String value){empty.setText(value);empty.setVisibility(View.VISIBLE);grid.setVisibility(View.GONE);}
+    private void menu(){
+        if(!foreground||pendingConsent)return;
+        PopupMenu p=new PopupMenu(this,more);p.getMenu().add(0,1,0,"Actualizar").setEnabled(!loading);
+        p.getMenu().add(0,2,1,"Vaciar papelera visible").setEnabled(ready()&&!entries.isEmpty());
+        p.setOnMenuItemClickListener(item->{if(item.getItemId()==1)refresh();else if(ready())confirm(new ArrayList<>(entries),true,true);return true;});p.show();
+    }
+    private String expires(TrashStore.Entry e){
+        if(e.expires<=0||e.expires>Long.MAX_VALUE/1000L)return "Caducidad no disponible";
+        return "Vence: "+java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(new Date(e.expires*1000L));
+    }
+    private void showDialog(AlertDialog value){
+        if(dialog!=null)dialog.dismiss();dialog=value;value.setOnDismissListener(d->{if(dialog==value)dialog=null;});value.show();
+    }
+    private void details(TrashStore.Entry e){
+        if(!ready())return;
+        ArrayList<TrashStore.Entry> one=new ArrayList<>();one.add(e);
+        showDialog(new AlertDialog.Builder(this).setTitle(e.name).setMessage(e.mime+"\n"+android.text.format.Formatter.formatFileSize(this,e.size)+"\n"+expires(e)+(e.path.isEmpty()?"":"\nÁlbum: "+e.path))
+            .setNeutralButton("Cancelar",null).setPositiveButton("Restaurar",(d,n)->confirm(one,false,false)).setNegativeButton("Eliminar",(d,n)->confirm(one,true,false)).create());
+    }
+    private void confirm(ArrayList<TrashStore.Entry> list,boolean permanent,boolean emptyAll){
+        if(!ready()||list.isEmpty())return;
+        int limit=emptyAll?TrashStore.MAX_EMPTY:TrashStore.MAX_BATCH;
+        if(list.size()>limit){Toast.makeText(this,"Selecciona hasta "+limit+" archivos por solicitud. No se modificó ninguno.",Toast.LENGTH_LONG).show();return;}
+        final int token=generation;final String expected=scope;
+        String title=emptyAll?"Vaciar papelera visible":permanent?"Eliminar definitivamente":"Restaurar archivos";
+        String detail=permanent?"Se eliminarán definitivamente "+list.size()+" archivos accesibles. No se podrán restaurar desde Gallery RS.":"Android intentará devolver "+list.size()+" archivos a su ubicación original.";
+        if(emptyAll)detail+=" Solo incluye los archivos que se muestran y a los que tienes acceso.";
+        showDialog(new AlertDialog.Builder(this).setTitle(title).setMessage(detail).setNegativeButton("Cancelar",null)
+            .setPositiveButton(permanent?"Eliminar definitivamente":"Restaurar",(d,n)->{if(token==generation&&ready()&&expected.equals(scope))request(list,permanent,expected);}).create());
+    }
+    private void request(ArrayList<TrashStore.Entry> list,boolean permanent,String expected){
+        if(!ready())return;
+        final int token=generation;CancellationSignal task=new CancellationSignal();signal=task;loading=true;updateSelection();status.setText("Verificando selección…");
+        worker.submit(()->{
+            PendingIntent request=null;
+            try{request=store.request(list,permanent,expected,task);}catch(Exception ignored){}
+            final PendingIntent consent=request;
+            ui.post(()->{
+                if(token!=generation||!foreground||destroyed)return;
+                signal=null;loading=false;
+                if(consent==null||!expected.equals(store.scope())){Toast.makeText(this,"La selección cambió o no está disponible. Actualiza y vuelve a intentar.",Toast.LENGTH_LONG).show();refresh();return;}
+                try{
+                    pendingConsent=true;updateSelection();status.setText("Esperando autorización de Android…");
+                    startIntentSenderForResult(consent.getIntentSender(),permanent?DELETE:RESTORE,null,0,0,0);
+                }catch(Exception e){pendingConsent=false;Toast.makeText(this,"No se pudo abrir la autorización de Android.",Toast.LENGTH_LONG).show();refresh();}
+            });
+        });
+    }
+    @Override protected void onActivityResult(int request,int result,Intent data){
+        super.onActivityResult(request,result,data);
+        if(request!=RESTORE&&request!=DELETE)return;
+        pendingConsent=false;
+        message=result==RESULT_OK?(request==RESTORE?"Android confirmó la restauración.":"Android confirmó la eliminación definitiva."):"Operación cancelada.";
+        if(foreground){Toast.makeText(this,message,Toast.LENGTH_LONG).show();message="";refresh();}
+    }
+    private void toggle(TrashStore.Entry e){if(!ready())return;if(!selected.add(e.id()))selected.remove(e.id());updateSelection();}
+    private void clearSelection(){selected.clear();grid.drag.stop();updateSelection();}
+    private void selectAll(){if(!ready())return;if(selected.size()==entries.size())clearSelection();else{for(TrashStore.Entry e:entries)selected.add(e.id());updateSelection();}}
+    private ArrayList<TrashStore.Entry> snapshot(){
+        ArrayList<TrashStore.Entry> list=new ArrayList<>();if(!ready())return list;
+        for(TrashStore.Entry e:entries)if(selected.contains(e.id()))list.add(e);
+        if(list.size()!=selected.size())list.clear();return list;
+    }
+    private void addDrag(Collection<String> ids){if(ready()&&!selected.isEmpty()&&selected.addAll(ids))updateSelection();}
+    private java.util.List<View> tiles(View row){
+        if(row instanceof LinearLayout&&((LinearLayout)row).getChildCount()>0)return Collections.singletonList(((LinearLayout)row).getChildAt(0));
+        return Collections.emptyList();
+    }
+    private void updateSelection(){
+        boolean selecting=!selected.isEmpty(),enabled=ready()&&selecting;
+        normalBar.setVisibility(selecting?View.GONE:View.VISIBLE);selectionBar.setVisibility(selecting?View.VISIBLE:View.GONE);selectionTitle.setText(selected.size()+" seleccionados");
+        for(ImageButton b:new ImageButton[]{restore,delete,all}){b.setEnabled(enabled);b.setAlpha(enabled?1f:0.4f);}
+        all.setColorFilter(selecting&&selected.size()==entries.size()?ACCENT:FG);
+        if(grid!=null)for(int i=0;i<grid.getChildCount();i++)for(View v:tiles(grid.getChildAt(i)))if(v instanceof FrameLayout&&v.getTag() instanceof String)decorate((FrameLayout)v,(String)v.getTag());
+    }
+    private void decorate(FrameLayout tile,String id){
+        tile.setTag(id);boolean checked=selected.contains(id);GradientDrawable border=rounded(light?0x22345da8:0x33a9c7ff,0);border.setStroke(dp(3),ACCENT);tile.setForeground(checked?border:null);
+        TextView mark=tile.findViewWithTag("trash_mark");mark.setVisibility(selected.isEmpty()?View.GONE:View.VISIBLE);mark.setText(checked?"✓":"");mark.setTextColor(light?Color.WHITE:BG);
+        GradientDrawable dot=rounded(checked?ACCENT:0x66000000,20);if(!checked)dot.setStroke(dp(2),Color.WHITE);mark.setBackground(dot);
+    }
+    private final class TrashGrid extends GridView{
+        final LumenSelectionDrag drag=new LumenSelectionDrag(this,TrashActivity.this::ready,()->!selected.isEmpty(),TrashActivity.this::tiles,TrashActivity.this::addDrag,()->{});
+        TrashGrid(){super(TrashActivity.this);}
+        @Override public boolean dispatchTouchEvent(MotionEvent event){if(drag.handle(event,e->super.dispatchTouchEvent(e)))return true;return super.dispatchTouchEvent(event);}
+    }
+    private final class Square extends FrameLayout{
+        Square(){super(TrashActivity.this);}
+        @Override protected void onMeasure(int w,int h){super.onMeasure(w,MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(w),MeasureSpec.EXACTLY));}
+    }
+    private final class TrashAdapter extends BaseAdapter{
+        public int getCount(){return entries.size();}
+        public Object getItem(int pos){return entries.get(pos);}
+        public long getItemId(int pos){return pos;}
+        public View getView(int pos,View recycled,ViewGroup parent){
+            LinearLayout cell;FrameLayout tile;ImageView image;TextView badge,name,date;
+            if(recycled==null){
+                cell=new LinearLayout(TrashActivity.this);cell.setOrientation(LinearLayout.VERTICAL);tile=new Square();tile.setBackgroundColor(PANEL);
+                image=new ImageView(TrashActivity.this);image.setScaleType(ImageView.ScaleType.CENTER_CROP);tile.addView(image,new FrameLayout.LayoutParams(-1,-1));
+                badge=text("▶",13,Color.WHITE);badge.setGravity(Gravity.CENTER);badge.setBackground(rounded(0xaa000000,8));FrameLayout.LayoutParams bp=new FrameLayout.LayoutParams(dp(28),dp(22),Gravity.BOTTOM|Gravity.END);bp.setMargins(0,0,dp(4),dp(4));tile.addView(badge,bp);
+                TextView mark=text("",16,Color.WHITE);mark.setTag("trash_mark");mark.setGravity(Gravity.CENTER);mark.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);FrameLayout.LayoutParams mp=new FrameLayout.LayoutParams(dp(26),dp(26),Gravity.TOP|Gravity.END);mp.setMargins(0,dp(4),dp(4),0);tile.addView(mark,mp);
+                cell.addView(tile,new LinearLayout.LayoutParams(-1,-2));name=text("",12,FG);name.setSingleLine(true);name.setEllipsize(TextUtils.TruncateAt.END);name.setPadding(dp(4),dp(3),dp(4),0);cell.addView(name);
+                date=text("",11,SECONDARY);date.setSingleLine(true);date.setEllipsize(TextUtils.TruncateAt.END);date.setPadding(dp(4),0,dp(4),dp(4));cell.addView(date);cell.setLayoutParams(new AbsListView.LayoutParams(-1,-2));
+            }else{cell=(LinearLayout)recycled;tile=(FrameLayout)cell.getChildAt(0);image=(ImageView)tile.getChildAt(0);badge=(TextView)tile.getChildAt(1);name=(TextView)cell.getChildAt(1);date=(TextView)cell.getChildAt(2);}
+            TrashStore.Entry e=entries.get(pos);cancelThumb(image);
+            name.setText(e.name);date.setText(expires(e));boolean video=e.mime.startsWith("video/");badge.setVisibility(video?View.VISIBLE:View.GONE);tile.setContentDescription(e.name+", "+expires(e));
+            decorate(tile,e.id());image.setImageResource(video?R.drawable.ic_lumen_play:R.drawable.ic_lumen_photos);image.setColorFilter(SECONDARY);image.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+            requestThumb(e,image);return cell;
+        }
+    }
+    private void clearImages(View view){if(view instanceof ImageView)cancelThumb((ImageView)view);else if(view instanceof ViewGroup){ViewGroup group=(ViewGroup)view;for(int i=0;i<group.getChildCount();i++)clearImages(group.getChildAt(i));}}
+    private void cancelThumb(ImageView image){Thumb old=requests.remove(image);if(old!=null)old.cancel();image.setTag(null);image.setImageDrawable(null);}
+    private void displayThumb(ImageView image,Bitmap bitmap){image.clearColorFilter();image.setScaleType(ImageView.ScaleType.CENTER_CROP);image.setImageBitmap(bitmap);}
+    private void requestThumb(TrashStore.Entry e,ImageView image){
+        if(!ready())return;String id=e.id()+":"+e.generation;image.setTag(id);Bitmap hit=cache.get(id);if(hit!=null){displayThumb(image,hit);return;}
+        Thumb task=new Thumb(e,image,id,generation);requests.put(image,task);try{thumbs.execute(task);}catch(RejectedExecutionException ignored){requests.remove(image);task.cancel();}
+    }
+    private final class Thumb implements Runnable{
+        final TrashStore.Entry entry;final ImageView image;final String id;final int token;final CancellationSignal cancel=new CancellationSignal();
+        Thumb(TrashStore.Entry e,ImageView image,String id,int token){entry=e;this.image=image;this.id=id;this.token=token;}
+        void cancel(){cancel.cancel();thumbs.remove(this);}
+        public void run(){
+            Bitmap bitmap=null;try{if(!cancel.isCanceled()&&token==generation&&!destroyed)bitmap=getContentResolver().loadThumbnail(entry.uri,new Size(240,240),cancel);}catch(Exception|OutOfMemoryError ignored){}
+            final Bitmap result=bitmap;ui.post(()->{if(requests.get(image)!=this)return;requests.remove(image);if(result!=null&&ready()&&token==generation&&!cancel.isCanceled()&&id.equals(image.getTag())){cache.put(id,result);displayThumb(image,result);}});
+        }
+    }
+}

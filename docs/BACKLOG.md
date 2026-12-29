@@ -61,3 +61,5 @@ Owner: technical/product direction delegated by Adolfo. Priority: P0 mandatory, 
 - GR-054 / RC2.5.2: match vault and public gallery chrome, shared mosaic geometry and row layout, private date groups, search/filter/order and animated density, themes/landscape. Pending validation.
 
 - RC3: user-requested integrated public trash, private rename, shared drag selection, private batch copy/move/delete. Public restoration/permanent removal UI and private trash deferred. No destructive fallback for Android 10.
+
+- GR-055 / 0.3 RC3.4: complete public trash management; query only accessible trashed media, expiry, LUMEN grid and shared drag, restore/delete/empty with platform consent and exact snapshot validation. Pending local acceptance. RC4 File Safety remains next. Private deletion remains separate.

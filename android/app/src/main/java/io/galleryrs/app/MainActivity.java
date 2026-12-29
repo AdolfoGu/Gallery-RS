@@ -657,7 +657,8 @@ public final class MainActivity extends Activity {
         PopupMenu menu=new PopupMenu(this,anchor);menu.getMenu().add(0,1,0,"Gestionar acceso");menu.getMenu().add(0,2,1,"Actualizar");menu.getMenu().add(0,3,2,"Tema");
         if(Build.VERSION.SDK_INT>=31)menu.getMenu().add(0,4,3,"Gestión multimedia avanzada");
         menu.getMenu().add(0,5,4,"Bóveda privada");
-        menu.setOnMenuItemClickListener(i->{if(i.getItemId()==1)requestAccess();else if(i.getItemId()==2)scan();else if(i.getItemId()==3)chooseTheme();else if(i.getItemId()==4)showAdvancedMediaAccess();else openVault(new ArrayList<>());return true;});menu.show();
+        if(Build.VERSION.SDK_INT>=30)menu.getMenu().add(0,6,5,"Papelera");
+        menu.setOnMenuItemClickListener(i->{if(i.getItemId()==1)requestAccess();else if(i.getItemId()==2)scan();else if(i.getItemId()==3)chooseTheme();else if(i.getItemId()==4)showAdvancedMediaAccess();else if(i.getItemId()==6){if(Build.VERSION.SDK_INT>=30&&foreground&&!copying&&!pendingTrash&&pendingRename==null&&pendingMove==null)startActivity(new Intent(this,TrashActivity.class));}else openVault(new ArrayList<>());return true;});menu.show();
     }
     private void showAdvancedMediaAccess(){
         if(Build.VERSION.SDK_INT<31)return;

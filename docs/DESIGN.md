@@ -53,3 +53,6 @@ Use public gallery 52 dp chrome and compact summary, on-demand search, filter/or
 
 ## RC3 — Selection & Delete
 Shared add-only drag engine, separate private selection IDs cleared on lock; public reversible trash by OS and private irreversible deletion explicitly confirmed; atomic metadata rename and per-file verified recovery batch. No new permission.
+
+## RC3.4 — Recycle Bin
+Dedicated non-exported public TrashActivity, shared LumenSelectionDrag, compact LUMEN toolbar, expiry labels and accessible media previews where supported. Never show private records. Restore and permanent delete use Android consent, with explicit destructive confirmation and visible-snapshot validation.
