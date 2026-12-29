@@ -75,7 +75,7 @@ public final class MainActivity extends Activity {
         search=new EditText(this);search.setSingleLine(true);search.setHint("Buscar fotos y videos");search.setTextColor(FG);root.addView(search,new LinearLayout.LayoutParams(-1,-2));
         search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int before,int count){search.removeCallbacks(searchAction);search.postDelayed(searchAction,250);}public void afterTextChanged(Editable e){}});
         albums=new Spinner(this); albumKeys.add(""); albums.setAdapter(spinnerAdapter(Collections.singletonList("Todos los álbumes")));root.addView(albums,new LinearLayout.LayoutParams(-1,dp(48)));
-        albums.setOnItemSelectedListener(listener(p->{if(updatingAlbums||p>=albumKeys.size())return;String selected=albumKeys.get(p);if(!album.equals(selected)){album=selected;renderCatalog(false);}}));
+        albums.setOnItemSelectedListener(listener(p->{if(!foreground||scanning||updatingAlbums||p>=albumKeys.size())return;String selected=albumKeys.get(p);if(!album.equals(selected)){album=selected;renderCatalog(false);}}));
         LinearLayout filters=new LinearLayout(this);kinds=new Spinner(this);sorts=new Spinner(this);
         kinds.setAdapter(spinnerAdapter(Arrays.asList("Todo","Fotos","Videos")));sorts.setAdapter(spinnerAdapter(Arrays.asList("Recientes","Antiguos","Nombre")));
         filters.addView(kinds,new LinearLayout.LayoutParams(0,dp(48),1));filters.addView(sorts,new LinearLayout.LayoutParams(0,dp(48),1));root.addView(filters);
@@ -126,6 +126,9 @@ public final class MainActivity extends Activity {
         if(scanSignal!=null){scanSignal.cancel();scanSignal=null;}
         scanning=false;
         raw=new JSONArray();items=new JSONArray();albumsFor=null;
+        updatingAlbums=true;albumKeys.clear();albumKeys.add("");
+        albums.setAdapter(spinnerAdapter(Collections.singletonList("Todos los álbumes")));
+        updatingAlbums=false;
         thumbs.getQueue().clear();
         synchronized(cache){cache.evictAll();}
         if(activeViewer!=null){activeViewer.dismiss();activeViewer=null;}
