@@ -17,22 +17,26 @@ pub struct Query {
     #[serde(default)] pub album: String,
     #[serde(default)] pub kind: String,
     #[serde(default)] pub sort: String,
+    #[serde(default)] pub albums_only: bool,
 }
 #[derive(Debug, Serialize, PartialEq, Eq)]
-pub struct Album { pub id: String, pub name: String, pub volume: String, pub count: usize }
+pub struct Album { pub id: String, pub name: String, pub volume: String, pub count: usize, pub cover_uri: String, pub cover_modified: i64 }
 #[derive(Debug, Serialize)]
 pub struct Catalog { pub items: Vec<Media>, pub albums: Vec<Album> }
 
 pub fn catalog(input: Vec<Media>, q: Query) -> Catalog {
     let mut seen = HashSet::new();
-    let mut counts = BTreeMap::<String, (String, String, usize)>::new();
+    let mut counts = BTreeMap::<String, Album>::new();
     let needle = q.text.trim().to_lowercase();
     let mut items = Vec::new();
     for mut m in input {
         if !m.uri.starts_with("content://") || !(m.mime.starts_with("image/") || m.mime.starts_with("video/")) || !seen.insert(m.uri.clone()) { continue; }
         if m.album.trim().is_empty() { m.album = "Sin álbum".into(); }
         if m.album_id.is_empty() { m.album_id = m.album.clone(); }
-        counts.entry(m.album_id.clone()).or_insert_with(|| (m.album.clone(), m.volume.clone(), 0)).2 += 1;
+        let entry=counts.entry(m.album_id.clone()).or_insert_with(|| Album { id:m.album_id.clone(), name:m.album.clone(), volume:m.volume.clone(), count:0, cover_uri:m.uri.clone(), cover_modified:m.modified });
+        entry.count+=1;
+        if m.modified>entry.cover_modified || (m.modified==entry.cover_modified && m.uri<entry.cover_uri) { entry.cover_uri=m.uri.clone(); entry.cover_modified=m.modified; }
+        if q.albums_only { continue; }
         if !q.album.is_empty() && m.album_id != q.album { continue; }
         if q.kind == "image" && !m.mime.starts_with("image/") { continue; }
         if q.kind == "video" && !m.mime.starts_with("video/") { continue; }
@@ -44,7 +48,7 @@ pub fn catalog(input: Vec<Media>, q: Query) -> Catalog {
         "oldest" => items.sort_unstable_by(|a,b| a.modified.cmp(&b.modified).then_with(|| a.uri.cmp(&b.uri))),
         _ => items.sort_unstable_by(|a,b| b.modified.cmp(&a.modified).then_with(|| a.uri.cmp(&b.uri))),
     }
-    Catalog { items, albums: counts.into_iter().map(|(id,(name,volume,count))| Album { id, name, volume, count }).collect() }
+    Catalog { items, albums: counts.into_values().collect() }
 }
 
 #[cfg(target_os = "android")]
@@ -124,6 +128,15 @@ mod tests {
         assert_eq!(filtered.items.len(),1_000);
         assert_eq!(filtered.items[0].modified,9993);
         assert_eq!(filtered.albums.iter().map(|a|a.count).sum::<usize>(),10_000);
+    }
+    #[test] fn album_cover_is_latest_and_global() {
+        let c=catalog(sample(),Query{kind:"image".into(),..Default::default()});
+        let a=c.albums.iter().find(|a|a.name=="Cámara").unwrap();
+        assert_eq!(a.count,2);assert_eq!(a.cover_modified,3);assert!(a.cover_uri.ends_with("/2"));
+    }
+    #[test] fn albums_only_returns_no_media_rows() {
+        let c=catalog(sample(),Query{albums_only:true,..Default::default()});
+        assert!(c.items.is_empty());assert_eq!(c.albums.len(),2);
     }
     #[test] fn name_sort() { assert_eq!(catalog(sample(),Query{sort:"name".into(),..Default::default()}).items[0].name,"Captura.png"); }
 }

@@ -38,3 +38,6 @@ Official launcher icon chosen by user; 9/9 checks passed on user's phone: launch
 
 ## v0.1.0 RC4 — Stability
 Pending local build (14 Rust and 7 Python tests expected). Verify upgrade, rotation with selected album/filter/search, background and return at same scroll position, denied/revoked permission, automatic refresh and offline. Confirm BUILD-INFO.txt and SHA256. Device matrix: user's phone (model/Android not yet supplied); Android 10/13/14+ and ARMv7 unverified unless reported; SD/large library and measured timing pending. No remote CI.
+
+## v0.1.0 RC5 — LUMEN Interface Preview
+User screenshot of RC4 landscape: 8,189 files; stacked controls occupy most vertical space and three wide columns crop the grid. RC4 merge found on main; not all RC4 acceptance tests reported. RC5 pending Docker build (16 Rust + 7 Python tests expected) and phone acceptance: portrait/landscape adaptive grid, bottom vs side navigation, open album cover and return, search and filter/sort, permission management and refresh via overflow, themes and system bars, rotation/background, offline and retained icon. No date grouping/favorites yet. Do not record quantitative performance as passed from screenshot.

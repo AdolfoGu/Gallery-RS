@@ -26,6 +26,7 @@ Owner: technical/product direction delegated by Adolfo. Priority: P0 mandatory, 
 | GR-013 | 0.4 RC1 | P0 | Rust-owned persistent local index (SQLite), incremental updates, paging; never expose ungranted media. |
 | GR-014 | 0.4 RC2 | P1 | Favorites, album pinning, sorting, optional hidden-album display (not a security vault). |
 | GR-015 | 0.4 RC3 | P1 | Search names, albums, media type, date and size, offline. |
+| GR-039 | 0.1 RC5 | P0 | Bring LUMEN forward: compact top bar, real photos/albums navigation, adaptive square thumbnails, responsive landscape rail, theme switching and Rust album covers. Date groups and favorites remain later work. |
 | GR-016 | 0.5 RC1 | P0 | Native Material-inspired visual system, bottom navigation Photos/Albums/Favorites, toolbar, date grouping, grid density. |
 | GR-017 | 0.5 RC2 | P1 | System/light/dark/AMOLED themes, persisted preferences, adaptive insets and tablet grid. |
 | GR-018 | 0.5 RC3 | P0 | Spanish/English localization, screen readers, 48dp targets, font scaling, contrast and keyboard navigation. |
