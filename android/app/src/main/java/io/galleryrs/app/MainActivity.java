@@ -113,6 +113,9 @@ public final class MainActivity extends Activity {
     private EditText search;
     private JSONArray items = new JSONArray();
     private String rawJson="[]";
+    private SmartIndex.Snapshot verifiedSnapshot;
+    private SmartIndex.Snapshot bitmapSnapshot;
+    private JSONObject defaultCatalog;
     private int rawCount=0;
     private String publishedScope="";
     private int restorePosition=-1, restoreTop=0;
@@ -684,7 +687,7 @@ public final class MainActivity extends Activity {
         albumScreen=showAlbums;favoritesScreen=showFavorites;album=selected;albumTitle=label;restorePosition=-1;restoreTop=0;restoreMedia=-1;
         items=new JSONArray();albumCards=new JSONArray();destinationAlbums=new JSONArray();clearTimeline();search.removeCallbacks(searchAction);search.setText("");search.removeCallbacks(searchAction);searchVisible=false;hideKeyboard();
         refreshChrome();((BaseAdapter)grid.getAdapter()).notifyDataSetChanged();grid.setSelection(0);
-        if(access()&&!scanning){showLibraryState("Actualizando biblioteca…",true);renderCatalog(true);}
+        if(access()&&!scanning){renderCatalog(true);}
     }
     private void updateMediaFilter(){
         String label="image".equals(kind)?"Fotos":"video".equals(kind)?"Videos":"Todo";
@@ -965,7 +968,9 @@ public final class MainActivity extends Activity {
         clearTimeline();clearTileImages(grid);
         for(ThumbRequest request:new ArrayList<>(pendingThumbs.values()))request.cancel();
         pendingThumbs.clear();thumbs.getQueue().clear();
-        synchronized(cache){cache.evictAll();}
+        defaultCatalog=null;verifiedSnapshot=null;
+        // Hide and cancel everything immediately; cached public pixels may only be reused after a fresh matching census.
+        if(bitmapSnapshot==null||!photosAccess()||!videosAccess()){bitmapSnapshot=null;synchronized(cache){cache.evictAll();}}
         if(activeViewer!=null){activeViewer.dismiss();activeViewer=null;}
         activePhotoUri="";activePhotoView=null;
         ((BaseAdapter)grid.getAdapter()).notifyDataSetChanged();
@@ -990,11 +995,11 @@ public final class MainActivity extends Activity {
         pendingScan=catalogWorker.submit(()->{try{
             long started=SystemClock.elapsedRealtime();
             signal.throwIfCanceled();
-            JSONArray data=null;
+            JSONArray data=null;SmartIndex.Snapshot indexed=null;
             // Never reuse persistent metadata for partial or single-kind access or API 29.
             if(Build.VERSION.SDK_INT>=30&&photos&&videos){
                 try{
-                    data=SmartIndex.refresh(getApplicationContext(),signal,
+                    indexed=SmartIndex.refresh(getApplicationContext(),signal,
                         ()->!destroyed&&foreground&&token==scanGeneration&&scope.equals(accessSnapshot()),
                         (collection,volume,out,fallback,where,args)->collect(collection,volume,out,fallback,signal,where,args));
                 }catch(android.os.OperationCanceledException e){throw e;}
@@ -1005,7 +1010,7 @@ public final class MainActivity extends Activity {
                 }
             }else SmartIndex.clear(getApplicationContext());
             signal.throwIfCanceled();
-            if(data==null){
+            if(indexed==null){
                 data=new JSONArray();
                 for(String volume:MediaStore.getExternalVolumeNames(this)){
                     signal.throwIfCanceled();
@@ -1014,10 +1019,13 @@ public final class MainActivity extends Activity {
                 }
             }
             signal.throwIfCanceled();
-            String snapshot=data.toString();int count=data.length();
+            final SmartIndex.Snapshot authorized=indexed;
+            String snapshot=authorized==null?data.toString():authorized.json;int count=authorized==null?data.length():authorized.count;
             runOnUiThread(()->{
                 if(destroyed||!foreground||token!=scanGeneration)return;
                 if(!scope.equals(accessSnapshot())){scan();return;}
+                if(authorized==null||authorized!=bitmapSnapshot){synchronized(cache){cache.evictAll();}}
+                bitmapSnapshot=authorized;verifiedSnapshot=authorized;
                 scanning=false;rawJson=snapshot;rawCount=count;
                 Log.d("GalleryRSPerf","scan_ms="+(SystemClock.elapsedRealtime()-started)+" items="+count);
                 renderCatalog(true);
@@ -1054,13 +1062,23 @@ public final class MainActivity extends Activity {
         if(!initialized||destroyed||!foreground||scanning||!access())return;
         final int token=++queryGeneration;final String scope=accessSnapshot();final String data=rawJson;final boolean showAlbums=albumScreen,showFavorites=favoritesScreen;final Set<String> favoriteKeys=organization.favoriteKeys();final String requestedAlbum=album;final String text=search.getText().toString(), k=kind, order=sort;
         cancelCatalogTask(pendingQuery);
+        final boolean canonical=showAlbums||(!showFavorites&&requestedAlbum.isEmpty()&&text.trim().isEmpty()&&k.isEmpty()&&"newest".equals(order));
+        final SmartIndex.Snapshot authorized=verifiedSnapshot;
+        final long started=SystemClock.elapsedRealtime();
+        if(canonical&&defaultCatalog!=null&&scope.equals(publishedScope)){
+            publishCatalog(defaultCatalog,token,scope,showAlbums,showFavorites,requestedAlbum,text,k,started,true);return;
+        }
         pendingQuery=catalogWorker.submit(()->{try{
             if(destroyed||!foreground||token!=queryGeneration)return;
-            long started=SystemClock.elapsedRealtime();
             JSONObject q=new JSONObject();q.put("text",showAlbums?"":text);q.put("album",showAlbums?"":requestedAlbum);q.put("kind",showAlbums?"":k);q.put("sort",order);q.put("albums_only",showAlbums);q.put("favorites_only",showFavorites);if(showFavorites)q.put("favorite_keys",new JSONArray(favoriteKeys));
-            JSONObject result=new JSONObject(NativeCore.catalog(data,q.toString()));
-            runOnUiThread(()->{if(destroyed||!foreground||token!=queryGeneration)return;
+            JSONObject result=canonical?(authorized==null?new JSONObject(NativeCore.catalog(data,"{}")):authorized.defaultCatalog()):new JSONObject(NativeCore.catalog(data,q.toString()));
+            runOnUiThread(()->publishCatalog(result,token,scope,showAlbums,showFavorites,requestedAlbum,text,k,started,canonical));
+        }catch(Exception|LinkageError e){runOnUiThread(()->{if(!destroyed&&foreground&&token==queryGeneration){status.setText("Error en el núcleo Rust. Verifica la compilación del APK.");showLibraryState("No se pudo cargar la biblioteca.",false);}});}});
+    }
+    private void publishCatalog(JSONObject result,int token,String scope,boolean showAlbums,boolean showFavorites,String requestedAlbum,String text,String k,long started,boolean canonical){
+                if(destroyed||!foreground||token!=queryGeneration)return;
                 if(!scope.equals(accessSnapshot())){scan();return;}
+                if(canonical)defaultCatalog=result;
                 JSONArray allAlbums=result.optJSONArray("albums");albumCards=new JSONArray();destinationAlbums=allAlbums==null?new JSONArray():allAlbums;boolean exists=requestedAlbum.isEmpty();ArrayList<JSONObject> unpinned=new ArrayList<>();
                 if(allAlbums!=null)for(int i=0;i<allAlbums.length();i++){
                     JSONObject obj=allAlbums.optJSONObject(i);if(obj==null)continue;
@@ -1070,7 +1088,7 @@ public final class MainActivity extends Activity {
                 for(JSONObject card:unpinned)albumCards.put(card);
                 if(!exists&&!showAlbums){restorePhotoUri="";album="";albumTitle="";restorePosition=-1;refreshChrome();renderCatalog(false);return;}
                 exitSelection();
-                items=result.optJSONArray("items");if(items==null)items=new JSONArray();publishedScope=scope;
+                items=showAlbums?new JSONArray():result.optJSONArray("items");if(items==null)items=new JSONArray();publishedScope=scope;
                 refreshChrome();((BaseAdapter)grid.getAdapter()).notifyDataSetChanged();
                 if(timelineMode()){timeline.cancelMotion();rebuildTimeline(restoreMedia);restoreMedia=-1;}
                 int count=showAlbums?albumCards.length():items.length();
@@ -1089,8 +1107,6 @@ public final class MainActivity extends Activity {
                     }
                 }
                 Log.d("GalleryRSPerf","query_ms="+(SystemClock.elapsedRealtime()-started)+" results="+items.length());
-            });
-        }catch(Exception|LinkageError e){runOnUiThread(()->{if(!destroyed&&foreground&&token==queryGeneration){status.setText("Error en el núcleo Rust. Verifica la compilación del APK.");showLibraryState("No se pudo cargar la biblioteca.",false);}});}});
     }
     // Measure actual bitmap delivery, separately from the branded first UI frame.
     private void displayThumb(ImageView image,Bitmap bitmap){
@@ -1389,7 +1405,7 @@ public final class MainActivity extends Activity {
                 ImageView image=new ImageView(MainActivity.this);image.setScaleType(ImageView.ScaleType.CENTER_CROP);tile.addView(image,new FrameLayout.LayoutParams(-1,-1));
                 if(o!=null){
                     String uri=o.optString("uri");int size=row.hero?640:row.mosaic&&i==0?384:240;
-                    String key=uri+":"+o.optLong("modified")+":"+scanGeneration+":"+size;
+                    String key=uri+":"+o.optLong("modified")+":"+size;
                     image.setTag(key);
                     organizationBadge(tile,organization.favorite(o),"♥","Favorito");
                     tile.setContentDescription(o.optString("name")+(organization.favorite(o)?", favorito":""));tile.setFocusable(true);tile.setClickable(true);tile.setOnClickListener(v->{if(!foreground||!publishedScope.equals(accessSnapshot()))return;if(selecting)toggleSelected(o);else open(o);});
@@ -1398,7 +1414,7 @@ public final class MainActivity extends Activity {
                     if(!uri.isEmpty()&&foreground&&!destroyed&&publishedScope.equals(accessSnapshot())){
                         if(hit!=null)displayThumb(image,hit);
                         else{
-                            String prefix=uri+":"+o.optLong("modified")+":"+scanGeneration+":";
+                            String prefix=uri+":"+o.optLong("modified")+":";
                             for(int candidate:new int[]{384,240,640}){
                                 Bitmap fallback=cache.get(prefix+candidate);
                                 if(fallback!=null){displayThumb(image,fallback);break;}
@@ -1448,7 +1464,7 @@ public final class MainActivity extends Activity {
             cancelThumb(image);JSONObject o=data().optJSONObject(pos);
             if(o==null){name.setVisibility(View.GONE);badge.setVisibility(View.GONE);organizationBadge(photo,false,"","");decorateSelection(photo,"");return cell;}
             final int generation=scanGeneration;String uri=albumScreen?o.optString("cover_uri"):o.optString("uri");
-            String key=uri+":"+(albumScreen?o.optLong("cover_modified"):o.optLong("modified"))+":"+generation+":240";
+            String key=uri+":"+(albumScreen?o.optLong("cover_modified"):o.optLong("modified"))+":240";
             String label=albumScreen?albumLabel(o):o.optString("name");
             boolean pinned=albumScreen&&organization.pinned(o.optString("id"));
             organizationBadge(photo,albumScreen?pinned:organization.favorite(o),albumScreen?"pin":"♥",albumScreen?"Álbum fijado":"Favorito");

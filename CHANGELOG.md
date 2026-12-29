@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 RC2.2 — LUMEN Gallery Resume (pending validation)
+
+- Reuse an in-process catalog snapshot only after a fresh authorized URI/generation census and matching provider epoch. Skip redundant SQLite/JSON/JNI work on unchanged warm re-entry; avoid empty index transactions.
+- Memoize the unfiltered recent catalog and album list; use them immediately when switching between those tabs instead of showing a blocking refresh screen. Other queries still use Rust.
+- Retain bounded public thumbnails within the same activity only for a freshly verified identical snapshot; clear on changed/partial access and cancel/hide all visible media on pause. No disk bitmap cache, new permissions or CI.
+
 ## 0.4.0 RC2.1 — LUMEN Gallery Speed & Pin (pending validation)
 
 - Replace diamond album marker with a native vector pushpin; retain heart favorites and pinned-first ordering.

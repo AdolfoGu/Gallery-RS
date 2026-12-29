@@ -27,13 +27,37 @@ final class SmartIndex {
     private static final Object IO=new Object();
     private static final int SCHEMA=1,PAGE=512,BATCH=200;
     private static final String FILE="lumen-public-index-v1.db";
+    private static final int MAX_MEMORY_ROWS=30000;
+    private static Snapshot warm;
+    static final class Snapshot {
+        private final Epoch epoch;
+        private final Map<String,Live> live;
+        final String json;
+        final int count;
+        private JSONObject defaultCatalog;
+        Snapshot(Epoch epoch,Map<String,Live> live,JSONArray rows){
+            this.epoch=epoch;this.live=live;json=rows.toString();count=rows.length();
+        }
+        boolean matches(Epoch current,Map<String,Live> rows){
+            if(!epoch.same(current)||live.size()!=rows.size())return false;
+            for(Live row:rows.values()){
+                Live old=live.get(row.uri);
+                if(old==null||old.generation!=row.generation)return false;
+            }
+            return true;
+        }
+        synchronized JSONObject defaultCatalog()throws Exception{
+            if(defaultCatalog==null)defaultCatalog=new JSONObject(NativeCore.catalog(json,"{}"));
+            return defaultCatalog;
+        }
+    }
     interface Collector {
         void collect(Uri collection,String volume,JSONArray out,String fallback,String where,String[] args)throws Exception;
     }
     private static File file(Context c){return new File(c.getNoBackupFilesDir(),FILE);}
     // Delete only this disposable database and its sidecars, never vault or media files.
     static void clear(Context c){
-        synchronized(IO){try{SQLiteDatabase.deleteDatabase(file(c));}catch(RuntimeException ignored){}}
+        synchronized(IO){warm=null;try{SQLiteDatabase.deleteDatabase(file(c));}catch(RuntimeException ignored){}}
     }
     private static void check(CancellationSignal signal,BooleanSupplier allowed){
         signal.throwIfCanceled();if(!allowed.getAsBoolean())throw new OperationCanceledException();
@@ -95,7 +119,7 @@ final class SmartIndex {
             if(expected==null||!missing.contains(uri)||!expected.collection.equals(collection)||row.optLong("generation",-1)!=expected.generation||fresh.put(uri,row)!=null)throw new IOException("Live row changed");
         }
     }
-    static JSONArray refresh(Context context,CancellationSignal signal,BooleanSupplier allowed,Collector collector)throws Exception{
+    static Snapshot refresh(Context context,CancellationSignal signal,BooleanSupplier allowed,Collector collector)throws Exception{
         synchronized(IO){
             ScanGuard guard=new ScanGuard(allowed);allowed=guard;
             check(signal,allowed);long start=SystemClock.elapsedRealtime();
@@ -106,6 +130,14 @@ final class SmartIndex {
                 census(context,MediaStore.Video.Media.getContentUri(volume),volume,"video/*",live,signal,allowed);
             }
             check(signal,allowed);
+            if(warm!=null&&warm.matches(epoch,live)){
+                signal.throwIfCanceled();
+                if(!guard.force())throw new OperationCanceledException();
+                if(!epoch.same(new Epoch(context)))throw new IOException("MediaStore changed before memory reuse");
+                Log.d("GalleryRSPerf","index_memory_hit=1 index_ms="+(SystemClock.elapsedRealtime()-start)+" reused="+live.size());
+                return warm;
+            }
+            warm=null;
             File path=file(context);
             try(SQLiteDatabase db=SQLiteDatabase.openOrCreateDatabase(path,null)){
                 if(db.getVersion()!=0&&db.getVersion()!=SCHEMA)throw new IOException("Unsupported cache schema");
@@ -180,6 +212,7 @@ final class SmartIndex {
                 signal.throwIfCanceled();if(!guard.force())throw new OperationCanceledException();
             if(!epoch.same(new Epoch(context)))throw new IOException("MediaStore changed during index scan");
                 int removed=0;
+                if(!reuse||!fresh.isEmpty()||cached.size()!=live.size()){
                 db.beginTransaction();
                 try{
                     if(!reuse){removed=db.delete("media",null,null);db.delete("meta",null,null);}
@@ -195,10 +228,13 @@ final class SmartIndex {
                     }
                     signal.throwIfCanceled();if(!guard.force())throw new OperationCanceledException();db.setTransactionSuccessful();
                 }finally{db.endTransaction();}
+                }
                 signal.throwIfCanceled();if(!guard.force())throw new OperationCanceledException();
                 if(!epoch.same(new Epoch(context)))throw new IOException("MediaStore changed before publication");
                 Log.d("GalleryRSPerf","index_ms="+(SystemClock.elapsedRealtime()-start)+" reused="+(live.size()-fresh.size())+" refreshed="+fresh.size()+" removed="+removed);
-                return result;
+                Snapshot snapshot=new Snapshot(epoch,live,result);
+                if(snapshot.count<=MAX_MEMORY_ROWS)warm=snapshot;
+                return snapshot;
             }
         }
     }
