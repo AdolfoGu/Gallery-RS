@@ -29,7 +29,8 @@ public final class VaultActivity extends Activity {
     private volatile int epoch=0;
     private volatile boolean resumed=false;
     private boolean busy=false, authenticating=false;
-    private byte[] key, enrollmentKey, videoBytes;
+    private byte[] key, enrollmentKey, videoBytes, pendingUnlock;
+    private String pendingAuthMessage;
     private CancellationSignal authSignal;
     private Dialog preview;
     private ExoPlayer player;
@@ -45,7 +46,10 @@ public final class VaultActivity extends Activity {
         if(requested!=null&&requested.size()<=VaultStore.MAX_BATCH)imports=new ArrayList<>(requested);
         lockedScreen();
     }
-    @Override protected void onResume(){super.onResume();resumed=true;}
+    @Override protected void onResume(){super.onResume();resumed=true;
+        if(pendingUnlock!=null){byte[] result=pendingUnlock;pendingUnlock=null;acceptKey(result);}
+        if(pendingAuthMessage!=null){String message=pendingAuthMessage;pendingAuthMessage=null;if(key==null)lockedScreen();notice(message);}
+    }
     @Override protected void onPause(){resumed=false;if(!authenticating)lock();else closePreview();super.onPause();}
     @Override protected void onStop(){cancelAuth();lock();super.onStop();}
     @Override protected void onDestroy(){cancelAuth();lock();worker.shutdownNow();super.onDestroy();}
@@ -72,9 +76,17 @@ public final class VaultActivity extends Activity {
         e.setSingleLine(true);e.setSaveEnabled(false);e.setLongClickable(false);e.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         return e;
     }
-    private boolean phoneAvailable(){
-        if(Build.VERSION.SDK_INT<30)return false;
-        BiometricManager bm=getSystemService(BiometricManager.class);return bm!=null&&bm.canAuthenticate(AUTH)==BiometricManager.BIOMETRIC_SUCCESS;
+    private int authStatus(int authenticators){
+        if(Build.VERSION.SDK_INT<30)return -1;
+        BiometricManager bm=getSystemService(BiometricManager.class);
+        return bm==null?-1:bm.canAuthenticate(authenticators);
+    }
+    private boolean phoneAvailable(){return authStatus(AUTH)==BiometricManager.BIOMETRIC_SUCCESS;}
+    private boolean fingerprintAvailable(){return authStatus(BiometricManager.Authenticators.BIOMETRIC_STRONG)==BiometricManager.BIOMETRIC_SUCCESS;}
+    private boolean credentialAvailable(){return authStatus(BiometricManager.Authenticators.DEVICE_CREDENTIAL)==BiometricManager.BIOMETRIC_SUCCESS;}
+    private void authNotice(String message){
+        if(resumed){if(key==null)lockedScreen();notice(message);}
+        else pendingAuthMessage=message;
     }
     private void lockedScreen(){
         page("Bóveda privada");root.addView(text("Archivos cifrados · Solo en este dispositivo",14));
@@ -98,7 +110,10 @@ public final class VaultActivity extends Activity {
                 ui.post(()->{if(token!=epoch||!resumed){VaultStore.wipe(result);return;}busy=false;if(result==null)notice("PIN incorrecto o acceso no disponible.");else acceptKey(result);});
             });
         }));
-        if(!create&&store.bioConfigured()&&phoneAvailable())root.addView(button("Desbloquear con huella o bloqueo del teléfono",()->authenticate(false)));
+        if(!create&&store.bioConfigured()){
+            if(fingerprintAvailable())root.addView(button("Desbloquear con huella",()->authenticate(false,true)));
+            if(credentialAvailable())root.addView(button("Usar bloqueo del teléfono",()->authenticate(false,false)));
+        }
         root.addView(button("Volver",this::finish));
     }
     private void acceptKey(byte[] master){VaultStore.wipe(key);key=master;showContents();}
@@ -111,45 +126,60 @@ public final class VaultActivity extends Activity {
         if(preview!=null){Dialog d=preview;preview=null;d.setOnDismissListener(null);d.dismiss();}
     }
     private void lock(){
-        ++epoch;busy=false;closePreview();VaultStore.wipe(key);key=null;
+        ++epoch;busy=false;closePreview();VaultStore.wipe(key);key=null;VaultStore.wipe(pendingUnlock);pendingUnlock=null;pendingAuthMessage=null;
         if(!isFinishing()&&store!=null)lockedScreen();
     }
     private void cancelAuth(){
         authenticating=false;
         if(authSignal!=null){authSignal.cancel();authSignal=null;}VaultStore.wipe(enrollmentKey);enrollmentKey=null;
     }
-    private void authenticate(boolean enroll){
-        // The combined strong-biometric/device-credential CryptoObject API requires Android 11.
+    private void authenticate(boolean enroll,boolean fingerprint){
         if(Build.VERSION.SDK_INT<Build.VERSION_CODES.R)return;
-        if(!resumed||busy||authenticating||!phoneAvailable())return;
+        if(!resumed||busy||authenticating)return;
+        final int mode=fingerprint?BiometricManager.Authenticators.BIOMETRIC_STRONG:BiometricManager.Authenticators.DEVICE_CREDENTIAL;
+        int status=authStatus(mode);
+        if(status!=BiometricManager.BIOMETRIC_SUCCESS){notice("Método no disponible en Android (código "+status+"). Usa el PIN de la bóveda.");return;}
         try{
             if(enroll){
                 if(key==null)return;
                 enrollmentKey=key.clone();lock();
             }
             Cipher operation=enroll?store.biometricEnrollCipher():store.biometricUnlockCipher();
-            authenticating=true;authSignal=new CancellationSignal();final int token=epoch;
-            BiometricPrompt prompt=new BiometricPrompt.Builder(this).setTitle("Bóveda LUMEN")
-                .setSubtitle(enroll?"Autorizar acceso con el teléfono":"Desbloquear archivos privados").setAllowedAuthenticators(AUTH).build();
-            prompt.authenticate(new BiometricPrompt.CryptoObject(operation),authSignal,getMainExecutor(),new BiometricPrompt.AuthenticationCallback(){
+            authenticating=true;authSignal=new CancellationSignal();final CancellationSignal request=authSignal;final int token=epoch;
+            BiometricPrompt.Builder builder=new BiometricPrompt.Builder(this).setTitle("Bóveda LUMEN")
+                .setSubtitle(enroll?"Autorizar acceso con el teléfono":"Desbloquear archivos privados").setAllowedAuthenticators(mode);
+            if(fingerprint)builder.setNegativeButton("Usar PIN de la bóveda",getMainExecutor(),(dialog,which)->{if(authSignal==request){cancelAuth();authNotice("Usa el PIN de la bóveda.");}});
+            BiometricPrompt prompt=builder.build();
+            prompt.authenticate(new BiometricPrompt.CryptoObject(operation),request,getMainExecutor(),new BiometricPrompt.AuthenticationCallback(){
                 @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result){
-                    if(!authenticating||token!=epoch||!resumed){cancelAuth();return;}
+                    // The system dialog may return before the Activity resumes. Do not show
+                    // decrypted content until onResume, and discard everything on onStop.
+                    if(!authenticating||authSignal!=request||token!=epoch)return;
                     try{
                         Cipher c=result.getCryptoObject()==null?null:result.getCryptoObject().getCipher();
-                        if(c==null)throw new IllegalStateException();
-                        if(enroll){store.saveBiometric(c,enrollmentKey);cancelAuth();lockedScreen();notice("Acceso del teléfono configurado. Desbloquea la bóveda.");}
-                        else{byte[] master=store.finishBiometric(c);cancelAuth();acceptKey(master);}
-                    }catch(Exception e){cancelAuth();lockedScreen();notice("No se pudo autenticar. Usa el PIN.");}
+                        if(c==null)throw new IllegalStateException("Cipher unavailable");
+                        if(enroll){
+                            store.saveBiometric(c,enrollmentKey);cancelAuth();authNotice("Acceso configurado. Desbloquea la bóveda.");
+                        }else{
+                            byte[] master=store.finishBiometric(c);cancelAuth();
+                            if(resumed)acceptKey(master);
+                            else{VaultStore.wipe(pendingUnlock);pendingUnlock=master;}
+                        }
+                    }catch(Exception e){cancelAuth();authNotice("No se pudo completar la autenticación ("+e.getClass().getSimpleName()+"). Usa el PIN.");}
                 }
-                @Override public void onAuthenticationError(int code,CharSequence error){if(authenticating&&token==epoch){cancelAuth();if(resumed){lockedScreen();notice("Autenticación cancelada o no disponible.");}}}
+                @Override public void onAuthenticationError(int code,CharSequence error){
+                    if(authenticating&&authSignal==request&&token==epoch){cancelAuth();authNotice("Android: "+error+" (código "+code+").");}
+                }
             });
-        }catch(Exception e){cancelAuth();lockedScreen();notice("Acceso del teléfono no disponible. Usa el PIN.");}
+        }catch(Exception e){cancelAuth();authNotice("No se pudo iniciar la autenticación ("+e.getClass().getSimpleName()+"). Usa el PIN.");}
     }
     private void showContents(){
         if(key==null||!resumed)return;
         page("Bóveda privada");LinearLayout actions=new LinearLayout(this);
         actions.addView(button("Bloquear",this::lock),new LinearLayout.LayoutParams(0,-2,1));actions.addView(button("Volver",this::finish),new LinearLayout.LayoutParams(0,-2,1));root.addView(actions);
-        if(phoneAvailable())root.addView(button(store.bioConfigured()?"Volver a configurar huella / bloqueo":"Activar huella / bloqueo del teléfono",()->authenticate(true)));
+        if(fingerprintAvailable())root.addView(button(store.bioConfigured()?"Volver a configurar huella":"Activar huella dactilar",()->authenticate(true,true)));
+        if(credentialAvailable())root.addView(button("Configurar bloqueo del teléfono",()->authenticate(true,false)));
+        if(!phoneAvailable()&&Build.VERSION.SDK_INT>=30)root.addView(text("Autenticación segura del teléfono no disponible (código "+authStatus(AUTH)+").",13));
         root.addView(text("Copia cifrada de hasta 24 MiB por archivo. Los originales permanecen en la galería; el traslado y la recuperación se añadirán después.",14));
         if(!imports.isEmpty()){
             root.addView(button("Guardar "+imports.size()+" copias cifradas",this::confirmImport));

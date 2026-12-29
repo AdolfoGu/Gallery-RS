@@ -115,11 +115,12 @@ final class VaultStore {
     Cipher biometricUnlockCipher()throws Exception{
         byte[] stored=un64(prefs.getString("bio_wrap",""));
         if(stored.length<28)throw new IOException("No configurado");
-        Cipher c=cipher(Cipher.DECRYPT_MODE,keystoreKey(BIO,false,true),Arrays.copyOf(stored,12));
-        c.updateAAD(aad("biometric"));return c;
+        // Do not submit any cryptographic data until BiometricPrompt authorizes this operation.
+        return cipher(Cipher.DECRYPT_MODE,keystoreKey(BIO,false,true),Arrays.copyOf(stored,12));
     }
     byte[] finishBiometric(Cipher c)throws Exception{
         byte[] stored=un64(prefs.getString("bio_wrap",""));
+        c.updateAAD(aad("biometric"));
         byte[] master=c.doFinal(stored,12,stored.length-12);
         if(master.length!=32){wipe(master);throw new IOException("Clave inválida");}return master;
     }

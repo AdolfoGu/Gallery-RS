@@ -119,3 +119,6 @@ User requests viewer rename and existing/new album picker for copy and move. RC2
 
 ## v0.3.0 RC2.3 — LUMEN Vault (experimental copy-only stage)
 Pending Docker and device acceptance. Use disposable fixtures only. Test PIN setup, mismatch/wrong PIN, persistent retry delay, correct PIN after restart, optional phone authentication API30+, cancel, lock on background, recents/screenshots, private encrypted record inspection, image/video preview, 24 MiB limit and interrupted copy, tampered record rejection, original remains visible and unchanged, prior features. No restore/export or hiding original yet; no critical files. No independent security audit. Android 10 PIN only. No CI.
+
+### RC2.3.1 — Biometric correction
+User reports compilation fixed by explicit API 30 guard, PIN works but fingerprint fails. Move authenticated decryption AAD after CryptoObject authorization, separate BIOMETRIC_STRONG and DEVICE_CREDENTIAL prompts, defer accepted result until resumed (wipe on stop), reject stale callbacks and show OS error code or exception type without secrets. Preserve master key, PIN and records. Pending local Docker and real phone verification. No security downgrades, no new permissions/dependencies or CI.

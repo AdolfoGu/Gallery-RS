@@ -2,7 +2,7 @@
 
 Galería Android ligera, local y de código abierto con núcleo Rust y puente Java/JNI para MediaStore. Sin cuentas, backend, publicidad ni permiso INTERNET. Proyecto independiente de QuickPic, licencia MIT.
 
-**Estado:** v0.3.0 RC2.3 — LUMEN Vault (primera etapa), código en validación en `main`. RC2.2 aceptada 16/16, incluida gestión multimedia avanzada de RC2.1. RC2 aceptada 15/15. RC1.1 aceptada 12/12; correcciones de selección y compartir aprobadas. RC1 no tiene checklist completo separado. Base: v0.2.0 — Media Experience, cierre interno preparado. Las siete etapas de v0.2.0 cuentan con aceptación funcional del usuario: RC1 11/12 (observación de animación resuelta en RC1.1), RC1.1 8/8, RC1.2 11/11, RC2 13/13, RC2.1 8/8, RC3 13/13 y RC4 13/13. Compilación final de versionCode 16 y prueba de actualización pendientes; sin publicación pública. v0.1.0 fusionada previamente. Cargo.lock versionado. Android 10+ (API 29), SDK 35, ARM64 y ARMv7 configurados; matriz de dispositivos y mediciones de rendimiento pendientes.
+**Estado:** v0.3.0 RC2.3.1 — LUMEN Vault (ajuste biométrico), código en validación en `main`. RC2.2 aceptada 16/16, incluida gestión multimedia avanzada de RC2.1. RC2 aceptada 15/15. RC1.1 aceptada 12/12; correcciones de selección y compartir aprobadas. RC1 no tiene checklist completo separado. Base: v0.2.0 — Media Experience, cierre interno preparado. Las siete etapas de v0.2.0 cuentan con aceptación funcional del usuario: RC1 11/12 (observación de animación resuelta en RC1.1), RC1.1 8/8, RC1.2 11/11, RC2 13/13, RC2.1 8/8, RC3 13/13 y RC4 13/13. Compilación final de versionCode 16 y prueba de actualización pendientes; sin publicación pública. v0.1.0 fusionada previamente. Cargo.lock versionado. Android 10+ (API 29), SDK 35, ARM64 y ARMv7 configurados; matriz de dispositivos y mediciones de rendimiento pendientes.
 
 ## Compilar APK en Windows con Docker Desktop
 
@@ -53,3 +53,5 @@ En una instalación nueva sin acceso multimedia, Gallery RS solicita automática
 - RC1–RC5: núcleo, permisos, rendimiento, estabilidad e interfaz LUMEN. v0.2 visor multimedia y gestos; v0.3 gestión segura; v0.4 organización e índice Rust; v0.5 diseño; v0.6–0.8 funciones locales; v0.9 auditoría; v1.0 publicación.
 
 Licencia MIT para nuestro código original; sin recursos ni código de QuickPic.
+
+RC2.3.1: comprobación explícita API 30 para Lint, opciones separadas de huella fuerte y credencial del sistema, AAD del descifrado biométrico después de la autorización, resultado diferido hasta onResume si el diálogo pausa la actividad; onStop limpia la sesión. Diagnóstico por código de Android o clase de excepción, sin registrar PIN ni claves. Formato, PIN, claves maestras y registros existentes sin cambios; recompilar y volver a configurar huella desde el PIN si es necesario.

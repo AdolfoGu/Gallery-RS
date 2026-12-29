@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 RC2.3.1 — LUMEN Vault biometric fix (pending validation)
+
+- Explicit Android 11 API guard; distinct strong biometric and device credential prompts.
+- Defer authenticated cipher data until authentication and display unlocked contents only while resumed; wipe on stop.
+- Show diagnostic errors, preserve PIN and encrypted records. No CI.
+
 ## 0.3.0 RC2.3 — LUMEN Vault (experimental, pending validation)
 
 - Private encrypted copy storage, separate PIN and optional Android biometric/device credential authentication.
