@@ -115,8 +115,8 @@ public final class VaultActivity extends Activity {
         if(!isFinishing()&&store!=null)lockedScreen();
     }
     private void cancelAuth(){
-        if(authSignal!=null){authSignal.cancel();authSignal=null;}
-        authenticating=false;VaultStore.wipe(enrollmentKey);enrollmentKey=null;
+        authenticating=false;
+        if(authSignal!=null){authSignal.cancel();authSignal=null;}VaultStore.wipe(enrollmentKey);enrollmentKey=null;
     }
     private void authenticate(boolean enroll){
         if(!resumed||busy||authenticating||!phoneAvailable())return;
@@ -139,7 +139,7 @@ public final class VaultActivity extends Activity {
                         else{byte[] master=store.finishBiometric(c);cancelAuth();acceptKey(master);}
                     }catch(Exception e){cancelAuth();lockedScreen();notice("No se pudo autenticar. Usa el PIN.");}
                 }
-                @Override public void onAuthenticationError(int code,CharSequence error){if(token==epoch){cancelAuth();if(resumed){lockedScreen();notice("Autenticación cancelada o no disponible.");}}}
+                @Override public void onAuthenticationError(int code,CharSequence error){if(authenticating&&token==epoch){cancelAuth();if(resumed){lockedScreen();notice("Autenticación cancelada o no disponible.");}}}
             });
         }catch(Exception e){cancelAuth();lockedScreen();notice("Acceso del teléfono no disponible. Usa el PIN.");}
     }
@@ -181,7 +181,7 @@ public final class VaultActivity extends Activity {
         busy=true;final int token=epoch;byte[] session=key.clone();ArrayList<String> requested=new ArrayList<>(imports);imports.clear();
         page("Guardando copias cifradas");root.addView(text("Verificando integridad. Los originales permanecen intactos.",15));root.addView(button("Cancelar y bloquear",this::lock));
         worker.submit(()->{
-            int count=0;try{for(String uri:requested){if(token!=epoch||!resumed)break;store.importCopy(Uri.parse(uri),session,()->token==epoch&&resumed);count++;}}catch(Exception ignored){}finally{VaultStore.wipe(session);}
+            int count=0;try{for(String uri:requested){if(token!=epoch||!resumed)break;store.importCopy(Uri.parse(uri),session,()->token==epoch&&resumed);count++;}}catch(Exception|OutOfMemoryError ignored){}finally{VaultStore.wipe(session);}
             final int done=count;ui.post(()->{if(token!=epoch||key==null||!resumed)return;busy=false;showContents();notice(done+" de "+requested.size()+" copias verificadas. Los originales se conservan.");});
         });
     }

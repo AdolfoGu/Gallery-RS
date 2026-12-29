@@ -47,6 +47,9 @@ class VerifyApkTest(unittest.TestCase):
     def test_live_location_denied(self):
         with self.assertRaises(ValueError):
             verify_permissions(permissions_text(ALLOWED|{"android.permission.ACCESS_FINE_LOCATION"}))
+    def test_biometric_permission_required(self):
+        with self.assertRaises(ValueError):
+            verify_permissions(permissions_text(ALLOWED-{"android.permission.USE_BIOMETRIC"}))
     def test_missing_permission(self):
         with self.assertRaises(ValueError):
             verify_permissions(permissions_text(ALLOWED-{"android.permission.READ_MEDIA_IMAGES"}))

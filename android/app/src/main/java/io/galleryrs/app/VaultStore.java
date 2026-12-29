@@ -128,7 +128,8 @@ final class VaultStore {
         Entry(String id,String name,String mime,long size){this.id=id;this.name=name;this.mime=mime;this.size=size;}
     }
     private static byte[] readLimited(InputStream in,int max,BooleanSupplier allowed)throws Exception{
-        ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] buffer=new byte[65536];
+        class WipeableBuffer extends ByteArrayOutputStream { void erase(){VaultStore.wipe(buf);reset();} }
+        WipeableBuffer out=new WipeableBuffer();byte[] buffer=new byte[65536];
         try{
             int n,total=0;while((n=in.read(buffer))!=-1){
                 if(!allowed.getAsBoolean()||Thread.currentThread().isInterrupted())throw new IOException("Cancelado");
@@ -136,7 +137,7 @@ final class VaultStore {
                 out.write(buffer,0,n);total+=n;
             }
             return out.toByteArray();
-        }finally{wipe(buffer);}
+        }finally{wipe(buffer);out.erase();}
     }
     private static byte[] readPart(DataInputStream in,int max)throws IOException{
         int length=in.readInt();if(length<28||length>max)throw new IOException("Registro inválido");
