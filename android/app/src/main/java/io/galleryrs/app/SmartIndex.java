@@ -76,6 +76,12 @@ final class SmartIndex {
             }
         }
     }
+    private static void acceptFresh(JSONArray batch,Uri collection,Map<String,Live> live,Set<String> missing,Map<String,JSONObject> fresh,CancellationSignal signal,BooleanSupplier allowed)throws Exception{
+        for(int i=0;i<batch.length();i++){
+            check(signal,allowed);JSONObject row=batch.getJSONObject(i);String uri=row.getString("uri");Live expected=live.get(uri);
+            if(expected==null||!missing.contains(uri)||!expected.collection.equals(collection)||row.optLong("generation",-1)!=expected.generation||fresh.put(uri,row)!=null)throw new IOException("Live row changed");
+        }
+    }
     static JSONArray refresh(Context context,CancellationSignal signal,BooleanSupplier allowed,Collector collector)throws Exception{
         synchronized(IO){
             check(signal,allowed);long start=SystemClock.elapsedRealtime();
@@ -91,9 +97,11 @@ final class SmartIndex {
                 if(db.getVersion()!=0&&db.getVersion()!=SCHEMA)throw new IOException("Unsupported cache schema");
                 db.execSQL("CREATE TABLE IF NOT EXISTS media (uri TEXT PRIMARY KEY NOT NULL,payload TEXT NOT NULL)");
                 db.execSQL("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY NOT NULL,v TEXT NOT NULL)");
-                db.setVersion(SCHEMA);
-                // Do not keep deleted metadata in reusable SQLite free pages where avoidable.
-                db.execSQL("PRAGMA secure_delete=ON");
+                if(db.getVersion()==0)db.setVersion(SCHEMA);
+                // A setting PRAGMA can return a result row; execute it through a cursor.
+                try(Cursor pragma=db.rawQuery("PRAGMA secure_delete=ON",null)){
+                    if(!pragma.moveToFirst()||pragma.getInt(0)!=1)throw new IOException("Index secure deletion unavailable");
+                }
                 String stored="";
                 try(Cursor cur=db.rawQuery("SELECT v FROM meta WHERE k='epoch'",null)){if(cur.moveToFirst())stored=cur.getString(0);}
                 boolean reuse=fingerprint.equals(stored);
@@ -127,17 +135,24 @@ final class SmartIndex {
                     groups.computeIfAbsent(row.collection.toString(),k->new ArrayList<>()).add(row);
                 }
                 LinkedHashMap<String,JSONObject> fresh=new LinkedHashMap<>();
+                HashMap<String,Integer> collectionCounts=new HashMap<>();
+                for(Live row:live.values())collectionCounts.merge(row.collection.toString(),1,Integer::sum);
                 for(ArrayList<Live> group:groups.values()){
+                    Live representative=group.get(0);
+                    if(group.size()==collectionCounts.get(representative.collection.toString())){
+                        // Cold or fully changed collection: one metadata query, not N small queries.
+                        check(signal,allowed);JSONArray batch=new JSONArray();
+                        collector.collect(representative.collection,representative.volume,batch,representative.fallback,null,null);
+                        acceptFresh(batch,representative.collection,live,missing,fresh,signal,allowed);
+                        continue;
+                    }
                     for(int from=0;from<group.size();from+=BATCH){
                         check(signal,allowed);int end=Math.min(group.size(),from+BATCH);
                         String[] args=new String[end-from];StringBuilder where=new StringBuilder("_id IN (");
                         for(int i=from;i<end;i++){if(i>from)where.append(',');where.append('?');args[i-from]=Long.toString(group.get(i).id);}
                         where.append(')');Live first=group.get(from);JSONArray batch=new JSONArray();
                         collector.collect(first.collection,first.volume,batch,first.fallback,where.toString(),args);
-                        for(int i=0;i<batch.length();i++){
-                            JSONObject row=batch.getJSONObject(i);String uri=row.getString("uri");Live expected=live.get(uri);
-                            if(expected==null||!missing.contains(uri)||!expected.collection.equals(first.collection)||row.optLong("generation",-1)!=expected.generation||fresh.put(uri,row)!=null)throw new IOException("Live row changed");
-                        }
+                        acceptFresh(batch,first.collection,live,missing,fresh,signal,allowed);
                     }
                 }
                 if(fresh.size()!=missing.size())throw new IOException("Live row disappeared");

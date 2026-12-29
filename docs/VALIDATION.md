@@ -187,3 +187,5 @@ Final v0.3.0 build correction: local javac reported unavailable OsConstants.O_DI
 
 ## 0.4 RC1 — Smart Index
 User reports v0.3.0 ready after fsync SDK correction. New disposable public-only SQLite index plus Rust incremental missing-row planner. Five new Rust tests: matching generation, missing/removed rows, invalid/duplicate live key, mismatched kind/volume, cold and duplicate cache. Test cold/warm startup via GalleryRSPerf counts; add/remove/rename/move/trash/restore and rotate; grant full, downgrade to partial/single-kind/denied and change selected set; Android 10 baseline fallback; remove volume/timezone change; simulated cache corruption and ordinary full-scan fallback. Verify RC4 identity fields remain intact and vault unchanged. No true UI paging yet. No measured speedup or completed build claimed. Local Docker, device and performance tests pending; no CI.
+
+RC1 follow-up source check: use single collection query when every live row needs refresh; validate all returned rows against the census. Execute secure_delete PRAGMA using a cursor, avoid repeated schema-version writes. Local verification pending.
