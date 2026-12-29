@@ -1,0 +1,221 @@
+package io.galleryrs.app;
+
+import android.app.*;
+import android.content.*;
+import android.graphics.*;
+import android.hardware.biometrics.BiometricManager;
+import android.hardware.biometrics.BiometricPrompt;
+import android.net.Uri;
+import android.os.*;
+import android.text.InputType;
+import android.view.*;
+import android.widget.*;
+import java.util.*;
+import java.util.concurrent.*;
+import javax.crypto.Cipher;
+import androidx.annotation.OptIn;
+import androidx.media3.common.MediaItem;
+import androidx.media3.common.util.UnstableApi;
+import androidx.media3.datasource.ByteArrayDataSource;
+import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.source.ProgressiveMediaSource;
+import androidx.media3.ui.PlayerView;
+
+@OptIn(markerClass=UnstableApi.class)
+public final class VaultActivity extends Activity {
+    private VaultStore store;
+    private final ExecutorService worker=Executors.newSingleThreadExecutor();
+    private final Handler ui=new Handler(Looper.getMainLooper());
+    private volatile int epoch=0;
+    private volatile boolean resumed=false;
+    private boolean busy=false, authenticating=false;
+    private byte[] key, enrollmentKey, videoBytes;
+    private CancellationSignal authSignal;
+    private Dialog preview;
+    private ExoPlayer player;
+    private PlayerView playerView;
+    private ImageView previewImage;
+    private LinearLayout root;
+    private ArrayList<String> imports=new ArrayList<>();
+    private static final int AUTH=BiometricManager.Authenticators.BIOMETRIC_STRONG|BiometricManager.Authenticators.DEVICE_CREDENTIAL;
+    @Override protected void onCreate(Bundle state){
+        super.onCreate(state);getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        store=new VaultStore(this);
+        ArrayList<String> requested=getIntent().getStringArrayListExtra("import_uris");
+        if(requested!=null&&requested.size()<=VaultStore.MAX_BATCH)imports=new ArrayList<>(requested);
+        lockedScreen();
+    }
+    @Override protected void onResume(){super.onResume();resumed=true;}
+    @Override protected void onPause(){resumed=false;if(!authenticating)lock();else closePreview();super.onPause();}
+    @Override protected void onStop(){cancelAuth();lock();super.onStop();}
+    @Override protected void onDestroy(){cancelAuth();lock();worker.shutdownNow();super.onDestroy();}
+    private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
+    private TextView text(String value,int size){
+        TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(0xffeef1f8);t.setPadding(0,dp(8),0,dp(8));return t;
+    }
+    private Button button(String label,Runnable action){
+        Button b=new Button(this);b.setAllCaps(false);b.setText(label);b.setOnClickListener(v->action.run());return b;
+    }
+    private void page(String title){
+        root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(20),dp(18),dp(20),dp(18));root.setBackgroundColor(0xff111318);
+        root.setOnApplyWindowInsetsListener((v,insets)->{
+            if(Build.VERSION.SDK_INT>=30){android.graphics.Insets i=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());root.setPadding(dp(20)+i.left,dp(18)+i.top,dp(20)+i.right,dp(18)+i.bottom);}
+            else root.setPadding(dp(20),dp(18)+insets.getSystemWindowInsetTop(),dp(20),dp(18)+insets.getSystemWindowInsetBottom());
+            return insets;
+        });
+        setContentView(root);root.addView(text(title,25));
+    }
+    private EditText pinField(String hint){
+        EditText e=new EditText(this);e.setTextColor(0xffeef1f8);e.setHintTextColor(0xffb9c2d0);e.setHint(hint);
+        e.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_VARIATION_PASSWORD);
+        e.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(12)});
+        e.setSingleLine(true);e.setSaveEnabled(false);e.setLongClickable(false);e.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+        return e;
+    }
+    private boolean phoneAvailable(){
+        if(Build.VERSION.SDK_INT<30)return false;
+        BiometricManager bm=getSystemService(BiometricManager.class);return bm!=null&&bm.canAuthenticate(AUTH)==BiometricManager.BIOMETRIC_SUCCESS;
+    }
+    private void lockedScreen(){
+        page("Bóveda privada");root.addView(text("Archivos cifrados · Solo en este dispositivo",14));
+        boolean create=!store.configured();
+        if(create&&store.hasRecords()){root.addView(text("No se encontró la configuración de la bóveda. No se crearán claves nuevas ni se eliminarán archivos.",15));root.addView(button("Volver",this::finish));return;}
+        if(create)root.addView(text("Crea un PIN de 6 a 12 dígitos. Si pierdes el PIN y el acceso del teléfono, no podremos recuperar las copias. Desinstalar o borrar datos elimina la bóveda.",14));
+        EditText pin=pinField(create?"Nuevo PIN":"PIN de la bóveda");root.addView(pin);
+        EditText repeat=create?pinField("Repite el PIN"):null;if(repeat!=null)root.addView(repeat);
+        root.addView(button(create?"Crear bóveda":"Desbloquear",()->{
+            if(busy||authenticating||!resumed)return;
+            if(!create&&store.waitMillis()>0){notice("Espera "+((store.waitMillis()+999)/1000)+" segundos antes de volver a intentar.");return;}
+            char[] value=pin.getText().toString().toCharArray();char[] confirmation=repeat==null?null:repeat.getText().toString().toCharArray();
+            pin.setText("");if(repeat!=null)repeat.setText("");
+            boolean valid=VaultStore.validPin(value)&&(confirmation==null||Arrays.equals(value,confirmation));
+            if(confirmation!=null)Arrays.fill(confirmation,'\0');
+            if(!valid){Arrays.fill(value,'\0');notice("Comprueba el PIN de 6 a 12 dígitos.");return;}
+            busy=true;final int token=epoch;
+            worker.submit(()->{
+                byte[] unlocked=null;try{unlocked=create?store.setup(value):store.unlock(value);}catch(Exception ignored){}finally{Arrays.fill(value,'\0');}
+                byte[] result=unlocked;
+                ui.post(()->{if(token!=epoch||!resumed){VaultStore.wipe(result);return;}busy=false;if(result==null)notice("PIN incorrecto o acceso no disponible.");else acceptKey(result);});
+            });
+        }));
+        if(!create&&store.bioConfigured()&&phoneAvailable())root.addView(button("Desbloquear con huella o bloqueo del teléfono",()->authenticate(false)));
+        root.addView(button("Volver",this::finish));
+    }
+    private void acceptKey(byte[] master){VaultStore.wipe(key);key=master;showContents();}
+    private void notice(String message){if(resumed&&!isFinishing())Toast.makeText(this,message,Toast.LENGTH_LONG).show();}
+    private void closePreview(){
+        if(playerView!=null){playerView.setPlayer(null);playerView=null;}
+        if(player!=null){player.release();player=null;}
+        if(previewImage!=null){previewImage.setImageDrawable(null);previewImage=null;}
+        VaultStore.wipe(videoBytes);videoBytes=null;
+        if(preview!=null){Dialog d=preview;preview=null;d.setOnDismissListener(null);d.dismiss();}
+    }
+    private void lock(){
+        ++epoch;busy=false;closePreview();VaultStore.wipe(key);key=null;
+        if(!isFinishing()&&store!=null)lockedScreen();
+    }
+    private void cancelAuth(){
+        if(authSignal!=null){authSignal.cancel();authSignal=null;}
+        authenticating=false;VaultStore.wipe(enrollmentKey);enrollmentKey=null;
+    }
+    private void authenticate(boolean enroll){
+        if(!resumed||busy||authenticating||!phoneAvailable())return;
+        try{
+            if(enroll){
+                if(key==null)return;
+                enrollmentKey=key.clone();lock();
+            }
+            Cipher operation=enroll?store.biometricEnrollCipher():store.biometricUnlockCipher();
+            authenticating=true;authSignal=new CancellationSignal();final int token=epoch;
+            BiometricPrompt prompt=new BiometricPrompt.Builder(this).setTitle("Bóveda LUMEN")
+                .setSubtitle(enroll?"Autorizar acceso con el teléfono":"Desbloquear archivos privados").setAllowedAuthenticators(AUTH).build();
+            prompt.authenticate(new BiometricPrompt.CryptoObject(operation),authSignal,getMainExecutor(),new BiometricPrompt.AuthenticationCallback(){
+                @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result){
+                    if(!authenticating||token!=epoch||!resumed){cancelAuth();return;}
+                    try{
+                        Cipher c=result.getCryptoObject()==null?null:result.getCryptoObject().getCipher();
+                        if(c==null)throw new IllegalStateException();
+                        if(enroll){store.saveBiometric(c,enrollmentKey);cancelAuth();lockedScreen();notice("Acceso del teléfono configurado. Desbloquea la bóveda.");}
+                        else{byte[] master=store.finishBiometric(c);cancelAuth();acceptKey(master);}
+                    }catch(Exception e){cancelAuth();lockedScreen();notice("No se pudo autenticar. Usa el PIN.");}
+                }
+                @Override public void onAuthenticationError(int code,CharSequence error){if(token==epoch){cancelAuth();if(resumed){lockedScreen();notice("Autenticación cancelada o no disponible.");}}}
+            });
+        }catch(Exception e){cancelAuth();lockedScreen();notice("Acceso del teléfono no disponible. Usa el PIN.");}
+    }
+    private void showContents(){
+        if(key==null||!resumed)return;
+        page("Bóveda privada");LinearLayout actions=new LinearLayout(this);
+        actions.addView(button("Bloquear",this::lock),new LinearLayout.LayoutParams(0,-2,1));actions.addView(button("Volver",this::finish),new LinearLayout.LayoutParams(0,-2,1));root.addView(actions);
+        if(phoneAvailable())root.addView(button(store.bioConfigured()?"Volver a configurar huella / bloqueo":"Activar huella / bloqueo del teléfono",()->authenticate(true)));
+        root.addView(text("Copia cifrada de hasta 24 MiB por archivo. Los originales permanecen en la galería; el traslado y la recuperación se añadirán después.",14));
+        if(!imports.isEmpty()){
+            root.addView(button("Guardar "+imports.size()+" copias cifradas",this::confirmImport));
+            root.addView(button("Cancelar importación",()->{imports.clear();showContents();}));
+        }
+        TextView status=text("Leyendo archivos…",14);root.addView(status);
+        ListView list=new ListView(this);root.addView(list,new LinearLayout.LayoutParams(-1,0,1));
+        final int token=epoch;byte[] session=key.clone();busy=true;
+        worker.submit(()->{
+            List<VaultStore.Entry> entries=null;try{entries=store.entries(session);}catch(Exception ignored){}finally{VaultStore.wipe(session);}
+            List<VaultStore.Entry> result=entries;
+            ui.post(()->{
+                if(token!=epoch||key==null||!resumed)return;busy=false;
+                if(result==null){status.setText("No se pudieron verificar los archivos de la bóveda. No se eliminó nada.");return;}
+                status.setText(result.size()+" archivos privados");
+                ArrayList<String> labels=new ArrayList<>();for(VaultStore.Entry e:result)labels.add((e.mime.startsWith("video/")?"Video · ":"Foto · ")+e.name);
+                list.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_list_item_1,labels){
+                    @Override public View getView(int p,View row,android.view.ViewGroup parent){TextView t=(TextView)super.getView(p,row,parent);t.setTextColor(0xffeef1f8);return t;}
+                });
+                list.setOnItemClickListener((a,v,p,id)->openEntry(result.get(p)));
+            });
+        });
+    }
+    private void confirmImport(){
+        if(key==null||busy||imports.isEmpty())return;
+        new AlertDialog.Builder(this).setTitle("Guardar copias cifradas").setMessage("Los originales NO se ocultarán ni se borrarán todavía. Usa archivos de prueba. La bóveda es local y no tiene respaldo.")
+            .setNegativeButton("Cancelar",null).setPositiveButton("Guardar",(d,w)->importFiles()).show();
+    }
+    private void importFiles(){
+        if(key==null||busy||!resumed)return;
+        busy=true;final int token=epoch;byte[] session=key.clone();ArrayList<String> requested=new ArrayList<>(imports);imports.clear();
+        page("Guardando copias cifradas");root.addView(text("Verificando integridad. Los originales permanecen intactos.",15));root.addView(button("Cancelar y bloquear",this::lock));
+        worker.submit(()->{
+            int count=0;try{for(String uri:requested){if(token!=epoch||!resumed)break;store.importCopy(Uri.parse(uri),session,()->token==epoch&&resumed);count++;}}catch(Exception ignored){}finally{VaultStore.wipe(session);}
+            final int done=count;ui.post(()->{if(token!=epoch||key==null||!resumed)return;busy=false;showContents();notice(done+" de "+requested.size()+" copias verificadas. Los originales se conservan.");});
+        });
+    }
+    private void openEntry(VaultStore.Entry entry){
+        if(key==null||busy||!resumed)return;
+        busy=true;final int token=epoch;byte[] session=key.clone();
+        worker.submit(()->{
+            byte[] bytes=null;Bitmap bitmap=null;
+            try{
+                bytes=store.read(entry,session);
+                if(entry.mime.startsWith("image/")){
+                    bitmap=ImageDecoder.decodeBitmap(ImageDecoder.createSource(java.nio.ByteBuffer.wrap(bytes)),(decoder,info,source)->{
+                        int w=info.getSize().getWidth(),h=info.getSize().getHeight();double r=Math.min(1d,Math.min(2048d/Math.max(w,h),Math.sqrt(4000000d/((double)w*h))));
+                        decoder.setTargetSize(Math.max(1,(int)(w*r)),Math.max(1,(int)(h*r)));
+                    });VaultStore.wipe(bytes);bytes=null;
+                }
+            }catch(Exception|OutOfMemoryError e){VaultStore.wipe(bytes);bytes=null;bitmap=null;}finally{VaultStore.wipe(session);}
+            byte[] data=bytes;Bitmap image=bitmap;
+            ui.post(()->{if(token!=epoch||key==null||!resumed){VaultStore.wipe(data);return;}busy=false;if(data==null&&image==null){notice("No se pudo abrir el archivo.");return;}showPreview(entry,data,image);});
+        });
+    }
+    private void showPreview(VaultStore.Entry entry,byte[] data,Bitmap image){
+        closePreview();Dialog dialog=new Dialog(this,android.R.style.Theme_Material_NoActionBar_Fullscreen);preview=dialog;
+        LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);panel.setBackgroundColor(Color.BLACK);
+        panel.addView(button("Volver a la bóveda",this::closePreview));
+        if(image!=null){previewImage=new ImageView(this);previewImage.setScaleType(ImageView.ScaleType.FIT_CENTER);previewImage.setImageBitmap(image);panel.addView(previewImage,new LinearLayout.LayoutParams(-1,0,1));}
+        else{
+            videoBytes=data;playerView=new PlayerView(this);panel.addView(playerView,new LinearLayout.LayoutParams(-1,0,1));
+            try{player=new ExoPlayer.Builder(this).build();playerView.setPlayer(player);
+                player.setMediaSource(new ProgressiveMediaSource.Factory(()->new ByteArrayDataSource(data)).createMediaSource(MediaItem.fromUri(Uri.parse("memory://lumen/private"))));
+                player.prepare();player.setPlayWhenReady(false);
+            }catch(RuntimeException e){closePreview();notice("Video no compatible.");return;}
+        }
+        dialog.setContentView(panel);dialog.setOnDismissListener(d->closePreview());dialog.show();
+        if(dialog.getWindow()!=null){dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);dialog.getWindow().setLayout(-1,-1);}
+    }
+}

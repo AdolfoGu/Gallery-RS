@@ -283,12 +283,23 @@ public final class MainActivity extends Activity {
         menu.getMenu().add(0,1,0,"Renombrar").setEnabled(selectedUris.size()==1);
         menu.getMenu().add(0,2,1,"Copiar a álbum");
         if(Build.VERSION.SDK_INT>=30)menu.getMenu().add(0,3,2,"Mover a álbum");
+        menu.getMenu().add(0,4,3,"Guardar copia en bóveda");
         menu.setOnMenuItemClickListener(item->{
             if(item.getItemId()==1){ArrayList<JSONObject> list=selectedMediaSnapshot();if(list.size()==1)askRename(list.get(0));}
             else if(selectedUris.size()>MAX_SHARE_ITEMS)Toast.makeText(this,"Selecciona hasta 100 archivos por operación.",Toast.LENGTH_LONG).show();
+            else if(item.getItemId()==4)openVault(selectedMediaSnapshot());
             else chooseDestination(selectedMediaSnapshot(),item.getItemId()==3);
             return true;
         });menu.show();
+    }
+    private void openVault(ArrayList<JSONObject> list){
+        if(!foreground||destroyed||copying||pendingRename!=null||pendingMove!=null)return;
+        if(list.size()>20){Toast.makeText(this,"Selecciona hasta 20 archivos para la bóveda.",Toast.LENGTH_LONG).show();return;}
+        ArrayList<String> uris=new ArrayList<>();
+        for(JSONObject item:list){if(!fileActionsAvailable(item))return;uris.add(item.optString("uri"));}
+        Intent intent=new Intent(this,VaultActivity.class);
+        intent.putStringArrayListExtra("import_uris",uris);
+        startActivity(intent);
     }
     private boolean fileActionsAvailable(JSONObject item){
         return selectionAccess()&&!copying&&pendingRename==null&&pendingMove==null&&shareable(item)&&findCurrentMedia(item.optString("uri"))!=null;
@@ -299,10 +310,11 @@ public final class MainActivity extends Activity {
         menu.getMenu().add(0,1,0,"Renombrar");
         menu.getMenu().add(0,2,1,"Copiar a álbum");
         if(Build.VERSION.SDK_INT>=30)menu.getMenu().add(0,3,2,"Mover a álbum");
+        menu.getMenu().add(0,4,3,"Guardar copia en bóveda");
         menu.setOnMenuItemClickListener(choice->{
             if(!fileActionsAvailable(item))return true;
             if(choice.getItemId()==1)askRename(item);
-            else{ArrayList<JSONObject> one=new ArrayList<>();one.add(item);chooseDestination(one,choice.getItemId()==3);}
+            else{ArrayList<JSONObject> one=new ArrayList<>();one.add(item);if(choice.getItemId()==4)openVault(one);else chooseDestination(one,choice.getItemId()==3);}
             return true;
         });menu.show();
     }
@@ -598,7 +610,8 @@ public final class MainActivity extends Activity {
     private void openMenu(View anchor){
         PopupMenu menu=new PopupMenu(this,anchor);menu.getMenu().add(0,1,0,"Gestionar acceso");menu.getMenu().add(0,2,1,"Actualizar");menu.getMenu().add(0,3,2,"Tema");
         if(Build.VERSION.SDK_INT>=31)menu.getMenu().add(0,4,3,"Gestión multimedia avanzada");
-        menu.setOnMenuItemClickListener(i->{if(i.getItemId()==1)requestAccess();else if(i.getItemId()==2)scan();else if(i.getItemId()==3)chooseTheme();else showAdvancedMediaAccess();return true;});menu.show();
+        menu.getMenu().add(0,5,4,"Bóveda privada");
+        menu.setOnMenuItemClickListener(i->{if(i.getItemId()==1)requestAccess();else if(i.getItemId()==2)scan();else if(i.getItemId()==3)chooseTheme();else if(i.getItemId()==4)showAdvancedMediaAccess();else openVault(new ArrayList<>());return true;});menu.show();
     }
     private void showAdvancedMediaAccess(){
         if(Build.VERSION.SDK_INT<31)return;

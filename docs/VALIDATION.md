@@ -113,3 +113,9 @@ Pending Docker and device validation. On Android 12+ use overflow > Gestión mul
 
 ## v0.3.0 RC2.2 — LUMEN File Management
 User requests viewer rename and existing/new album picker for copy and move. RC2.1 advanced permission acceptance not yet reported. Pending local Docker and phone validation. Use disposable files. Verify image/video viewer rename, existing and new album copy/move, mixed selection into Pictures, correct volume/path, unchanged original on copy, same URI and content after move, no duplicate source, collision rejection, consent denial, batch cancellation/partial result, same-album and incompatible destination exclusion, Android 10 fallback (no move), advanced access regression, selection/share and media viewer. No cross-volume move, source deletion, or new permission/dependency. MediaStore may uniquify conflicts outside visible catalog. No CI.
+
+### RC2.2 user result
+16/16 passed, including advanced permission setup, rename without repeated confirmation, viewer actions, existing/new destination, moves and copies, cancellation, originals and regressions. No independent device matrix or hash evidence.
+
+## v0.3.0 RC2.3 — LUMEN Vault (experimental copy-only stage)
+Pending Docker and device acceptance. Use disposable fixtures only. Test PIN setup, mismatch/wrong PIN, persistent retry delay, correct PIN after restart, optional phone authentication API30+, cancel, lock on background, recents/screenshots, private encrypted record inspection, image/video preview, 24 MiB limit and interrupted copy, tampered record rejection, original remains visible and unchanged, prior features. No restore/export or hiding original yet; no critical files. No independent security audit. Android 10 PIN only. No CI.

@@ -11,6 +11,7 @@ ALLOWED = {
     "android.permission.READ_MEDIA_IMAGES",
     "android.permission.READ_MEDIA_VIDEO",
     "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
+    "android.permission.USE_BIOMETRIC",  # native system authentication, no biometric data access
     "android.permission.MANAGE_MEDIA",  # optional special access
     "android.permission.ACCESS_MEDIA_LOCATION",  # optional embedded media metadata, not live location
     "io.galleryrs.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",  # app-private signature permission, not network/storage access

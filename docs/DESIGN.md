@@ -35,3 +35,6 @@ LUMEN baseline accepted in RC5 (12/12 user checks). Future media features follow
 
 ## 0.3 RC2.2 — Album destinations and viewer file actions
 Photo/video toolbar overflow shares rename/copy/move actions with selection. Destination dialog lists compatible existing MediaStore albums with full relative path, or create new. Mixed media new album under Pictures. Move uses same-volume MediaStore path update and batch system consent on API 30+, with cancellation and partial completion. No manual source deletion.
+
+## 0.3 RC2.3 — LUMEN Vault
+Private activity with secure window, separate lock screen, PIN plus optional system authentication and authenticated encrypted storage. First delivery copies only; no plaintext persistent previews, no source removal, no export until next stage. Dedicated list and preview, max 24 MiB/file. Device-bound keys and no backups.

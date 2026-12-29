@@ -1,6 +1,12 @@
 # Changelog
 
-## 0.3.0 RC2.2 — LUMEN File Management (pending validation)
+## 0.3.0 RC2.3 — LUMEN Vault (experimental, pending validation)
+
+- Private encrypted copy storage, separate PIN and optional Android biometric/device credential authentication.
+- Locked private list, image/video preview from memory, secure window and lifecycle lock. 24 MiB/file; originals preserved and visible.
+- Recovery and true move deferred to RC2.4. RC2.2 accepted 16/16. Main only; no remote CI.
+
+## 0.3.0 RC2.2 — LUMEN File Management (user accepted 16/16)
 
 - Rename, copy and move from photo/video viewer and selection.
 - Existing compatible album picker or new album; same-volume moves via MediaStore path update, batch authorization, no source deletion.
