@@ -19,7 +19,8 @@ Owner: technical/product direction delegated by Adolfo. Priority: P0 mandatory, 
 | GR-006 | 0.1 RC4 | P0 | Commit Cargo.lock, pin toolchain/deps where practical; document tested Android/device matrix and remaining limitations. |
 | GR-040 | 0.1.0 | P0 | Internal closure: version metadata, Docker final build, checksum, upgrade smoke test and merge to main; no public release. |
 | GR-042 | 0.2 RC1 | P0 | Xperia-inspired LUMEN photo timeline: month headings, featured image, varied mosaic tiles, five persistent pinch-adjustable density levels and manual control; virtualized rows and responsive landscape. |
-| GR-007 | 0.2 RC1.1 | P0 | LUMEN full-screen photo viewer, tap to hide controls, read-only file details, bounded decode, preserve gallery selection and scroll. |
+| GR-043 | 0.2 RC1.1 | P0 | Fluid pinch: live focal scaling, animated reflow of visible tiles, fade entering tiles, approximate focal anchor, respect disabled system animations and cancel on invalidation. Pending acceptance. |
+| GR-007 | 0.2 RC1.2 | P0 | LUMEN full-screen photo viewer, tap to hide controls, read-only file details, bounded decode, preserve gallery selection and scroll. |
 | GR-041 | 0.2 RC2 | P0 | Photo navigation within current results, pinch, double-tap, pan and rotation handling; no stale images or permission bypass. |
 | GR-008 | 0.2 RC3 | P1 | Native integrated video playback via Android Media3; playback controls, lifecycle, errors, no background autoplay. |
 | GR-009 | 0.2 RC4 | P1 | GIF/animated WebP where supported, metadata and format fallback. |

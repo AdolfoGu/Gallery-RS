@@ -33,6 +33,11 @@ import android.util.LruCache;
 import android.util.Size;
 import android.view.Gravity;
 import android.view.MotionEvent;
+import android.animation.ValueAnimator;
+import android.graphics.Canvas;
+import android.graphics.RectF;
+import android.view.ViewTreeObserver;
+import android.view.animation.PathInterpolator;
 import android.view.ScaleGestureDetector;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -216,7 +221,7 @@ public final class MainActivity extends Activity {
             JSONObject item=(albumScreen?albumCards:items).optJSONObject(pos);if(item==null||!foreground||!publishedScope.equals(accessSnapshot()))return;
             if(albumScreen)switchSection(false,item.optString("id"),albumLabel(item));else open(item);
         });
-        timeline=new TimelineList();timeline.setItemsCanFocus(true);timeline.setDivider(null);timeline.setDividerHeight(0);timeline.setPadding(dp(3),0,dp(3),dp(4));timeline.setClipToPadding(false);timeline.setAdapter(new TimelineAdapter());timeline.setRecyclerListener(v->clearTileImages(v));content.addView(timeline,new LinearLayout.LayoutParams(-1,0,1));
+        timeline=new TimelineList();timeline.setItemsCanFocus(true);timeline.setClipChildren(false);timeline.setDivider(null);timeline.setDividerHeight(0);timeline.setPadding(dp(3),0,dp(3),dp(4));timeline.setClipToPadding(false);timeline.setAdapter(new TimelineAdapter());timeline.setRecyclerListener(v->{if(v instanceof TimelineBlock){TimelineBlock block=(TimelineBlock)v;for(int i=0;i<block.getChildCount();i++)timeline.resetTile(block.getChildAt(i));}clearTileImages(v);});content.addView(timeline,new LinearLayout.LayoutParams(-1,0,1));
         if(state!=null)search.setText(state.getString("search",""));
         refreshChrome();initialized=true;
     }
@@ -378,7 +383,7 @@ public final class MainActivity extends Activity {
                 if(!exists&&!showAlbums){album="";albumTitle="";restorePosition=-1;refreshChrome();renderCatalog(false);return;}
                 items=result.optJSONArray("items");if(items==null)items=new JSONArray();publishedScope=scope;
                 refreshChrome();((BaseAdapter)grid.getAdapter()).notifyDataSetChanged();
-                if(timelineMode()){rebuildTimeline(restoreMedia);restoreMedia=-1;}
+                if(timelineMode()){timeline.cancelMotion();rebuildTimeline(restoreMedia);restoreMedia=-1;}
                 int count=showAlbums?albumCards.length():items.length();
                 if(!timelineMode()&&restorePosition>=0&&count>0){grid.setSelectionFromTop(Math.min(restorePosition,count-1),restoreTop);restorePosition=-1;}
                 status.setText(count+(showAlbums?" álbumes":" archivos")+" · "+accessLabel()+(count==0?(rawCount==0?" · Biblioteca vacía":" · Sin resultados"):""));
@@ -437,9 +442,7 @@ public final class MainActivity extends Activity {
     private void changeDensity(int value){
         int next=Math.max(MIN_DENSITY,Math.min(MAX_DENSITY,value));
         if(next==density||!timelineMode())return;
-        int anchor=firstTimelineMedia();density=next;
-        getSharedPreferences("lumen_ui",MODE_PRIVATE).edit().putInt("timeline_density",density).apply();
-        rebuildTimeline(anchor);
+        timeline.transitionDensity(next,timeline.getWidth()/2f,timeline.getHeight()/2f);
     }
     private int firstTimelineMedia(){
         if(timelineRows.isEmpty()||timeline==null)return restoreMedia;
@@ -452,7 +455,7 @@ public final class MainActivity extends Activity {
         if(v instanceof ViewGroup){ViewGroup group=(ViewGroup)v;for(int i=0;i<group.getChildCount();i++)clearTileImages(group.getChildAt(i));}
     }
     private void clearTimeline(){
-        if(timeline!=null){clearTileImages(timeline);timelineRows.clear();((BaseAdapter)timeline.getAdapter()).notifyDataSetChanged();}
+        if(timeline!=null){timeline.cancelMotion();clearTileImages(timeline);timelineRows.clear();((BaseAdapter)timeline.getAdapter()).notifyDataSetChanged();}
     }
     private static final class TimelineRow {
         final String label;final int start,count,columns;final boolean mosaic,hero;
@@ -467,7 +470,8 @@ public final class MainActivity extends Activity {
         }catch(Exception e){return "Sin fecha";}
     }
     private String monthKey(int index){JSONObject o=items.optJSONObject(index);return o==null?"":o.optString("month");}
-    private void rebuildTimeline(int anchor){
+    private void rebuildTimeline(int anchor){rebuildTimeline(anchor,Float.NaN);}
+    private void rebuildTimeline(int anchor,float anchorY){
         clearTileImages(timeline);timelineRows.clear();
         int columns=Math.min(8,density+(landscape?2:0));
         boolean grouped=!"name".equals(sort);
@@ -500,28 +504,161 @@ public final class MainActivity extends Activity {
         ((BaseAdapter)timeline.getAdapter()).notifyDataSetChanged();
         if(anchor>=0){
             for(int i=0;i<timelineRows.size();i++){TimelineRow row=timelineRows.get(i);
-                if(row.count>0&&anchor>=row.start&&anchor<row.start+row.count){timeline.setSelectionFromTop(i,0);return;}
+                if(row.count>0&&anchor>=row.start&&anchor<row.start+row.count){
+                    int offset=0;
+                    if(!Float.isNaN(anchorY)){
+                        int width=Math.max(1,timeline.getWidth()-timeline.getPaddingLeft()-timeline.getPaddingRight());
+                        int[] bounds=tileBounds(row,anchor-row.start,width);
+                        offset=Math.round(anchorY-(bounds[1]+bounds[3])/2f)-timeline.getPaddingTop();
+                    }
+                    timeline.setSelectionFromTop(i,offset);return;
+                }
             }
         }
         timeline.setSelectionFromTop(0,0);
     }
+    private int[] tileBounds(TimelineRow row,int i,int width){
+        int gap=dp(3);
+        if(row.hero)return new int[]{0,0,width,Math.min(dp(220),Math.round(width*0.52f))};
+        int unit=Math.round((width+gap)/(float)row.columns),x,y,span;
+        if(row.mosaic&&i==0){x=0;y=0;span=2;}
+        else if(row.mosaic){int n=i-1;x=2+n%(row.columns-2);y=n/(row.columns-2);span=1;}
+        else{x=i;y=0;span=1;}
+        return new int[]{Math.round(x*(width+gap)/(float)row.columns),y*unit,
+            Math.round((x+span)*(width+gap)/(float)row.columns)-gap,(y+span)*unit-gap};
+    }
     private final class TimelineList extends ListView{
         private final ScaleGestureDetector detector;
-        private boolean multi=false;
-        private float factor=1f;
+        private final PathInterpolator easing=new PathInterpolator(0.2f,0f,0f,1f);
+        private boolean multi=false,cancelGesture=false;
+        private float factor=1f,preview=1f,pivotX,pivotY;
+        private ValueAnimator settle;
+        private ViewTreeObserver.OnPreDrawListener pendingLayout;
+        private int motionToken=0;
         TimelineList(){
             super(MainActivity.this);
             detector=new ScaleGestureDetector(MainActivity.this,new ScaleGestureDetector.SimpleOnScaleGestureListener(){
-                @Override public boolean onScaleBegin(ScaleGestureDetector d){factor=1f;return true;}
-                @Override public boolean onScale(ScaleGestureDetector d){factor*=d.getScaleFactor();return true;}
+                @Override public boolean onScaleBegin(ScaleGestureDetector d){
+                    if(items.length()==0||!foreground||!publishedScope.equals(accessSnapshot()))return false;
+                    cancelMotion();factor=1f;pivotX=d.getFocusX();pivotY=d.getFocusY();return true;
+                }
+                @Override public boolean onScale(ScaleGestureDetector d){
+                    float change=d.getScaleFactor();
+                    if(Float.isNaN(change)||Float.isInfinite(change)||change<=0f)return false;
+                    factor=Math.max(0.35f,Math.min(2.8f,factor*change));
+                    pivotX=d.getFocusX();pivotY=d.getFocusY();
+                    if(ValueAnimator.areAnimatorsEnabled()){
+                        float lower=density==MAX_DENSITY?0.96f:0.78f,upper=density==MIN_DENSITY?1.04f:1.32f;
+                        preview=Math.max(lower,Math.min(upper,factor));invalidate();
+                    }
+                    return true;
+                }
                 @Override public void onScaleEnd(ScaleGestureDetector d){
-                    if(factor>1.15f||factor<0.87f){int steps=Math.max(1,Math.min(3,(int)Math.round(Math.abs(Math.log(factor)/Math.log(1.35)))));changeDensity(density+(factor>1?-steps:steps));}
+                    if(cancelGesture||!foreground||!timelineMode()){cancelMotion();return;}
+                    int next=density;
+                    if(factor>1.15f||factor<0.87f){
+                        int steps=Math.max(1,Math.min(3,(int)Math.round(Math.abs(Math.log(factor)/Math.log(1.35)))));
+                        next=Math.max(MIN_DENSITY,Math.min(MAX_DENSITY,density+(factor>1?-steps:steps)));
+                    }
+                    if(next==density)settlePreview();else transitionDensity(next,pivotX,pivotY);
                 }
             });detector.setQuickScaleEnabled(false);detector.setStylusScaleEnabled(false);
         }
+        @Override protected void dispatchDraw(Canvas canvas){
+            int saved=canvas.save();
+            canvas.clipRect(0,0,getWidth(),getHeight());
+            if(preview!=1f)canvas.scale(preview,preview,pivotX,pivotY);
+            super.dispatchDraw(canvas);canvas.restoreToCount(saved);
+        }
+        private RectF tileRect(View row,View tile,boolean transformed){
+            RectF bounds=new RectF(row.getLeft()+tile.getLeft(),row.getTop()+tile.getTop(),row.getLeft()+tile.getRight(),row.getTop()+tile.getBottom());
+            if(transformed)bounds.set(pivotX+(bounds.left-pivotX)*preview,pivotY+(bounds.top-pivotY)*preview,
+                    pivotX+(bounds.right-pivotX)*preview,pivotY+(bounds.bottom-pivotY)*preview);
+            return bounds;
+        }
+        private String tileUri(TimelineBlock block,int index){
+            JSONObject obj=items.optJSONObject(block.row.start+index);return obj==null?"":obj.optString("uri");
+        }
+        private void resetTile(View tile){
+            tile.animate().cancel();tile.setTranslationX(0);tile.setTranslationY(0);tile.setScaleX(1);tile.setScaleY(1);tile.setAlpha(1);
+        }
+        void cancelMotion(){
+            ++motionToken;
+            if(settle!=null){settle.cancel();settle=null;}
+            if(pendingLayout!=null){
+                if(getViewTreeObserver().isAlive())getViewTreeObserver().removeOnPreDrawListener(pendingLayout);
+                pendingLayout=null;
+            }
+            for(int i=0;i<getChildCount();i++)if(getChildAt(i) instanceof TimelineBlock){
+                TimelineBlock block=(TimelineBlock)getChildAt(i);
+                for(int k=0;k<block.getChildCount();k++)resetTile(block.getChildAt(k));
+            }
+            preview=1f;invalidate();
+        }
+        private void settlePreview(){
+            if(settle!=null)settle.cancel();
+            if(!ValueAnimator.areAnimatorsEnabled()||Math.abs(preview-1f)<0.002f){preview=1f;invalidate();return;}
+            settle=ValueAnimator.ofFloat(preview,1f);settle.setDuration(180);settle.setInterpolator(easing);
+            settle.addUpdateListener(a->{preview=(float)a.getAnimatedValue();invalidate();});settle.start();
+        }
+        void transitionDensity(int next,float x,float y){
+            if(next==density||!timelineMode())return;
+            if(pendingLayout!=null)cancelMotion();
+            if(settle!=null){settle.cancel();settle=null;}
+            final boolean animate=ValueAnimator.areAnimatorsEnabled()&&getWidth()>0&&getHeight()>0&&foreground&&publishedScope.equals(accessSnapshot());
+            final Map<String,RectF> previous=new HashMap<>();
+            int anchor=firstTimelineMedia();float closest=Float.MAX_VALUE,anchorY=y;
+            for(int i=0;i<getChildCount();i++){
+                if(!(getChildAt(i) instanceof TimelineBlock))continue;
+                TimelineBlock block=(TimelineBlock)getChildAt(i);
+                for(int k=0;k<block.getChildCount();k++){
+                    View tile=block.getChildAt(k);resetTile(tile);
+                    if(tile.getWidth()==0||tile.getHeight()==0)continue;
+                    RectF bounds=tileRect(block,tile,true);
+                    if(animate)previous.put(tileUri(block,k),bounds);
+                    float dx=bounds.centerX()-x,dy=bounds.centerY()-y,dist=dx*dx+dy*dy;
+                    if(bounds.contains(x,y))dist=-1f;
+                    if(dist<closest){closest=dist;anchor=block.row.start+k;anchorY=Math.max(0f,Math.min(getHeight(),bounds.centerY()));}
+                }
+            }
+            density=next;
+            getSharedPreferences("lumen_ui",MODE_PRIVATE).edit().putInt("timeline_density",density).apply();
+            preview=1f;
+            final int token=++motionToken;
+            rebuildTimeline(anchor,anchorY);
+            if(!animate||previous.isEmpty())return;
+            pendingLayout=new ViewTreeObserver.OnPreDrawListener(){
+                @Override public boolean onPreDraw(){
+                    if(getViewTreeObserver().isAlive())getViewTreeObserver().removeOnPreDrawListener(this);
+                    if(pendingLayout==this)pendingLayout=null;
+                    if(token!=motionToken||!foreground||!timelineMode()||!publishedScope.equals(accessSnapshot()))return true;
+                    for(int i=0;i<getChildCount();i++){
+                        if(!(getChildAt(i) instanceof TimelineBlock))continue;
+                        TimelineBlock block=(TimelineBlock)getChildAt(i);
+                        for(int k=0;k<block.getChildCount();k++){
+                            View tile=block.getChildAt(k);RectF now=tileRect(block,tile,false),old=previous.get(tileUri(block,k));
+                            if(now.width()<=0||now.height()<=0)continue;
+                            tile.setPivotX(0f);tile.setPivotY(0f);
+                            if(old!=null){
+                                tile.setTranslationX(old.left-now.left);tile.setTranslationY(old.top-now.top);
+                                tile.setScaleX(Math.max(0.3f,Math.min(3f,old.width()/now.width())));
+                                tile.setScaleY(Math.max(0.3f,Math.min(3f,old.height()/now.height())));
+                            }else{
+                                tile.setAlpha(0.35f);tile.setScaleX(0.96f);tile.setScaleY(0.96f);
+                            }
+                            tile.animate().translationX(0f).translationY(0f).scaleX(1f).scaleY(1f).alpha(1f)
+                                .setDuration(220).setInterpolator(easing).start();
+                        }
+                    }
+                    return true;
+                }
+            };
+            getViewTreeObserver().addOnPreDrawListener(pendingLayout);invalidate();
+        }
         @Override public boolean dispatchTouchEvent(MotionEvent event){
             int action=event.getActionMasked();
-            if(action==MotionEvent.ACTION_DOWN)multi=false;
+            if(action==MotionEvent.ACTION_DOWN){multi=false;cancelGesture=false;}
+            if(action==MotionEvent.ACTION_CANCEL)cancelGesture=true;
             if(event.getPointerCount()>1&&!multi){multi=true;MotionEvent cancel=MotionEvent.obtain(event);cancel.setAction(MotionEvent.ACTION_CANCEL);super.dispatchTouchEvent(cancel);cancel.recycle();getParent().requestDisallowInterceptTouchEvent(true);}
             detector.onTouchEvent(event);
             if(multi){if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_CANCEL){multi=false;getParent().requestDisallowInterceptTouchEvent(false);}return true;}
@@ -550,8 +687,9 @@ public final class MainActivity extends Activity {
     private final class TimelineBlock extends ViewGroup{
         private TimelineRow row;
         private int heightPx;
-        TimelineBlock(){super(MainActivity.this);setLayoutParams(new AbsListView.LayoutParams(-1,-2));}
+        TimelineBlock(){super(MainActivity.this);setClipChildren(false);setClipToPadding(false);setLayoutParams(new AbsListView.LayoutParams(-1,-2));}
         void bind(TimelineRow next){
+            for(int i=0;i<getChildCount();i++)timeline.resetTile(getChildAt(i));
             clearTileImages(this);removeAllViews();row=next;
             for(int i=0;i<row.count;i++){
                 JSONObject o=items.optJSONObject(row.start+i);
@@ -564,7 +702,15 @@ public final class MainActivity extends Activity {
                     tile.setContentDescription(o.optString("name"));tile.setFocusable(true);tile.setClickable(true);tile.setOnClickListener(v->{if(foreground&&publishedScope.equals(accessSnapshot()))open(o);});
                     Bitmap hit=cache.get(key);
                     if(!uri.isEmpty()&&foreground&&!destroyed&&publishedScope.equals(accessSnapshot())){
-                        if(hit!=null)image.setImageBitmap(hit);else requestThumb(image,key,uri,scanGeneration,size);
+                        if(hit!=null)image.setImageBitmap(hit);
+                        else{
+                            String prefix=uri+":"+o.optLong("modified")+":"+scanGeneration+":";
+                            for(int candidate:new int[]{384,240,640}){
+                                Bitmap fallback=cache.get(prefix+candidate);
+                                if(fallback!=null){image.setImageBitmap(fallback);break;}
+                            }
+                            requestThumb(image,key,uri,scanGeneration,size);
+                        }
                     }
                     if(o.optString("mime").startsWith("video/")){
                         TextView badge=new TextView(MainActivity.this);badge.setText("▶");badge.setTextColor(Color.WHITE);badge.setGravity(Gravity.CENTER);badge.setBackground(rounded(0xaa000000,8));
@@ -575,16 +721,7 @@ public final class MainActivity extends Activity {
             }
             requestLayout();
         }
-        private int edge(int index,int width){return Math.round(index*(width+dp(3))/(float)row.columns);}
-        private int[] rect(int i,int width){
-            int gap=dp(3);
-            if(row.hero)return new int[]{0,0,width,Math.min(dp(220),Math.round(width*0.52f))};
-            int unit=edge(1,width),x,y,span;
-            if(row.mosaic&&i==0){x=0;y=0;span=2;}
-            else if(row.mosaic){int n=i-1;x=2+n%(row.columns-2);y=n/(row.columns-2);span=1;}
-            else{x=i;y=0;span=1;}
-            return new int[]{edge(x,width),y*unit,edge(x+span,width)-gap,(y+span)*unit-gap};
-        }
+        private int[] rect(int i,int width){return tileBounds(row,i,width);}
         @Override protected void onMeasure(int widthSpec,int heightSpec){
             int width=View.MeasureSpec.getSize(widthSpec);
             heightPx=0;
@@ -639,5 +776,5 @@ public final class MainActivity extends Activity {
         if(pendingViewer!=null)pendingViewer.cancel(true);
         pendingViewer=viewerWorker.submit(()->{try{if(Thread.currentThread().isInterrupted()||destroyed||!foreground||generation!=scanGeneration)return;Bitmap b=ImageDecoder.decodeBitmap(ImageDecoder.createSource(getContentResolver(),uri),(decoder,info,source)->{int w=info.getSize().getWidth(),h=info.getSize().getHeight();double ratio=Math.min(1.0,2048.0/Math.max(w,h));decoder.setTargetSize(Math.max(1,(int)(w*ratio)),Math.max(1,(int)(h*ratio)));});runOnUiThread(()->{if(!destroyed&&foreground&&generation==scanGeneration&&publishedScope.equals(accessSnapshot())&&dialog.isShowing())full.setImageBitmap(b);});}catch(Exception e){runOnUiThread(()->{if(!destroyed&&foreground&&generation==scanGeneration&&dialog.isShowing())Toast.makeText(this,"No se pudo abrir la imagen",Toast.LENGTH_SHORT).show();});}});
     }
-    @Override protected void onDestroy(){destroyed=true;ui.removeCallbacks(mediaChanged);if(scanSignal!=null)scanSignal.cancel();cancelCatalogTask(pendingScan);cancelCatalogTask(pendingQuery);if(pendingViewer!=null)pendingViewer.cancel(true);for(ThumbRequest request:new ArrayList<>(pendingThumbs.values()))request.cancel();pendingThumbs.clear();search.removeCallbacks(searchAction);catalogWorker.shutdownNow();viewerWorker.shutdownNow();thumbs.shutdownNow();cache.evictAll();super.onDestroy();}
+    @Override protected void onDestroy(){destroyed=true;if(timeline!=null)timeline.cancelMotion();ui.removeCallbacks(mediaChanged);if(scanSignal!=null)scanSignal.cancel();cancelCatalogTask(pendingScan);cancelCatalogTask(pendingQuery);if(pendingViewer!=null)pendingViewer.cancel(true);for(ThumbRequest request:new ArrayList<>(pendingThumbs.values()))request.cancel();pendingThumbs.clear();search.removeCallbacks(searchAction);catalogWorker.shutdownNow();viewerWorker.shutdownNow();thumbs.shutdownNow();cache.evictAll();super.onDestroy();}
 }

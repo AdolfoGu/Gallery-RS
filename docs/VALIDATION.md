@@ -47,3 +47,9 @@ RC5 source behavior retained; only version metadata and documentation changed. V
 
 ## v0.2.0 RC1 — LUMEN Timeline Experience
 Pending local Docker build (17 Rust + 7 Python tests expected) and phone validation. Photos tab: month/year headers, featured photo when recent/default and portrait, varied mosaic and regular tiles, no duplicate entries; pinch outward enlarges, inward shrinks, five persisted levels, manual density menu, scroll anchor retained approximately by media index. Verify rapid scroll with 8k+ items, portrait/landscape, no accidental opens during pinch, filters and alphabetical sort without date headers, missing date fallback, albums unchanged, opening photo/video, themes and permission changes. v0.1.0 closure merge observed on main at 85926862ded306f708ea67aa5723f27feae6a248; final build smoke-test result not separately reported. Branch inherits closure source. No CI.
+
+### RC1 user result
+11/12 passed. User clarified the pending smoothness item refers to pinch zoom in/out animation, not vertical scrolling. RC1 merged to main. Quantitative performance not measured.
+
+## v0.2.0 RC1.1 — LUMEN Fluid Motion
+Pending Docker and phone tests: live pinch response, smooth reflow both directions, small/cancelled gesture settling, limits, repeated pinches, approximate focal anchor, no accidental opens, themes and retained functions; test reduced motion, rotation/background/permission invalidation. No CI.
