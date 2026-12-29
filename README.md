@@ -2,7 +2,7 @@
 
 Galería Android ligera, local y de código abierto con núcleo Rust y puente Java/JNI para MediaStore. Sin cuentas, backend, publicidad ni permiso INTERNET. Proyecto independiente de QuickPic, licencia MIT.
 
-**Estado:** v0.1.0 RC3 en desarrollo. RC1: 12/12 pruebas de aceptación. RC2.1: 6/6 pruebas de permisos y regresión reportadas por el usuario. Cargo.lock versionado. RC3 pendiente de compilación y pruebas. Android 10+ (API 29), SDK 35, ARM64 y ARMv7.
+**Estado:** v0.1.0 RC4 en desarrollo. RC1: 12/12, RC2.1: 6/6, RC3.1: 9/9 pruebas de aceptación reportadas por el usuario. Cargo.lock versionado. LUMEN Horizon validado en el dispositivo. RC4 pendiente de compilación y pruebas. Android 10+ (API 29), SDK 35, ARM64 y ARMv7.
 
 ## Compilar APK en Windows con Docker Desktop
 
@@ -14,10 +14,12 @@ powershell -ExecutionPolicy Bypass -File .\scripts\compilar-android.ps1
 3. La primera preparación solicita aceptación de licencias del SDK. La imagen reutiliza JDK 17, Gradle 8.11.1, Android SDK 35, NDK 28.2.13676358 y cargo-ndk 4.1.2. No requiere instalar Rust ni Android Studio en Windows.
 4. Si todas las comprobaciones pasan, se generan `dist/android/Gallery-RS.apk` y `Gallery-RS.apk.sha256`. APK debug de prueba, no distribución pública. La clave debug persistente permanece en `%LOCALAPPDATA%\Gallery-RS\android-firma`; no subirla a GitHub. La compilación usa git archive HEAD; no incluye cambios locales ni fotos personales.
 
-Docker ejecuta pruebas Rust, Gradle assembleDebug y lintDebug, verificación de firma, alineación 16 KB, permisos, ZIP y arquitecturas ELF. No reemplaza pruebas reales. Cargo.lock está versionado en core/Cargo.lock. Docker exige ese archivo, usa --locked durante pruebas/compilación y exporta una copia a dist/android/Cargo.lock. Toda compilación y validación se ejecuta localmente en Docker. No usar GitHub Actions ni otros runners remotos: el proyecto no dispone de minutos gratuitos de CI.
+Docker ejecuta pruebas Rust, pruebas Python del verificador, Gradle assembleDebug y lintDebug, verificación de firma, alineación 16 KB, lista exacta de permisos, ZIP y arquitecturas ELF. Genera BUILD-INFO.txt con commit, imagen Docker, versiones y hash de Cargo.lock. La etiqueta base Rust sigue siendo móvil; se registra la imagen real para trazabilidad sin reconstruir la imagen validada. No reemplaza pruebas reales. Cargo.lock está versionado en core/Cargo.lock. Docker exige ese archivo, usa --locked durante pruebas/compilación y exporta una copia a dist/android/Cargo.lock. Toda compilación y validación se ejecuta localmente en Docker. No usar GitHub Actions ni otros runners remotos: el proyecto no dispone de minutos gratuitos de CI.
 
-## Alcance RC3
+## Alcance RC4
 Catálogo MediaStore, miniaturas y caché en memoria, álbumes, búsqueda/filtros/orden, visor estático limitado a 2048 px, video delegado, acceso parcial Android 14+. No incluye todavía zoom, video integrado, GIF animado, favoritos, temas, operaciones destructivas ni SQLite persistente. RC2 incorpora identificación de álbumes por volumen y ruta, actualización observada de MediaStore, escaneo cancelable, estados de permisos diferenciados e invalidación de datos en segundo plano. RC3 agrega cancelación de miniaturas por celda y generación, caché adaptativa de 4–32 MiB, cola acotada, serialización del catálogo una vez por escaneo y ordenación Rust con claves precalculadas. El catálogo en memoria aún necesita pruebas con bibliotecas grandes; no es un índice persistente. Los logs de depuración GalleryRSPerf solo contienen duración y conteos, sin nombres ni rutas.
+
+RC4 restaura búsqueda, filtros, álbum y posición de cuadrícula al recrear la actividad; conserva la posición al volver del segundo plano cuando hay acceso. Revalida el alcance de permisos antes de mostrar miniaturas o abrir imágenes. No almacena un índice persistente.
 
 ## Permisos en el primer inicio
 En una instalación nueva sin acceso multimedia, Gallery RS solicita automáticamente los permisos de lectura mediante el diálogo del sistema. Si se concede acceso parcial o se rechaza, no vuelve a solicitarlo automáticamente; Gestionar acceso permite solicitarlo manualmente. Si Android ya no muestra el diálogo, habilitar los permisos desde Ajustes del sistema. En actualizaciones con acceso existente no se vuelve a solicitar. No se requiere acceso a todos los archivos.

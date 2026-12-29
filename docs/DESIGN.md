@@ -2,6 +2,9 @@
 
 Working design-system name, not a rename. Photos are the focus; the UI is quiet, native and accessible. Original design; no copied QuickPic assets.
 
+## Official launcher icon — LUMEN Horizon
+Approved by Adolfo: three overlapping photo cards, white frame, blue mountains and white sun on near-black. The Android resources are a vector adaptation of the selected concept, not the original raster. Adaptive foreground/background (108dp layers, centered artwork), monochrome layer for API 33+ themed launchers, and fallback icon. No external runtime assets. Verify launcher masks and themed icon on device.
+
 ## Design tokens
 | Token | Light | Dark | AMOLED |
 |---|---|---|---|
