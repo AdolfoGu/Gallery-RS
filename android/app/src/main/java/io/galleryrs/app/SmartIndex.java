@@ -38,6 +38,19 @@ final class SmartIndex {
     private static void check(CancellationSignal signal,BooleanSupplier allowed){
         signal.throwIfCanceled();if(!allowed.getAsBoolean())throw new OperationCanceledException();
     }
+    // Avoid several Android permission calls per row. Never cache authorization across scans.
+    // Cancellation is still checked for every row; force a real check at transaction and publication boundaries.
+    private static final class ScanGuard implements BooleanSupplier {
+        private final BooleanSupplier source;
+        private long nextCheck;
+        ScanGuard(BooleanSupplier source){this.source=source;}
+        boolean force(){
+            boolean ok=source.getAsBoolean();
+            nextCheck=ok?SystemClock.elapsedRealtime()+32L:0L;
+            return ok;
+        }
+        @Override public boolean getAsBoolean(){return SystemClock.elapsedRealtime()<nextCheck||force();}
+    }
     private static final class Epoch {
         final TreeMap<String,String> versions=new TreeMap<>();
         final TreeMap<String,Long> generations=new TreeMap<>();
@@ -84,6 +97,7 @@ final class SmartIndex {
     }
     static JSONArray refresh(Context context,CancellationSignal signal,BooleanSupplier allowed,Collector collector)throws Exception{
         synchronized(IO){
+            ScanGuard guard=new ScanGuard(allowed);allowed=guard;
             check(signal,allowed);long start=SystemClock.elapsedRealtime();
             Epoch epoch=new Epoch(context);String fingerprint=epoch.fingerprint();
             LinkedHashMap<String,Live> live=new LinkedHashMap<>();
@@ -163,7 +177,8 @@ final class SmartIndex {
                     result.put(row);
                 }
                 // Reject a scan that raced a provider update, volume change or timezone change.
-                check(signal,allowed);if(!epoch.same(new Epoch(context)))throw new IOException("MediaStore changed during index scan");
+                signal.throwIfCanceled();if(!guard.force())throw new OperationCanceledException();
+            if(!epoch.same(new Epoch(context)))throw new IOException("MediaStore changed during index scan");
                 int removed=0;
                 db.beginTransaction();
                 try{
@@ -178,9 +193,10 @@ final class SmartIndex {
                         ContentValues values=new ContentValues();values.put("k","epoch");values.put("v",fingerprint);
                         if(db.insertWithOnConflict("meta",null,values,SQLiteDatabase.CONFLICT_REPLACE)<0)throw new IOException("Index epoch write failed");
                     }
-                    check(signal,allowed);db.setTransactionSuccessful();
+                    signal.throwIfCanceled();if(!guard.force())throw new OperationCanceledException();db.setTransactionSuccessful();
                 }finally{db.endTransaction();}
-                check(signal,allowed);if(!epoch.same(new Epoch(context)))throw new IOException("MediaStore changed before publication");
+                signal.throwIfCanceled();if(!guard.force())throw new OperationCanceledException();
+                if(!epoch.same(new Epoch(context)))throw new IOException("MediaStore changed before publication");
                 Log.d("GalleryRSPerf","index_ms="+(SystemClock.elapsedRealtime()-start)+" reused="+(live.size()-fresh.size())+" refreshed="+fresh.size()+" removed="+removed);
                 return result;
             }

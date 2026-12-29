@@ -67,7 +67,7 @@ public final class MainActivity extends Activity {
     private Future<?> pendingScan;
     private Future<?> pendingViewer;
     private final ThreadPoolExecutor viewerWorker = new ThreadPoolExecutor(1,1,0,TimeUnit.SECONDS,new LinkedBlockingQueue<>());
-    private final ThreadPoolExecutor thumbs = new ThreadPoolExecutor(2,2,0,TimeUnit.SECONDS,new LinkedBlockingQueue<>(64),new ThreadPoolExecutor.AbortPolicy());
+    private final ThreadPoolExecutor thumbs = new ThreadPoolExecutor(3,3,0,TimeUnit.SECONDS,new LinkedBlockingQueue<>(64),new ThreadPoolExecutor.AbortPolicy());
     private final IdentityHashMap<ImageView, ThumbRequest> pendingThumbs=new IdentityHashMap<>();
     private final LruCache<String, Bitmap> cache = new LruCache<String,Bitmap>((int)Math.max(4L*1024*1024,Math.min(32L*1024*1024,Runtime.getRuntime().maxMemory()/16))) {
         @Override protected int sizeOf(String k, Bitmap b) { return b.getAllocationByteCount(); }
@@ -120,6 +120,8 @@ public final class MainActivity extends Activity {
     private String albumTitle="";
     private String album="", kind="", sort="newest";
     private boolean initialized=false, scanning=false;
+    private long scanStartedAt;
+    private int firstThumbGeneration=-1;
     private volatile boolean destroyed=false, foreground=false;
     private volatile int scanGeneration=0, queryGeneration=0;
     private CancellationSignal scanSignal;
@@ -372,13 +374,21 @@ public final class MainActivity extends Activity {
         });menu.show();return true;
     }
     private void organizationBadge(FrameLayout tile,boolean visible,String symbol,String description){
-        TextView mark=tile.findViewWithTag("organization_badge");
-        if(mark==null&&visible){
-            mark=new TextView(this);mark.setTag("organization_badge");mark.setTextColor(Color.WHITE);mark.setTextSize(15);mark.setGravity(Gravity.CENTER);
-            mark.setBackground(rounded(0xaa000000,10));
+        boolean pin="pin".equals(symbol);
+        View mark=tile.findViewWithTag("organization_badge");
+        if(!visible){if(mark!=null)mark.setVisibility(View.GONE);return;}
+        if(mark!=null&&(pin!=(mark instanceof ImageView))){tile.removeView(mark);mark=null;}
+        if(mark==null){
+            if(pin){
+                ImageView icon=new ImageView(this);icon.setImageResource(R.drawable.ic_lumen_pin);icon.setScaleType(ImageView.ScaleType.FIT_CENTER);icon.setPadding(dp(5),dp(3),dp(5),dp(3));mark=icon;
+            }else{
+                TextView heart=new TextView(this);heart.setTextColor(Color.WHITE);heart.setTextSize(15);heart.setGravity(Gravity.CENTER);mark=heart;
+            }
+            mark.setTag("organization_badge");mark.setBackground(rounded(0xaa000000,10));
             FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(dp(28),dp(24),Gravity.BOTTOM|Gravity.START);lp.setMargins(dp(4),0,0,dp(4));tile.addView(mark,lp);
         }
-        if(mark!=null){mark.setText(symbol);mark.setContentDescription(description);mark.setVisibility(visible?View.VISIBLE:View.GONE);}
+        if(mark instanceof TextView)((TextView)mark).setText(symbol);
+        mark.setContentDescription(description);mark.setVisibility(View.VISIBLE);
     }
     private void trashSelected(){
         if(Build.VERSION.SDK_INT<30||!selecting||!selectionAccess()||copying||pendingRename!=null||pendingMove!=null||pendingTrash)return;
@@ -967,6 +977,7 @@ public final class MainActivity extends Activity {
         if(!foreground||destroyed||!initialized)return;
         invalidateMedia();
         final int token=scanGeneration;
+        scanStartedAt=SystemClock.elapsedRealtime();
         final boolean photos=photosAccess(), videos=videosAccess(), selected=selectedAccess();
         final String scope=accessSnapshot();
         if(!photos&&!videos&&!selected){
@@ -984,7 +995,7 @@ public final class MainActivity extends Activity {
             if(Build.VERSION.SDK_INT>=30&&photos&&videos){
                 try{
                     data=SmartIndex.refresh(getApplicationContext(),signal,
-                        ()->!destroyed&&foreground&&token==scanGeneration&&scope.equals(accessSnapshot())&&photosAccess()&&videosAccess(),
+                        ()->!destroyed&&foreground&&token==scanGeneration&&scope.equals(accessSnapshot()),
                         (collection,volume,out,fallback,where,args)->collect(collection,volume,out,fallback,signal,where,args));
                 }catch(android.os.OperationCanceledException e){throw e;}
                 catch(Exception|LinkageError e){
@@ -1081,6 +1092,14 @@ public final class MainActivity extends Activity {
             });
         }catch(Exception|LinkageError e){runOnUiThread(()->{if(!destroyed&&foreground&&token==queryGeneration){status.setText("Error en el núcleo Rust. Verifica la compilación del APK.");showLibraryState("No se pudo cargar la biblioteca.",false);}});}});
     }
+    // Measure actual bitmap delivery, separately from the branded first UI frame.
+    private void displayThumb(ImageView image,Bitmap bitmap){
+        image.setImageBitmap(bitmap);
+        if(firstThumbGeneration!=scanGeneration){
+            firstThumbGeneration=scanGeneration;
+            Log.d("GalleryRSPerf","first_thumb_ready_ms="+(SystemClock.elapsedRealtime()-scanStartedAt));
+        }
+    }
     private void cancelThumb(ImageView image){
         ThumbRequest old=pendingThumbs.remove(image);
         if(old!=null)old.cancel();
@@ -1108,7 +1127,7 @@ public final class MainActivity extends Activity {
                 runOnUiThread(()->{
                     if(pendingThumbs.get(image)!=this)return;
                     pendingThumbs.remove(image);
-                    if(result!=null&&!destroyed&&foreground&&generation==scanGeneration&&publishedScope.equals(accessSnapshot())&&!signal.isCanceled()&&key.equals(image.getTag()))image.setImageBitmap(result);
+                    if(result!=null&&!destroyed&&foreground&&generation==scanGeneration&&publishedScope.equals(accessSnapshot())&&!signal.isCanceled()&&key.equals(image.getTag()))displayThumb(image,result);
                 });
             }
         }
@@ -1141,6 +1160,7 @@ public final class MainActivity extends Activity {
         return -1;
     }
     private void clearTileImages(View v){
+        if("organization_badge".equals(v.getTag()))return;
         if(v instanceof ImageView){cancelThumb((ImageView)v);return;}
         if(v instanceof ViewGroup){ViewGroup group=(ViewGroup)v;for(int i=0;i<group.getChildCount();i++)clearTileImages(group.getChildAt(i));}
     }
@@ -1376,12 +1396,12 @@ public final class MainActivity extends Activity {
                     tile.setOnLongClickListener(v->toggleSelected(o));
                     Bitmap hit=cache.get(key);
                     if(!uri.isEmpty()&&foreground&&!destroyed&&publishedScope.equals(accessSnapshot())){
-                        if(hit!=null)image.setImageBitmap(hit);
+                        if(hit!=null)displayThumb(image,hit);
                         else{
                             String prefix=uri+":"+o.optLong("modified")+":"+scanGeneration+":";
                             for(int candidate:new int[]{384,240,640}){
                                 Bitmap fallback=cache.get(prefix+candidate);
-                                if(fallback!=null){image.setImageBitmap(fallback);break;}
+                                if(fallback!=null){displayThumb(image,fallback);break;}
                             }
                             requestThumb(image,key,uri,scanGeneration,size);
                         }
@@ -1428,10 +1448,10 @@ public final class MainActivity extends Activity {
             cancelThumb(image);JSONObject o=data().optJSONObject(pos);
             if(o==null){name.setVisibility(View.GONE);badge.setVisibility(View.GONE);organizationBadge(photo,false,"","");decorateSelection(photo,"");return cell;}
             final int generation=scanGeneration;String uri=albumScreen?o.optString("cover_uri"):o.optString("uri");
-            String key=uri+":"+(albumScreen?o.optLong("cover_modified"):o.optLong("modified"))+":"+generation;
+            String key=uri+":"+(albumScreen?o.optLong("cover_modified"):o.optLong("modified"))+":"+generation+":240";
             String label=albumScreen?albumLabel(o):o.optString("name");
             boolean pinned=albumScreen&&organization.pinned(o.optString("id"));
-            organizationBadge(photo,albumScreen?pinned:organization.favorite(o),albumScreen?"◆":"♥",albumScreen?"Álbum fijado":"Favorito");
+            organizationBadge(photo,albumScreen?pinned:organization.favorite(o),albumScreen?"pin":"♥",albumScreen?"Álbum fijado":"Favorito");
             name.setText(albumScreen?(pinned?"Fijado · ":"")+label+"\n"+o.optInt("count")+" archivos":label);
             name.setVisibility(albumScreen?View.VISIBLE:View.GONE);
             badge.setVisibility(!albumScreen&&o.optString("mime").startsWith("video/")?View.VISIBLE:View.GONE);
@@ -1439,7 +1459,7 @@ public final class MainActivity extends Activity {
             decorateSelection(photo,albumScreen?"":uri);
             image.setTag(key);Bitmap hit=cache.get(key);
             if(!uri.isEmpty()&&foreground&&!destroyed&&publishedScope.equals(accessSnapshot())){
-                if(hit!=null)image.setImageBitmap(hit);else requestThumb(image,key,uri,generation);
+                if(hit!=null)displayThumb(image,hit);else requestThumb(image,key,uri,generation);
             }
             return cell;
         }

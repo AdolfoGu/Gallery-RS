@@ -2,7 +2,7 @@
 
 Galería Android ligera, local y de código abierto con núcleo Rust y puente Java/JNI para MediaStore. Sin cuentas, backend, publicidad ni permiso INTERNET. Proyecto independiente de QuickPic, licencia MIT.
 
-**Estado:** v0.4.0 RC2 — LUMEN Favorites & Startup, código en validación en `main`. RC1 reportada funcionando por el usuario; sin mediciones adjuntas. Android 10+, índice incremental Android 11+ con acceso completo; no publicación pública.
+**Estado:** v0.4.0 RC2.1 — LUMEN Gallery Speed & Pin, rama de validación. RC2 compilada y reportada funcionando por el usuario, con demora aproximada de 2 s y marcador de álbum incorrecto; RC2.1 pendiente de compilación y medición local. Android 10+, índice incremental Android 11+ con acceso completo; no publicación pública.
 
 
 ## Cierre interno v0.3.0 — LUMEN File Management & Privacy

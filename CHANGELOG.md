@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 RC2.1 — LUMEN Gallery Speed & Pin (pending validation)
+
+- Replace diamond album marker with a native vector pushpin; retain heart favorites and pinned-first ordering.
+- Reduce repeated index permission checks within a single scan (32 ms maximum interval, cancellation per row and fresh authorization at transaction/publication boundaries). Use three bounded thumbnail workers and share 240 px cache keys across layouts in the same scan.
+- Log first thumbnail bitmap delivery separately from first UI frame. No timing or phone acceptance claimed; no new permission, dependency, persistent thumbnail cache or CI.
+
 ## 0.4.0 RC2 — LUMEN Favorites & Startup (pending validation)
 
 - Add public favorites tab, viewer and batch bookmarks, heart marker, pinned albums and persistent local preferences.
