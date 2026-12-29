@@ -1,8 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd /work
-cargo test --manifest-path core/Cargo.toml
-cargo ndk -t arm64-v8a -t armeabi-v7a --platform 29 -o /work/android/app/src/main/jniLibs build --manifest-path core/Cargo.toml --release
+bash -n android/toolchain/compilar.sh
+python3 -m py_compile scripts/verify_apk.py
+(
+  cd /work/core
+  cargo test
+  cargo ndk -t arm64-v8a -t armeabi-v7a --platform 29 -o /work/android/app/src/main/jniLibs build --release
+)
 gradle -p android --no-daemon :app:assembleDebug :app:lintDebug
 apk=android/app/build/outputs/apk/debug/app-debug.apk
 apksigner verify --verbose "$apk"

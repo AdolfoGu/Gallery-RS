@@ -1,6 +1,6 @@
 # Gallery RS — Product backlog
 
-Owner: technical/product direction delegated by Adolfo. Priority: P0 mandatory, P1 important, P2 optional. Status: RC1 source pushed; build infrastructure added, all device acceptance pending. No RC is accepted until build and device gates pass.
+Owner: technical/product direction delegated by Adolfo. Priority: P0 mandatory, P1 important, P2 optional. Status: RC1 source pushed; build infrastructure added, Docker image built and 9/9 Rust tests passed on the first local run; JNI/APK build and all device acceptance pending. No RC is accepted until build and device gates pass.
 
 | ID | Target | Priority | Scope and acceptance |
 |---|---|---|---|
@@ -29,6 +29,7 @@ Owner: technical/product direction delegated by Adolfo. Priority: P0 mandatory, 
 | GR-023 | 1.0 | P0 | Stable release signing, upgrade test from previous stable, README ES/EN, changelog, checksums, release notes and user-approved publication. |
 
 ## Release gates
+- All compilation and automated validation runs locally in Docker. Do not configure or trigger GitHub Actions or remote CI runners.
 - RC: clean committed source, successful Docker verification, installed APK and user acceptance. Debug signature must stay local.
 - Feature: Rust unit tests for domain logic; Android behavior tested using synthetic media and real permission paths.
 - Release: no known data loss, no critical/high unmitigated issues; signing and distribution decision explicit.
