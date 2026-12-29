@@ -611,14 +611,17 @@ public final class VaultActivity extends Activity {
     }
     private void prefetchPrivateThumbs(){
         if(!privateAuthorized()||!thumbScrollIdle||busy||privateGrid==null)return;
-        int added=0,first=Math.max(0,privateGrid.getLastVisiblePosition()+1);
-        for(int row=first;row<privateRows.size()&&added<8;row++){
+        ArrayList<VaultStore.Entry> nearby=new ArrayList<>();
+        int first=Math.max(0,privateGrid.getLastVisiblePosition()+1);
+        for(int row=first;row<privateRows.size()&&nearby.size()<8;row++){
             LumenMosaic.Row item=privateRows.get(row);
-            for(int i=0;i<item.count&&added<8;i++){
-                VaultStore.Entry entry=visibleEntries.get(item.start+i);
-                if(!thumbSupported(entry)||privateThumbs.get(entry.id)!=null||thumbFailures.contains(entry.id)||thumbJobs.containsKey(entry.id))continue;
-                PrivateThumbJob job=new PrivateThumbJob(entry);job.prefetch=true;thumbJobs.put(entry.id,job);added++;
-            }
+            for(int i=0;i<item.count&&nearby.size()<8;i++)nearby.add(visibleEntries.get(item.start+i));
+        }
+        HashSet<String> wanted=new HashSet<>();for(VaultStore.Entry entry:nearby)wanted.add(entry.id);
+        for(PrivateThumbJob job:new ArrayList<>(thumbJobs.values()))if(job.prefetch&&job.targets.isEmpty()&&!wanted.contains(job.entry.id))cancelThumbJob(job);
+        for(VaultStore.Entry entry:nearby){
+            if(!thumbSupported(entry)||privateThumbs.get(entry.id)!=null||thumbFailures.contains(entry.id)||thumbJobs.containsKey(entry.id))continue;
+            PrivateThumbJob job=new PrivateThumbJob(entry);job.prefetch=true;thumbJobs.put(entry.id,job);
         }
         pumpPrivateThumbs();
     }
@@ -666,10 +669,13 @@ public final class VaultActivity extends Activity {
                     if(bitmap!=null&&active()){
                         // Display remains independent of disk-cache write success.
                         try{
-                            java.io.ByteArrayOutputStream buffer=new java.io.ByteArrayOutputStream();
-                            if(bitmap.compress(bitmap.hasAlpha()?Bitmap.CompressFormat.PNG:Bitmap.CompressFormat.JPEG,82,buffer)){
-                                compressed=buffer.toByteArray();store.saveThumbnail(entry,session,compressed,this::active);
-                            }
+                            class ThumbnailBuffer extends java.io.ByteArrayOutputStream{void erase(){VaultStore.wipe(buf);reset();}}
+                            ThumbnailBuffer buffer=new ThumbnailBuffer();
+                            try{
+                                if(bitmap.compress(bitmap.hasAlpha()?Bitmap.CompressFormat.PNG:Bitmap.CompressFormat.JPEG,82,buffer)){
+                                    compressed=buffer.toByteArray();store.saveThumbnail(entry,session,compressed,this::active);
+                                }
+                            }finally{buffer.erase();}
                         }catch(Exception|OutOfMemoryError ignored){}finally{VaultStore.wipe(compressed);compressed=null;}
                     }
                 }
