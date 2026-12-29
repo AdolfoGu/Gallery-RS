@@ -32,7 +32,8 @@ public final class VaultActivity extends Activity {
     private volatile int epoch=0;
     private volatile boolean resumed=false;
     private boolean busy=false, authenticating=false;
-    private byte[] key, enrollmentKey, videoBytes, pendingUnlock;
+    private volatile byte[] key;
+    private byte[] enrollmentKey, videoBytes, pendingUnlock;
     private String pendingAuthMessage;
     private CancellationSignal authSignal;
     private Dialog preview;
@@ -63,7 +64,9 @@ public final class VaultActivity extends Activity {
         else if("amoled".equals(theme)){background=Color.BLACK;surface=0xff101114;}
         columns=Math.max(2,Math.min(6,getSharedPreferences("lumen_ui",MODE_PRIVATE).getInt("timeline_density",4)));
         ArrayList<String> requested=getIntent().getStringArrayListExtra("import_uris");
-        if(requested!=null&&requested.size()<=VaultStore.MAX_BATCH)imports=new ArrayList<>(requested);
+        if(state==null&&requested!=null&&requested.size()<=VaultStore.MAX_BATCH)imports=new ArrayList<>(requested);
+        // Do not replay an import or removal request when the Activity is recreated.
+        getIntent().removeExtra("import_uris");
         lockedScreen();
     }
     @Override protected void onResume(){super.onResume();resumed=true;
@@ -143,8 +146,8 @@ public final class VaultActivity extends Activity {
         if(playerView!=null){playerView.setPlayer(null);playerView=null;}
         if(player!=null){player.release();player=null;}
         if(previewImage!=null){previewImage.setImageDrawable(null);previewImage=null;}
-        VaultStore.wipe(videoBytes);videoBytes=null;
         if(preview!=null){Dialog d=preview;preview=null;d.setOnDismissListener(null);d.dismiss();}
+        VaultStore.wipe(videoBytes);videoBytes=null;
     }
     private void showActionDialog(AlertDialog dialog){
         if(actionDialog!=null)actionDialog.dismiss();
@@ -222,7 +225,7 @@ public final class VaultActivity extends Activity {
             choices.add("Bloquear");run.add(this::lock);
             if(fingerprintAvailable()){choices.add("Configurar huella");run.add(()->authenticate(true,true));}
             if(credentialAvailable()){choices.add("Configurar bloqueo del teléfono");run.add(()->authenticate(true,false));}
-            choices.add("Tamaño del mosaico");run.add(()->showActionDialog(new AlertDialog.Builder(this).setTitle("Columnas").setSingleChoiceItems(new String[]{"2","3","4","5","6"},columns-2,(d,n)->{columns=n+2;d.dismiss();if(privateGrid!=null)privateGrid.setNumColumns(columns);}).setNegativeButton("Cerrar",null).create()));
+            choices.add("Tamaño del mosaico");run.add(()->showActionDialog(new AlertDialog.Builder(this).setTitle("Columnas").setSingleChoiceItems(new String[]{"2","3","4","5","6"},columns-2,(d,n)->{columns=n+2;d.dismiss();if(privateGrid!=null){privateGrid.setNumColumns(columns);refreshPrivateGrid();}}).setNegativeButton("Cerrar",null).create()));
             showActionDialog(new AlertDialog.Builder(this).setTitle("Bóveda privada").setItems(choices.toArray(new String[0]),(d,n)->run.get(n).run()).setNegativeButton("Cancelar",null).create());
         });actions.addView(settings,new LinearLayout.LayoutParams(dp(48),dp(48)));root.addView(actions);
         if(!imports.isEmpty()){
@@ -237,6 +240,26 @@ public final class VaultActivity extends Activity {
         }root.addView(filters);
         TextView status=text("Leyendo archivos…",14);root.addView(status);
         GridView grid=new GridView(this);privateGrid=grid;grid.setNumColumns(columns);grid.setHorizontalSpacing(dp(2));grid.setVerticalSpacing(dp(2));grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);root.addView(grid,new LinearLayout.LayoutParams(-1,0,1));
+        // Pinch adjusts private-grid density without affecting the public timeline.
+        final boolean[] multi={false};final float[] factor={1f};
+        ScaleGestureDetector pinch=new ScaleGestureDetector(this,new ScaleGestureDetector.SimpleOnScaleGestureListener(){
+            @Override public boolean onScaleBegin(ScaleGestureDetector detector){factor[0]=1f;return key!=null&&!busy;}
+            @Override public boolean onScale(ScaleGestureDetector detector){factor[0]*=detector.getScaleFactor();return true;}
+            @Override public void onScaleEnd(ScaleGestureDetector detector){
+                if(key==null||!resumed||privateGrid!=grid||busy)return;
+                int next=Math.max(2,Math.min(6,columns+(factor[0]<0.85f?1:factor[0]>1.18f?-1:0)));
+                if(next!=columns){columns=next;int anchor=grid.getFirstVisiblePosition();grid.setNumColumns(columns);refreshPrivateGrid();grid.setSelection(anchor);}
+            }
+        });pinch.setQuickScaleEnabled(false);pinch.setStylusScaleEnabled(false);
+        grid.setOnTouchListener((w,event)->{
+            int action=event.getActionMasked();
+            if(action==MotionEvent.ACTION_DOWN)multi[0]=false;
+            if(event.getPointerCount()>1&&!multi[0]){
+                multi[0]=true;MotionEvent cancel=MotionEvent.obtain(event);cancel.setAction(MotionEvent.ACTION_CANCEL);grid.onTouchEvent(cancel);cancel.recycle();
+            }
+            pinch.onTouchEvent(event);
+            return multi[0];
+        });
         final int token=epoch;byte[] session=key.clone();busy=true;
         worker.submit(()->{
             List<VaultStore.Entry> entries=null;try{entries=store.entries(session);}catch(Exception ignored){}finally{VaultStore.wipe(session);}
@@ -277,17 +300,17 @@ public final class VaultActivity extends Activity {
                 Bitmap cached=privateThumbs.get(entry.id);
                 if(cached!=null)image.setImageBitmap(cached);
                 else if(entry.privateFile&&key!=null){
-                    byte[] session=key.clone();
                     try{thumbnailWorker.execute(()->{
-                        Bitmap bmp=null;
+                        Bitmap bmp=null;byte[] session=null;
                         try{
-                            if(token!=epoch||!resumed)return;
+                            byte[] current=key;if(token!=epoch||!resumed||current==null)return;
+                            session=current.clone();if(token!=epoch||!resumed)return;
                             File file=store.privateMedia(entry,session);
                             if(entry.mime.startsWith("video/"))bmp=android.media.ThumbnailUtils.createVideoThumbnail(file,new android.util.Size(240,240),null);
                             else bmp=ImageDecoder.decodeBitmap(ImageDecoder.createSource(file),(decoder,info,source)->{int w=info.getSize().getWidth(),h=info.getSize().getHeight();double r=Math.min(1d,240d/Math.max(w,h));decoder.setTargetSize(Math.max(1,(int)(w*r)),Math.max(1,(int)(h*r)));});
                         }catch(Exception|OutOfMemoryError ignored){}finally{VaultStore.wipe(session);}
                         Bitmap result=bmp;ui.post(()->{if(token==epoch&&key!=null&&resumed&&result!=null){privateThumbs.put(entry.id,result);image.setImageBitmap(result);}});
-                    });}catch(RejectedExecutionException e){VaultStore.wipe(session);}
+                    });}catch(RejectedExecutionException ignored){/* Bounded queue; rebind on scroll. */}
                 }
                 cell.setContentDescription(entry.name);return cell;
             }
@@ -449,7 +472,7 @@ public final class VaultActivity extends Activity {
         navigation.addView(previous,new LinearLayout.LayoutParams(dp(48),dp(48)));navigation.addView(count,new LinearLayout.LayoutParams(0,-2,1));navigation.addView(next,new LinearLayout.LayoutParams(dp(48),dp(48)));body.addView(navigation,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
         zoom.setPageListener(direction->pager.load(index[0]+direction));zoom.setOnClickListener(w->{int visibility=bar.getVisibility()==View.VISIBLE?View.GONE:View.VISIBLE;bar.setVisibility(visibility);navigation.setVisibility(visibility);});
         body.setOnApplyWindowInsetsListener((w,insets)->{bar.setPadding(0,insets.getSystemWindowInsetTop(),0,0);navigation.setPadding(0,0,0,insets.getSystemWindowInsetBottom());return insets;});
-        dialog.setContentView(body);dialog.setOnDismissListener(w->closePreview());dialog.show();if(dialog.getWindow()!=null)dialog.getWindow().setLayout(-1,-1);pager.load(index[0]);
+        dialog.setContentView(body);dialog.setOnDismissListener(w->{if(preview==dialog)closePreview();});dialog.show();if(dialog.getWindow()!=null)dialog.getWindow().setLayout(-1,-1);pager.load(index[0]);
     }
     private void openPrivateVideo(VaultStore.Entry entry){
         if(key==null||busy||!resumed)return;
@@ -466,7 +489,7 @@ public final class VaultActivity extends Activity {
                 DataSource.Factory factory=source!=null?FileDataSource::new:()->new ByteArrayDataSource(data);
                 Uri uri=source!=null?Uri.fromFile(source):Uri.parse("memory://lumen/private");
                 LumenVideoDialog dialog=new LumenVideoDialog(this,uri,entry.name,0L,false,()->token==epoch&&key!=null&&resumed,w->entryActions(entry),factory,true);
-                preview=dialog;dialog.setOnDismissListener(w->closePreview());dialog.show();
+                preview=dialog;dialog.setOnDismissListener(w->{if(preview==dialog)closePreview();});dialog.show();
             });
         });
     }

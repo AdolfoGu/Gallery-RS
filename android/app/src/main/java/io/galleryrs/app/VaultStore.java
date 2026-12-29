@@ -162,6 +162,7 @@ final class VaultStore {
     List<Entry> entries(byte[] key)throws Exception{
         requireKey(key);
         ArrayList<Entry> result=new ArrayList<>();
+        recoverInterruptedRetirements();
         File[] files=dir.listFiles((d,n)->n.endsWith(".vlt")||n.endsWith(".private"));if(files==null)return result;
         for(File f:files){
             if(f.getName().endsWith(".private")){
@@ -294,14 +295,40 @@ final class VaultStore {
         }
         return new ArrayList<>(paths);
     }
+    private void recoverInterruptedRetirements()throws IOException{
+        File[] retired=dir.listFiles((d,n)->n.endsWith(".retired"));
+        if(retired==null)return;
+        for(File pending:retired){
+            String id=pending.getName().substring(0,pending.getName().length()-8);
+            if(pending.isDirectory()){
+                File data=new File(pending,"media"),meta=new File(pending,"meta.json");
+                // If the private payload still exists, restore it instead of deleting it.
+                if(data.isFile()&&meta.isFile()){
+                    File original=record(id);
+                    if(original.exists()||!pending.renameTo(original))throw new IOException("No se pudo recuperar un movimiento interrumpido");
+                }
+            }else if(pending.isFile()){
+                File original=file(id);
+                if(original.exists()||!pending.renameTo(original))throw new IOException("No se pudo recuperar un movimiento interrumpido");
+            }
+        }
+    }
     private void retire(Entry entry,byte[] key)throws Exception{
         requireKey(key);
         File source=entry.privateFile?record(entry.id):file(entry.id);
         // The destination is already published and verified. Retire atomically from the index first.
         File retired=new File(dir,entry.id+".retired");
         if(retired.exists()||!source.renameTo(retired))throw new IOException("Copia pública guardada; el archivo privado se conserva.");
-        if(entry.privateFile){new File(retired,"media").delete();new File(retired,"meta.json").delete();}
-        retired.delete();
+        if(entry.privateFile){
+            if(!new File(retired,"media").delete()){
+                retired.renameTo(source);
+                throw new IOException("Copia pública guardada; no se pudo retirar el archivo privado.");
+            }
+            new File(retired,"meta.json").delete();retired.delete();
+        }else if(!retired.delete()){
+            retired.renameTo(source);
+            throw new IOException("Copia pública guardada; no se pudo retirar el archivo privado.");
+        }
     }
     void recoverCopy(Entry entry,byte[] key,String path,BooleanSupplier allowed)throws Exception{recover(entry,key,path,false,allowed);}
     void recover(Entry entry,byte[] key,String path,boolean move,BooleanSupplier allowed)throws Exception{
