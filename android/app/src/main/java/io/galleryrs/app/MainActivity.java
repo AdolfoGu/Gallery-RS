@@ -343,9 +343,10 @@ public final class MainActivity extends Activity {
         else finishRename("Cambio de nombre cancelado.",false);
     }
     private void askCopy(){
+        if(!selecting||!selectionAccess()||copying||pendingRename!=null)return;
+        if(selectedUris.size()>MAX_SHARE_ITEMS){new AlertDialog.Builder(this).setTitle("Selecciona menos archivos").setMessage("Puedes copiar hasta 100 archivos por operación.").setPositiveButton("Aceptar",null).show();return;}
         ArrayList<JSONObject> list=selectedMediaSnapshot();
-        if(list.isEmpty()||copying||pendingRename!=null)return;
-        if(list.size()>MAX_SHARE_ITEMS){new AlertDialog.Builder(this).setTitle("Selecciona menos archivos").setMessage("Puedes copiar hasta 100 archivos por operación.").setPositiveButton("Aceptar",null).show();return;}
+        if(list.isEmpty())return;
         String scope=accessSnapshot();
         boolean images=false,videos=false;
         for(JSONObject item:list){images|=item.optString("mime").startsWith("image/");videos|=item.optString("mime").startsWith("video/");}
