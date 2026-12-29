@@ -1,9 +1,15 @@
 # Changelog
 
-## 0.2.0 RC1.1 — LUMEN Fluid Motion (pending validation)
+## 0.2.0 RC1.2 — LUMEN Photo Viewer (pending validation)
+
+- Immersive photo viewer, hide/show controls, read-only file details, loading/error states and bounded decode.
+- RC1.1 accepted 8/8; timeline and gesture implementation unchanged.
+- Viewer gestures, rotation continuity and integrated video remain later RCs.
+
+## 0.2.0 RC1.1 — LUMEN Fluid Motion (user accepted 8/8)
 
 - Live pinch preview and animated tile positions/scales, thumbnail fallback, smooth settling.
-- RC1 user acceptance 11/12; pinch animation pending. Viewer moved to RC1.2.
+- RC1 user acceptance 11/12; pinch animation resolved in RC1.1. Viewer moved to RC1.2.
 
 ## 0.2.0 RC1 — LUMEN Timeline Experience (pending validation)
 

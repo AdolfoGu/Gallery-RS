@@ -53,3 +53,9 @@ Pending local Docker build (17 Rust + 7 Python tests expected) and phone validat
 
 ## v0.2.0 RC1.1 — LUMEN Fluid Motion
 Pending Docker and phone tests: live pinch response, smooth reflow both directions, small/cancelled gesture settling, limits, repeated pinches, approximate focal anchor, no accidental opens, themes and retained functions; test reduced motion, rotation/background/permission invalidation. No CI.
+
+### RC1.1 user result
+8/8 passed: smooth zoom in/out, live response, no abrupt jumps, approximate position retained, no excessive thumbnail flicker, landscape and previous features retained. Pinch animation issue closed. Device-specific stress tests remain unreported.
+
+## v0.2.0 RC1.2 — LUMEN Photo Viewer
+Pending local Docker build and phone acceptance. Verify photos open full-screen without distortion, controls toggle with tap, details show available original dimensions/size/name/album/date/MIME, back preserves gallery position and filters, portrait and landscape, loading/error states, repeated open/close, permissions and offline, external video fallback and timeline pinch regression. Rotation or background closes viewer deliberately in this RC; restoring photo and gestures are RC2. No file edits, no remote CI.

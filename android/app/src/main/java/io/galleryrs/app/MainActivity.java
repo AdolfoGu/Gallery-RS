@@ -9,6 +9,10 @@ import android.content.res.ColorStateList;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.view.WindowInsets;
+import android.view.Window;
+import android.view.WindowInsetsController;
+import android.provider.OpenableColumns;
+import android.text.format.Formatter;
 import android.view.inputmethod.InputMethodManager;
 import android.content.ContentUris;
 import android.content.Intent;
@@ -766,15 +770,144 @@ public final class MainActivity extends Activity {
             return cell;
         }
     }
+    private ImageButton viewerButton(int icon,String label,Runnable action){
+        ImageButton b=iconButton(icon,label,action);b.setColorFilter(Color.WHITE);
+        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x44ffffff),rounded(Color.TRANSPARENT,24),rounded(Color.WHITE,24)));
+        return b;
+    }
+    private boolean viewerCurrent(Dialog dialog,int generation){
+        return !destroyed&&foreground&&activeViewer==dialog&&dialog.isShowing()&&generation==scanGeneration&&publishedScope.equals(accessSnapshot());
+    }
+    private long localFileSize(Uri uri){
+        try(Cursor cursor=getContentResolver().query(uri,new String[]{OpenableColumns.SIZE},null,null,null)){
+            if(cursor!=null&&cursor.moveToFirst()&&!cursor.isNull(0))return cursor.getLong(0);
+        }catch(RuntimeException ignored){}
+        return -1;
+    }
+    private String photoDetails(JSONObject item,int width,int height,long bytes){
+        long taken=item.optLong("taken"),modified=item.optLong("modified");
+        long date=taken>0?taken:modified>0&&modified<=Long.MAX_VALUE/1000L?modified*1000L:0;
+        String dateLabel=date>0?java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM,java.text.DateFormat.SHORT).format(new Date(date)):"No disponible";
+        String resolution=width>0&&height>0?width+" × "+height+" px":"No disponible";
+        return "Nombre: "+item.optString("name","Sin nombre")+"\n"
+            +"Álbum: "+item.optString("album","Sin álbum")+"\n"
+            +"Formato: "+item.optString("mime","No disponible")+"\n"
+            +"Resolución: "+resolution+"\n"
+            +"Tamaño: "+(bytes>=0?Formatter.formatFileSize(this,bytes):"No disponible")+"\n"
+            +(taken>0?"Captura: ":"Modificación: ")+dateLabel;
+    }
+    @SuppressWarnings("deprecation")
+    private void immersiveViewer(Window window){
+        if(window==null)return;
+        window.setStatusBarColor(Color.BLACK);window.setNavigationBarColor(Color.BLACK);
+        if(Build.VERSION.SDK_INT>=30){
+            window.setDecorFitsSystemWindows(false);
+            WindowInsetsController controller=window.getInsetsController();
+            if(controller!=null){
+                controller.setSystemBarsAppearance(0,WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+                controller.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                controller.hide(WindowInsets.Type.systemBars());
+            }
+        }else window.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE|View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN|View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+    }
     private void open(JSONObject item){
         if(!foreground||!access()||!publishedScope.equals(accessSnapshot())){scan();return;}
         final int generation=scanGeneration;
         Uri uri=Uri.parse(item.optString("uri"));String mime=item.optString("mime");
         if(mime.startsWith("video/")){try{Intent i=new Intent(Intent.ACTION_VIEW);i.setDataAndType(uri,mime);i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);startActivity(i);}catch(Exception e){Toast.makeText(this,"No hay reproductor compatible",Toast.LENGTH_SHORT).show();}return;}
-        Dialog dialog=new Dialog(this,android.R.style.Theme_Material_NoActionBar_Fullscreen);LinearLayout body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setBackgroundColor(Color.BLACK);
-        Button close=new Button(this);close.setText("Cerrar · "+item.optString("name"));close.setOnClickListener(v->dialog.dismiss());body.addView(close);ImageView full=new ImageView(this);full.setScaleType(ImageView.ScaleType.FIT_CENTER);body.addView(full,new LinearLayout.LayoutParams(-1,0,1));dialog.setContentView(body);activeViewer=dialog;dialog.setOnDismissListener(d->{if(activeViewer==dialog){activeViewer=null;if(pendingViewer!=null){pendingViewer.cancel(true);pendingViewer=null;}}});dialog.show();
+        if(activeViewer!=null)activeViewer.dismiss();
+        final String name=item.optString("name","Fotografía");
+        Dialog dialog=new Dialog(this,android.R.style.Theme_Material_NoActionBar_Fullscreen);
+        FrameLayout body=new FrameLayout(this);body.setBackgroundColor(Color.BLACK);
+        ImageView full=new ImageView(this);full.setScaleType(ImageView.ScaleType.FIT_CENTER);full.setContentDescription(name+" · Mostrar u ocultar controles");full.setFocusable(true);
+        body.addView(full,new FrameLayout.LayoutParams(-1,-1));
+        ProgressBar loading=new ProgressBar(this);loading.setContentDescription("Cargando fotografía");
+        body.addView(loading,new FrameLayout.LayoutParams(dp(36),dp(36),Gravity.CENTER));
+        TextView error=new TextView(this);error.setTextColor(0xffeef1f8);error.setTextSize(16);error.setGravity(Gravity.CENTER);error.setPadding(dp(24),dp(12),dp(24),dp(12));error.setVisibility(View.GONE);
+        body.addView(error,new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER));
+
+        LinearLayout toolbar=new LinearLayout(this);toolbar.setGravity(Gravity.CENTER_VERTICAL);toolbar.setBackgroundColor(0xb8000000);toolbar.setPadding(dp(4),0,dp(4),0);
+        ImageButton close=viewerButton(R.drawable.ic_lumen_back,"Volver a la galería",dialog::dismiss);
+        toolbar.addView(close,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        LinearLayout labels=new LinearLayout(this);labels.setOrientation(LinearLayout.VERTICAL);labels.setGravity(Gravity.CENTER_VERTICAL);
+        TextView heading=new TextView(this);heading.setText(name);heading.setTextColor(Color.WHITE);heading.setTextSize(16);heading.setSingleLine(true);heading.setEllipsize(android.text.TextUtils.TruncateAt.END);labels.addView(heading);
+        TextView subtitle=new TextView(this);subtitle.setText("Fotografía");subtitle.setTextColor(0xffb9c2d0);subtitle.setTextSize(12);labels.addView(subtitle);
+        toolbar.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
+
+        ScrollView details=new ScrollView(this);details.setBackground(rounded(0xee1b1f27,16));details.setFillViewport(false);details.setVisibility(View.GONE);
+        TextView infoText=new TextView(this);infoText.setTextColor(Color.WHITE);infoText.setTextSize(14);infoText.setPadding(dp(16),dp(14),dp(16),dp(16));
+        infoText.setText(photoDetails(item,0,0,-1));infoText.setTextIsSelectable(false);details.addView(infoText,new ScrollView.LayoutParams(-1,-2));
+        FrameLayout.LayoutParams detailParams=new FrameLayout.LayoutParams(-1,dp(180),Gravity.BOTTOM);detailParams.setMargins(dp(12),0,dp(12),dp(12));
+        body.addView(details,detailParams);
+        ImageButton info=viewerButton(R.drawable.ic_lumen_info,"Mostrar información del archivo",()->{
+            boolean show=details.getVisibility()!=View.VISIBLE;
+            details.setVisibility(show?View.VISIBLE:View.GONE);
+        });
+        toolbar.addView(info,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        body.addView(toolbar,new FrameLayout.LayoutParams(-1,-2,Gravity.TOP));
+        full.setOnClickListener(v->{
+            boolean show=toolbar.getVisibility()!=View.VISIBLE;
+            toolbar.animate().cancel();
+            if(show){toolbar.setAlpha(1f);toolbar.setVisibility(View.VISIBLE);
+                if(ValueAnimator.areAnimatorsEnabled()){toolbar.setAlpha(0f);toolbar.animate().alpha(1f).setDuration(160).start();}
+            }else{toolbar.setVisibility(View.GONE);details.setVisibility(View.GONE);}
+            immersiveViewer(dialog.getWindow());
+        });
+        body.setOnApplyWindowInsetsListener((v,insets)->{
+            int left=0,right=0,top=0,bottom=0;
+            if(Build.VERSION.SDK_INT>=30){
+                android.graphics.Insets bars=insets.getInsetsIgnoringVisibility(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
+                left=bars.left;right=bars.right;top=bars.top;bottom=bars.bottom;
+            }else{
+                left=insets.getStableInsetLeft();right=insets.getStableInsetRight();top=insets.getStableInsetTop();bottom=insets.getStableInsetBottom();
+                if(insets.getDisplayCutout()!=null){
+                    left=Math.max(left,insets.getDisplayCutout().getSafeInsetLeft());right=Math.max(right,insets.getDisplayCutout().getSafeInsetRight());
+                    top=Math.max(top,insets.getDisplayCutout().getSafeInsetTop());bottom=Math.max(bottom,insets.getDisplayCutout().getSafeInsetBottom());
+                }
+            }
+            body.setPadding(left,0,right,0);
+            toolbar.setPadding(dp(4),top,dp(4),0);
+            FrameLayout.LayoutParams p=(FrameLayout.LayoutParams)details.getLayoutParams();
+            int margin=dp(12)+bottom;
+            if(p.bottomMargin!=margin){p.bottomMargin=margin;details.setLayoutParams(p);}
+            return insets.consumeSystemWindowInsets();
+        });
+        dialog.setContentView(body);activeViewer=dialog;
+        dialog.setOnDismissListener(d->{
+            toolbar.animate().cancel();full.setImageDrawable(null);
+            if(activeViewer==dialog){activeViewer=null;if(pendingViewer!=null){pendingViewer.cancel(true);pendingViewer=null;}}
+        });
+        dialog.show();Window window=dialog.getWindow();
+        if(window!=null){window.setLayout(-1,-1);window.setBackgroundDrawableResource(android.R.color.black);}
+        immersiveViewer(window);body.requestApplyInsets();
         if(pendingViewer!=null)pendingViewer.cancel(true);
-        pendingViewer=viewerWorker.submit(()->{try{if(Thread.currentThread().isInterrupted()||destroyed||!foreground||generation!=scanGeneration)return;Bitmap b=ImageDecoder.decodeBitmap(ImageDecoder.createSource(getContentResolver(),uri),(decoder,info,source)->{int w=info.getSize().getWidth(),h=info.getSize().getHeight();double ratio=Math.min(1.0,2048.0/Math.max(w,h));decoder.setTargetSize(Math.max(1,(int)(w*ratio)),Math.max(1,(int)(h*ratio)));});runOnUiThread(()->{if(!destroyed&&foreground&&generation==scanGeneration&&publishedScope.equals(accessSnapshot())&&dialog.isShowing())full.setImageBitmap(b);});}catch(Exception e){runOnUiThread(()->{if(!destroyed&&foreground&&generation==scanGeneration&&dialog.isShowing())Toast.makeText(this,"No se pudo abrir la imagen",Toast.LENGTH_SHORT).show();});}});
+        pendingViewer=viewerWorker.submit(()->{
+            final int[] original={0,0};
+            try{
+                if(Thread.currentThread().isInterrupted()||destroyed||!foreground||generation!=scanGeneration)return;
+                Bitmap bitmap=ImageDecoder.decodeBitmap(ImageDecoder.createSource(getContentResolver(),uri),(decoder,header,source)->{
+                    int w=header.getSize().getWidth(),h=header.getSize().getHeight();
+                    original[0]=w;original[1]=h;
+                    if(w<=0||h<=0)throw new IllegalArgumentException("Invalid image size");
+                    double ratio=Math.min(1.0,Math.min(3072.0/Math.max(w,h),Math.sqrt(6_000_000.0/((double)w*h))));
+                    decoder.setTargetSize(Math.max(1,(int)(w*ratio)),Math.max(1,(int)(h*ratio)));
+                });
+                if(Thread.currentThread().isInterrupted())return;
+                runOnUiThread(()->{
+                    if(!viewerCurrent(dialog,generation))return;
+                    loading.setVisibility(View.GONE);full.setImageBitmap(bitmap);
+                    subtitle.setText(original[0]+" × "+original[1]+" px");
+                    infoText.setText(photoDetails(item,original[0],original[1],-1));
+                });
+                if(Thread.currentThread().isInterrupted()||destroyed||!foreground||generation!=scanGeneration)return;
+                long bytes=localFileSize(uri);
+                runOnUiThread(()->{if(viewerCurrent(dialog,generation))infoText.setText(photoDetails(item,original[0],original[1],bytes));});
+            }catch(Exception|OutOfMemoryError e){
+                runOnUiThread(()->{if(viewerCurrent(dialog,generation)){
+                    loading.setVisibility(View.GONE);error.setText("No se pudo abrir la fotografía.");error.setVisibility(View.VISIBLE);
+                }});
+            }
+        });
     }
     @Override protected void onDestroy(){destroyed=true;if(timeline!=null)timeline.cancelMotion();ui.removeCallbacks(mediaChanged);if(scanSignal!=null)scanSignal.cancel();cancelCatalogTask(pendingScan);cancelCatalogTask(pendingQuery);if(pendingViewer!=null)pendingViewer.cancel(true);for(ThumbRequest request:new ArrayList<>(pendingThumbs.values()))request.cancel();pendingThumbs.clear();search.removeCallbacks(searchAction);catalogWorker.shutdownNow();viewerWorker.shutdownNow();thumbs.shutdownNow();cache.evictAll();super.onDestroy();}
 }
