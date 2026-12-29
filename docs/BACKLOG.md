@@ -18,7 +18,8 @@ Owner: technical/product direction delegated by Adolfo. Priority: P0 mandatory, 
 | GR-031 | 0.1 RC4 | P0 | Restore navigation state, check permission scope before presenting media, enforce exact permission allowlist, test APK verifier and capture local build provenance. |
 | GR-006 | 0.1 RC4 | P0 | Commit Cargo.lock, pin toolchain/deps where practical; document tested Android/device matrix and remaining limitations. |
 | GR-040 | 0.1.0 | P0 | Internal closure: version metadata, Docker final build, checksum, upgrade smoke test and merge to main; no public release. |
-| GR-007 | 0.2 RC1 | P0 | LUMEN full-screen photo viewer, tap to hide controls, read-only file details, bounded decode, preserve gallery selection and scroll. |
+| GR-042 | 0.2 RC1 | P0 | Xperia-inspired LUMEN photo timeline: month headings, featured image, varied mosaic tiles, five persistent pinch-adjustable density levels and manual control; virtualized rows and responsive landscape. |
+| GR-007 | 0.2 RC1.1 | P0 | LUMEN full-screen photo viewer, tap to hide controls, read-only file details, bounded decode, preserve gallery selection and scroll. |
 | GR-041 | 0.2 RC2 | P0 | Photo navigation within current results, pinch, double-tap, pan and rotation handling; no stale images or permission bypass. |
 | GR-008 | 0.2 RC3 | P1 | Native integrated video playback via Android Media3; playback controls, lifecycle, errors, no background autoplay. |
 | GR-009 | 0.2 RC4 | P1 | GIF/animated WebP where supported, metadata and format fallback. |
@@ -28,7 +29,7 @@ Owner: technical/product direction delegated by Adolfo. Priority: P0 mandatory, 
 | GR-013 | 0.4 RC1 | P0 | Rust-owned persistent local index (SQLite), incremental updates, paging; never expose ungranted media. |
 | GR-014 | 0.4 RC2 | P1 | Favorites, album pinning, sorting, optional hidden-album display (not a security vault). |
 | GR-015 | 0.4 RC3 | P1 | Search names, albums, media type, date and size, offline. |
-| GR-039 | 0.1 RC5 | P0 | Bring LUMEN forward: compact top bar, real photos/albums navigation, adaptive square thumbnails, responsive landscape rail, theme switching and Rust album covers. Date groups and favorites remain later work. |
+| GR-039 | 0.1 RC5 | P0 | Bring LUMEN forward: compact top bar, real photos/albums navigation, adaptive square thumbnails, responsive landscape rail, theme switching and Rust album covers. Date groups moved to 0.2 RC1; favorites remain later work. |
 | GR-016 | 0.5 RC1 | P0 | Native Material-inspired visual system, bottom navigation Photos/Albums/Favorites, toolbar, date grouping, grid density. |
 | GR-017 | 0.5 RC2 | P1 | System/light/dark/AMOLED themes, persisted preferences, adaptive insets and tablet grid. |
 | GR-018 | 0.5 RC3 | P0 | Spanish/English localization, screen readers, 48dp targets, font scaling, contrast and keyboard navigation. |

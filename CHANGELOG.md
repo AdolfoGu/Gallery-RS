@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0 RC1 — LUMEN Timeline Experience (pending validation)
+
+- Photo timeline with month headings, featured image, mixed-size mosaic, pinch and manual density adjustment.
+- Capture date sorting with modification fallback; album navigation and themes retained.
+- Viewer postponed to RC1.1; all compilation local Docker.
+
 ## 0.1.0 — Gallery Core (internal closure; final build pending)
 
 - Rust catalog, filters, sorting, volume-aware albums and covers.
