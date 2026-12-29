@@ -80,8 +80,10 @@ public final class VaultActivity extends Activity {
         boolean light="light".equals(theme)||"system".equals(theme)&&(getResources().getConfiguration().uiMode&android.content.res.Configuration.UI_MODE_NIGHT_MASK)!=android.content.res.Configuration.UI_MODE_NIGHT_YES;
         lightTheme=light;
         if(light){background=0xfff8f9fc;foregroundColor=0xff171b23;surface=0xffffffff;accent=0xff345da8;mutedColor=0xff515a69;outline=0xffdce2ed;onAccent=Color.WHITE;selectedColor=0xffd8e5ff;}
-        else mutedColor=0xffb9c2d0;
-        else if("amoled".equals(theme)){background=Color.BLACK;surface=0xff101114;}
+        else {
+            mutedColor=0xffb9c2d0;
+            if("amoled".equals(theme)){background=Color.BLACK;surface=0xff101114;}
+        }
         columns=Math.max(2,Math.min(6,getSharedPreferences("lumen_ui",MODE_PRIVATE).getInt("vault_density",getSharedPreferences("lumen_ui",MODE_PRIVATE).getInt("timeline_density",4))));
         // Window appearance is optional; never block the authentication screen for it.
         try{
