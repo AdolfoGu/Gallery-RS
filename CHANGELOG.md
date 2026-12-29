@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0 RC2.5.3 — LUMEN Quick Unlock (pending validation)
+
+- Automatically request configured strong biometric authentication once per fresh vault entry, after foreground and window focus.
+- Preserve manual PIN/phone authentication and lock lifecycle; never loop on cancellation or error. No storage changes, new permissions or remote CI.
+
 ## 0.3.0 RC2.5.2 — LUMEN Vault UI Match (pending validation)
 
 - Match public gallery header, summary, search and filter; shared variable-size mosaic and monthly grouping by private incorporation date.

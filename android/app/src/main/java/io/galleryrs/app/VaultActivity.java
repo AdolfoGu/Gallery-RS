@@ -32,6 +32,8 @@ public final class VaultActivity extends Activity {
     private volatile int epoch=0;
     private volatile boolean resumed=false;
     private boolean busy=false, authenticating=false;
+    // One automatic biometric attempt per fresh entry, never after cancellation or manual lock.
+    private boolean autoUnlockPending=false;
     private volatile byte[] key;
     private byte[] enrollmentKey, videoBytes, pendingUnlock;
     private String pendingAuthMessage;
@@ -75,6 +77,7 @@ public final class VaultActivity extends Activity {
         super.onCreate(state);getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         landscape=getResources().getConfiguration().orientation==android.content.res.Configuration.ORIENTATION_LANDSCAPE;
         store=new VaultStore(this);
+        autoUnlockPending=state==null;
         moveImport=getIntent().getBooleanExtra("move_into_vault",false)&&Build.VERSION.SDK_INT>=30;
         String theme=getSharedPreferences("lumen_ui",MODE_PRIVATE).getString("theme","dark");
         boolean light="light".equals(theme)||"system".equals(theme)&&(getResources().getConfiguration().uiMode&android.content.res.Configuration.UI_MODE_NIGHT_MASK)!=android.content.res.Configuration.UI_MODE_NIGHT_YES;
@@ -101,8 +104,21 @@ public final class VaultActivity extends Activity {
     @Override protected void onResume(){super.onResume();resumed=true;
         if(pendingUnlock!=null){byte[] result=pendingUnlock;pendingUnlock=null;acceptKey(result);}
         if(pendingAuthMessage!=null){String message=pendingAuthMessage;pendingAuthMessage=null;if(key==null){lockedScreen();authFeedback(message,false);}else notice(message);}
+        maybeAutoUnlock();
     }
-    @Override protected void onPause(){resumed=false;if(!authenticating)lock();else closePreview();super.onPause();}
+    @Override public void onWindowFocusChanged(boolean hasFocus){
+        super.onWindowFocusChanged(hasFocus);
+        if(hasFocus)maybeAutoUnlock();
+    }
+    private void maybeAutoUnlock(){
+        if(!autoUnlockPending||!resumed||!hasWindowFocus()||isFinishing()||isDestroyed()||store==null)return;
+        // Consume before showing the system prompt: cancellation, errors and focus changes
+        // must leave the PIN screen available instead of launching another dialog.
+        autoUnlockPending=false;
+        if(Build.VERSION.SDK_INT<Build.VERSION_CODES.R||key!=null||busy||authenticating)return;
+        if(store.configured()&&store.bioConfigured()&&fingerprintAvailable())authenticate(false,true);
+    }
+    @Override protected void onPause(){autoUnlockPending=false;resumed=false;if(!authenticating)lock();else closePreview();super.onPause();}
     @Override protected void onStop(){cancelAuth();lock();super.onStop();}
     @Override protected void onDestroy(){cancelAuth();lock();worker.shutdownNow();thumbnailWorker.shutdownNow();super.onDestroy();}
     private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
@@ -215,6 +231,7 @@ public final class VaultActivity extends Activity {
         Button submit=action(create?"Crear bóveda":"Desbloquear",()->{},true);
         Runnable unlock=()->{
             if(busy||authenticating||!resumed)return;
+            autoUnlockPending=false;
             if(!create&&store.waitMillis()>0){authFeedback("Espera "+((store.waitMillis()+999)/1000)+" segundos antes de volver a intentar.",true);return;}
             char[] value=pin.getText().toString().toCharArray();char[] confirmation=repeat==null?null:repeat.getText().toString().toCharArray();
             pin.setText("");if(repeat!=null)repeat.setText("");
@@ -260,6 +277,7 @@ public final class VaultActivity extends Activity {
         EditText repeat=create?basicPinField("Repite el PIN"):null;if(repeat!=null)root.addView(repeat);
         root.addView(basicButton(create?"Crear bóveda":"Desbloquear",()->{
             if(busy||authenticating||!resumed)return;
+            autoUnlockPending=false;
             if(!create&&store.waitMillis()>0){notice("Espera "+((store.waitMillis()+999)/1000)+" segundos antes de volver a intentar.");return;}
             char[] value=pin.getText().toString().toCharArray();char[] confirmation=repeat==null?null:repeat.getText().toString().toCharArray();
             pin.setText("");if(repeat!=null)repeat.setText("");
@@ -301,6 +319,7 @@ public final class VaultActivity extends Activity {
         dialog.show();
     }
     private void lock(){
+        autoUnlockPending=false;
         if(actionDialog!=null){AlertDialog old=actionDialog;actionDialog=null;old.dismiss();}
         ++epoch;busy=false;thumbnailWorker.getQueue().clear();privateThumbs.evictAll();visibleEntries.clear();if(privateGrid!=null){privateGrid.cancelMotion();clearPrivateTiles(privateGrid);privateGrid.setAdapter(null);privateGrid.setTag(null);privateGrid=null;}privateRows.clear();privateSearch=null;privateSearchRow=null;privateFilter=null;searchVisible=false;privateSort="newest";gridStatus=null;emptyState=null;emptyTitle=null;emptyMessage=null;gridLoading=null;authStatusLabel=null;query="";filter="Todo";closePreview();VaultStore.wipe(key);key=null;VaultStore.wipe(pendingUnlock);pendingUnlock=null;pendingAuthMessage=null;
         if(!isFinishing()&&store!=null)lockedScreen();
@@ -310,6 +329,7 @@ public final class VaultActivity extends Activity {
         if(authSignal!=null){authSignal.cancel();authSignal=null;}VaultStore.wipe(enrollmentKey);enrollmentKey=null;
     }
     private void authenticate(boolean enroll,boolean fingerprint){
+        autoUnlockPending=false;
         if(Build.VERSION.SDK_INT<Build.VERSION_CODES.R)return;
         if(!resumed||busy||authenticating)return;
         final int mode=fingerprint?BiometricManager.Authenticators.BIOMETRIC_STRONG:BiometricManager.Authenticators.DEVICE_CREDENTIAL;
