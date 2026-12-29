@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0 — LUMEN File Management & Privacy (internal closure; final build pending)
+
+- Consolidate the RC4 source baseline, preserving selection/share, public media operations, local vault, optional public recycle bin, and shared video gestures.
+- RC4 user reports readiness to continue; detailed acceptance logs and checklist not supplied. Final versionCode 38 upgrade smoke test and platform fault/device coverage remain open.
+- Declare the already locked serde_json dependency for host tests as well as Android. No new runtime dependency, permission, workflow or public release.
+- Next planned development: v0.4.0 RC1 Smart Index.
+
 ## 0.3.0 RC4 — LUMEN File Safety (pending validation)
 
 - Preserve public identity metadata through Rust and revalidate before mutations and original removal.
