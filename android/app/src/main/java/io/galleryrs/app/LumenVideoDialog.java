@@ -1,0 +1,207 @@
+package io.galleryrs.app;
+
+import android.app.Dialog;
+import android.content.Context;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.Gravity;
+import android.view.View;
+import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.view.WindowManager;
+import android.widget.*;
+import androidx.annotation.OptIn;
+import androidx.media3.common.AudioAttributes;
+import androidx.media3.common.C;
+import androidx.media3.common.MediaItem;
+import androidx.media3.common.PlaybackException;
+import androidx.media3.common.Player;
+import androidx.media3.common.util.UnstableApi;
+import androidx.media3.datasource.ContentDataSource;
+import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.source.ProgressiveMediaSource;
+import androidx.media3.ui.AspectRatioFrameLayout;
+import androidx.media3.ui.PlayerView;
+import java.util.Locale;
+import java.util.function.BooleanSupplier;
+
+/** In-process, foreground-only video player. No HTTP sources, sessions or services. */
+@OptIn(markerClass=UnstableApi.class)
+final class LumenVideoDialog extends Dialog {
+    private final Uri uri;
+    private final String name;
+    private final long initialPosition;
+    private final boolean autoplay;
+    private final BooleanSupplier authorized;
+    private final Handler handler=new Handler(Looper.getMainLooper());
+    private ExoPlayer player;
+    private PlayerView picture;
+    private LinearLayout header,controls;
+    private ImageButton play,mute,rewind,forward;
+    private TextView elapsed,total,error;
+    private SeekBar seek;
+    private ProgressBar loading;
+    private boolean released,dragging,muted;
+    private long lastPosition;
+    private final Runnable ticker=new Runnable(){
+        @Override public void run(){
+            if(released||player==null)return;
+            if(!authorized.getAsBoolean()){dismiss();return;}
+            refresh();
+            handler.postDelayed(this,250L);
+        }
+    };
+    LumenVideoDialog(Context context,Uri uri,String name,long position,boolean autoplay,BooleanSupplier authorized){
+        super(context,android.R.style.Theme_Material_NoActionBar_Fullscreen);
+        this.uri=uri;this.name=name;this.initialPosition=Math.max(0L,position);this.autoplay=autoplay;this.authorized=authorized;
+        lastPosition=this.initialPosition;
+    }
+    private int dp(float n){return Math.round(n*getContext().getResources().getDisplayMetrics().density);}
+    private TextView text(String label,int size){
+        TextView v=new TextView(getContext());v.setText(label);v.setTextSize(size);v.setTextColor(Color.WHITE);v.setGravity(Gravity.CENTER_VERTICAL);return v;
+    }
+    private ImageButton button(int icon,String description,Runnable action){
+        ImageButton b=new ImageButton(getContext());b.setImageResource(icon);b.setColorFilter(Color.WHITE);b.setContentDescription(description);
+        android.graphics.drawable.RippleDrawable ripple=new android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(0x44ffffff),null,null);
+        b.setBackground(ripple);b.setPadding(dp(12),dp(12),dp(12),dp(12));b.setOnClickListener(v->action.run());return b;
+    }
+    private void addButton(LinearLayout row,ImageButton button){row.addView(button,new LinearLayout.LayoutParams(dp(48),dp(48)));}
+    private String clock(long ms){
+        long seconds=Math.max(0L,ms)/1000L;
+        return seconds>=3600?String.format(Locale.ROOT,"%d:%02d:%02d",seconds/3600,(seconds/60)%60,seconds%60):String.format(Locale.ROOT,"%02d:%02d",seconds/60,seconds%60);
+    }
+    long position(){return player!=null?Math.max(0L,player.getCurrentPosition()):lastPosition;}
+    @Override protected void onCreate(Bundle state){
+        super.onCreate(state);
+        Context c=getContext();FrameLayout root=new FrameLayout(c);root.setBackgroundColor(Color.BLACK);
+        picture=new PlayerView(c);picture.setUseController(false);picture.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FIT);picture.setShutterBackgroundColor(Color.BLACK);
+        root.addView(picture,new FrameLayout.LayoutParams(-1,-1));
+        View touch=new View(c);touch.setContentDescription("Mostrar u ocultar controles del video");touch.setFocusable(true);touch.setOnClickListener(v->toggleControls());
+        root.addView(touch,new FrameLayout.LayoutParams(-1,-1));
+        loading=new ProgressBar(c);loading.setContentDescription("Cargando video");root.addView(loading,new FrameLayout.LayoutParams(dp(36),dp(36),Gravity.CENTER));
+        error=text("",16);error.setGravity(Gravity.CENTER);error.setPadding(dp(24),dp(12),dp(24),dp(12));error.setVisibility(View.GONE);root.addView(error,new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER));
+        header=new LinearLayout(c);header.setGravity(Gravity.CENTER_VERTICAL);header.setBackgroundColor(0xcc000000);
+        addButton(header,button(R.drawable.ic_lumen_back,"Volver a la galería",this::dismiss));
+        TextView title=text(name,16);title.setSingleLine(true);title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        header.addView(title,new LinearLayout.LayoutParams(0,dp(48),1));root.addView(header,new FrameLayout.LayoutParams(-1,-2,Gravity.TOP));
+        controls=new LinearLayout(c);controls.setOrientation(LinearLayout.VERTICAL);controls.setBackgroundColor(0xcc000000);
+        LinearLayout time=new LinearLayout(c);time.setGravity(Gravity.CENTER_VERTICAL);time.setPadding(dp(12),0,dp(12),0);
+        elapsed=text("00:00",12);total=text("--:--",12);time.addView(elapsed,new LinearLayout.LayoutParams(-2,-2));
+        seek=new SeekBar(c);seek.setMax(1000);seek.setEnabled(false);seek.setContentDescription("Posición del video");
+        seek.setProgressTintList(ColorStateList.valueOf(0xffa9c7ff));seek.setThumbTintList(ColorStateList.valueOf(0xffa9c7ff));
+        time.addView(seek,new LinearLayout.LayoutParams(0,dp(48),1));time.addView(total,new LinearLayout.LayoutParams(-2,-2));controls.addView(time);
+        LinearLayout actions=new LinearLayout(c);actions.setGravity(Gravity.CENTER);
+        rewind=button(R.drawable.ic_lumen_rewind,"Retroceder diez segundos",()->jump(-10000L));
+        play=button(R.drawable.ic_lumen_play,"Reproducir",this::togglePlayback);
+        forward=button(R.drawable.ic_lumen_forward,"Avanzar diez segundos",()->jump(10000L));
+        mute=button(R.drawable.ic_lumen_volume,"Silenciar",()->{if(player!=null&&authorized.getAsBoolean()){muted=!muted;player.setVolume(muted?0f:1f);refresh();}});
+        addButton(actions,rewind);addButton(actions,play);addButton(actions,forward);addButton(actions,mute);controls.addView(actions,new LinearLayout.LayoutParams(-1,-2));
+        root.addView(controls,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
+        seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+            @Override public void onStartTrackingTouch(SeekBar bar){dragging=true;}
+            @Override public void onProgressChanged(SeekBar bar,int value,boolean user){
+                if(user&&player!=null&&player.getDuration()>0)elapsed.setText(clock(Math.round(player.getDuration()*(value/1000.0))));
+            }
+            @Override public void onStopTrackingTouch(SeekBar bar){
+                if(player!=null&&authorized.getAsBoolean()&&player.isCurrentMediaItemSeekable()&&player.getDuration()>0)player.seekTo(Math.round(player.getDuration()*(bar.getProgress()/1000.0)));
+                dragging=false;refresh();
+            }
+        });
+        root.setOnApplyWindowInsetsListener((v,insets)->{
+            int left,right,top,bottom;
+            if(Build.VERSION.SDK_INT>=30){
+                android.graphics.Insets b=insets.getInsetsIgnoringVisibility(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
+                left=b.left;right=b.right;top=b.top;bottom=b.bottom;
+            }else{
+                left=insets.getStableInsetLeft();right=insets.getStableInsetRight();top=insets.getStableInsetTop();bottom=insets.getStableInsetBottom();
+                if(insets.getDisplayCutout()!=null){
+                    left=Math.max(left,insets.getDisplayCutout().getSafeInsetLeft());right=Math.max(right,insets.getDisplayCutout().getSafeInsetRight());
+                    top=Math.max(top,insets.getDisplayCutout().getSafeInsetTop());bottom=Math.max(bottom,insets.getDisplayCutout().getSafeInsetBottom());
+                }
+            }
+            root.setPadding(left,0,right,0);header.setPadding(dp(4),top,dp(4),0);controls.setPadding(0,0,0,bottom);return insets.consumeSystemWindowInsets();
+        });
+        setContentView(root);root.requestApplyInsets();
+    }
+    @Override protected void onStart(){
+        super.onStart();
+        Window w=getWindow();if(w!=null){w.setLayout(-1,-1);w.setBackgroundDrawableResource(android.R.color.black);immersive();}
+        if(released||player!=null)return;
+        if(!authorized.getAsBoolean()||!"content".equals(uri.getScheme())){dismiss();return;}
+        try{
+            // Use only ContentDataSource even if a container contains an external reference.
+            ProgressiveMediaSource.Factory source=new ProgressiveMediaSource.Factory(()->new ContentDataSource(getContext()));
+            player=new ExoPlayer.Builder(getContext()).build();
+            player.setAudioAttributes(new AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(),true);
+            player.setHandleAudioBecomingNoisy(true);
+            picture.setPlayer(player);
+            player.addListener(new Player.Listener(){
+                @Override public void onEvents(Player p,Player.Events events){if(!released)refresh();}
+                @Override public void onPlayerError(PlaybackException e){showError();}
+            });
+            player.setMediaSource(source.createMediaSource(MediaItem.fromUri(uri)));
+            player.seekTo(initialPosition);player.prepare();player.setPlayWhenReady(autoplay);
+            handler.post(ticker);
+        }catch(RuntimeException e){showError();releasePlayer();}
+    }
+    private void toggleControls(){
+        boolean visible=header.getVisibility()!=View.VISIBLE;
+        header.setVisibility(visible?View.VISIBLE:View.GONE);controls.setVisibility(visible?View.VISIBLE:View.GONE);immersive();
+    }
+    @SuppressWarnings("deprecation")
+    private void immersive(){
+        Window w=getWindow();if(w==null)return;
+        w.setStatusBarColor(Color.BLACK);w.setNavigationBarColor(Color.BLACK);
+        if(Build.VERSION.SDK_INT>=30){
+            w.setDecorFitsSystemWindows(false);
+            WindowInsetsController insets=w.getInsetsController();if(insets!=null){
+                insets.setSystemBarsAppearance(0,WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+                insets.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);insets.hide(WindowInsets.Type.systemBars());
+            }
+        }else w.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE|View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN|View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+    }
+    private void togglePlayback(){
+        if(player==null||!authorized.getAsBoolean()||player.getPlayerError()!=null)return;
+        if(player.getPlayWhenReady()&&player.getPlaybackState()!=Player.STATE_ENDED)player.pause();
+        else{if(player.getPlaybackState()==Player.STATE_ENDED)player.seekTo(0);player.play();}
+        refresh();
+    }
+    private void jump(long amount){
+        if(player==null||!authorized.getAsBoolean()||!player.isCurrentMediaItemSeekable())return;
+        long duration=player.getDuration();if(duration<=0)return;
+        player.seekTo(Math.max(0L,Math.min(duration,player.getCurrentPosition()+amount)));refresh();
+    }
+    private void refresh(){
+        if(player==null||released)return;
+        int state=player.getPlaybackState();boolean failed=player.getPlayerError()!=null;
+        boolean playing=player.getPlayWhenReady()&&state!=Player.STATE_ENDED&&!failed;
+        play.setImageResource(playing?R.drawable.ic_lumen_pause:R.drawable.ic_lumen_play);play.setContentDescription(playing?"Pausar":"Reproducir");
+        play.setEnabled(!failed);mute.setImageResource(muted?R.drawable.ic_lumen_muted:R.drawable.ic_lumen_volume);mute.setContentDescription(muted?"Activar sonido":"Silenciar");
+        mute.setEnabled(!failed);
+        loading.setVisibility(!failed&&state==Player.STATE_BUFFERING?View.VISIBLE:View.GONE);
+        long duration=player.getDuration(),pos=Math.max(0L,player.getCurrentPosition());lastPosition=pos;
+        boolean seekable=!failed&&duration>0&&player.isCurrentMediaItemSeekable();
+        seek.setEnabled(seekable);rewind.setEnabled(seekable);forward.setEnabled(seekable);
+        if(!dragging){elapsed.setText(clock(pos));seek.setProgress(duration>0?(int)Math.min(1000L,Math.round(1000.0*pos/duration)):0);}
+        total.setText(duration>0?clock(duration):"--:--");
+        Window w=getWindow();if(w!=null){if(playing)w.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);else w.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);}
+    }
+    private void showError(){
+        loading.setVisibility(View.GONE);error.setText("No se pudo reproducir este video. El formato o códec podría no ser compatible.");error.setVisibility(View.VISIBLE);
+        header.setVisibility(View.VISIBLE);controls.setVisibility(View.VISIBLE);play.setEnabled(false);seek.setEnabled(false);rewind.setEnabled(false);forward.setEnabled(false);mute.setEnabled(false);
+    }
+    private void releasePlayer(){
+        if(released)return;released=true;handler.removeCallbacks(ticker);
+        if(player!=null){lastPosition=Math.max(0L,player.getCurrentPosition());picture.setPlayer(null);player.release();player=null;}
+        Window w=getWindow();if(w!=null)w.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    }
+    @Override public void dismiss(){releasePlayer();super.dismiss();}
+    @Override protected void onStop(){releasePlayer();super.onStop();}
+}

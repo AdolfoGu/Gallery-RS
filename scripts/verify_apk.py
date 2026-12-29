@@ -11,6 +11,7 @@ ALLOWED = {
     "android.permission.READ_MEDIA_IMAGES",
     "android.permission.READ_MEDIA_VIDEO",
     "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
+    "io.galleryrs.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",  # app-private signature permission, not network/storage access
 }
 
 def verify_permissions(text):

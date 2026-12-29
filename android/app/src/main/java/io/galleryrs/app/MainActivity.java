@@ -93,6 +93,7 @@ public final class MainActivity extends Activity {
     private CancellationSignal scanSignal;
     private Dialog activeViewer;
     private String activePhotoUri="",pausedPhotoUri="",restorePhotoUri="";
+    private long pausedVideoPosition=0L,restoreVideoPosition=0L;
     private void cancelViewerTask(){if(pendingViewer!=null){pendingViewer.cancel(true);if(pendingViewer instanceof Runnable)viewerWorker.remove((Runnable)pendingViewer);pendingViewer=null;}}
     private boolean observerRegistered=false;
     private final Handler ui=new Handler(Looper.getMainLooper());
@@ -210,7 +211,7 @@ public final class MainActivity extends Activity {
         density=Math.max(MIN_DENSITY,Math.min(MAX_DENSITY,getSharedPreferences("lumen_ui",MODE_PRIVATE).getInt("timeline_density",4)));
         if(state!=null){
             album=state.getString("album","");albumTitle=state.getString("album_title","");albumScreen=state.getBoolean("album_screen",false);searchVisible=state.getBoolean("search_visible",false);
-            kind=state.getString("kind","");sort=state.getString("sort","newest");restorePosition=state.getInt("grid_position",-1);restoreTop=state.getInt("grid_top",0);restoreMedia=state.getInt("timeline_media",-1);restorePhotoUri=state.getString("viewer_uri","");
+            kind=state.getString("kind","");sort=state.getString("sort","newest");restorePosition=state.getInt("grid_position",-1);restoreTop=state.getInt("grid_top",0);restoreMedia=state.getInt("timeline_media",-1);restorePhotoUri=state.getString("viewer_uri","");restoreVideoPosition=state.getLong("viewer_video_ms",0L);
         }
         getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);
         getWindow().getDecorView().setSystemUiVisibility(light?View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR:0);
@@ -265,6 +266,7 @@ public final class MainActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle out){
         super.onSaveInstanceState(out);
         out.putString("viewer_uri",!activePhotoUri.isEmpty()?activePhotoUri:!restorePhotoUri.isEmpty()?restorePhotoUri:pausedPhotoUri);
+        out.putLong("viewer_video_ms",activeViewer instanceof LumenVideoDialog?((LumenVideoDialog)activeViewer).position():!restorePhotoUri.isEmpty()?restoreVideoPosition:pausedVideoPosition);
         out.putString("album",album);out.putString("album_title",albumTitle);out.putBoolean("album_screen",albumScreen);out.putBoolean("search_visible",searchVisible);
         out.putString("kind",kind);out.putString("sort",sort);out.putString("search",search.getText().toString());
         if(timelineMode()){out.putInt("timeline_media",firstTimelineMedia());out.putInt("grid_top",0);out.putInt("grid_position",-1);}
@@ -305,7 +307,7 @@ public final class MainActivity extends Activity {
         if(Build.VERSION.SDK_INT>=34)requestPermissions(new String[]{Manifest.permission.READ_MEDIA_IMAGES,Manifest.permission.READ_MEDIA_VIDEO,Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED},7);else if(Build.VERSION.SDK_INT>=33)requestPermissions(new String[]{Manifest.permission.READ_MEDIA_IMAGES,Manifest.permission.READ_MEDIA_VIDEO},7);else requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE},7);}
     @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] results){super.onRequestPermissionsResult(request,permissions,results);if(request==7&&foreground)scan();}
     @Override protected void onResume(){
-        super.onResume();foreground=true;pausedPhotoUri="";
+        super.onResume();foreground=true;pausedPhotoUri="";pausedVideoPosition=0L;
         if(!initialized)return;
         try{
             getContentResolver().registerContentObserver(Uri.parse("content://media/"),true,observer);
@@ -315,7 +317,7 @@ public final class MainActivity extends Activity {
         requestInitialAccessIfNeeded();
     }
     @Override protected void onPause(){
-        pausedPhotoUri=activePhotoUri;
+        pausedPhotoUri=activePhotoUri;pausedVideoPosition=activeViewer instanceof LumenVideoDialog?((LumenVideoDialog)activeViewer).position():0L;
         if(timelineMode()){int first=firstTimelineMedia();if(first>=0)restoreMedia=first;}
         else if(grid.getChildCount()>0){restorePosition=grid.getFirstVisiblePosition();restoreTop=grid.getChildAt(0).getTop();}
         foreground=false;
@@ -422,10 +424,14 @@ public final class MainActivity extends Activity {
                 if(!timelineMode()&&restorePosition>=0&&count>0){grid.setSelectionFromTop(Math.min(restorePosition,count-1),restoreTop);restorePosition=-1;}
                 status.setText(count+(showAlbums?" álbumes":" archivos")+" · "+accessLabel()+(count==0?(rawCount==0?" · Biblioteca vacía":" · Sin resultados"):""));
                 if(!restorePhotoUri.isEmpty()){
-                    String wanted=restorePhotoUri;restorePhotoUri="";
+                    String wanted=restorePhotoUri;long videoPosition=restoreVideoPosition;restorePhotoUri="";restoreVideoPosition=0L;
                     if(!showAlbums&&activeViewer==null)for(int n=0;n<items.length();n++){
                         JSONObject candidate=items.optJSONObject(n);
-                        if(candidate!=null&&wanted.equals(candidate.optString("uri"))&&candidate.optString("mime").startsWith("image/")){open(candidate);break;}
+                        if(candidate!=null&&wanted.equals(candidate.optString("uri"))){
+                            if(candidate.optString("mime").startsWith("video/"))openVideo(candidate,videoPosition,false);
+                            else if(candidate.optString("mime").startsWith("image/"))open(candidate);
+                            break;
+                        }
                     }
                 }
                 Log.d("GalleryRSPerf","query_ms="+(SystemClock.elapsedRealtime()-started)+" results="+items.length());
@@ -847,11 +853,23 @@ public final class MainActivity extends Activity {
             }
         }else window.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE|View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN|View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
     }
+    private void openVideo(JSONObject item,long startPosition,boolean autoplay){
+        if(!foreground||!access()||!publishedScope.equals(accessSnapshot())){scan();return;}
+        Uri uri=Uri.parse(item.optString("uri"));
+        if(!"content".equals(uri.getScheme())||!item.optString("mime").startsWith("video/"))return;
+        final int generation=scanGeneration;
+        if(activeViewer!=null)activeViewer.dismiss();
+        LumenVideoDialog dialog=new LumenVideoDialog(this,uri,item.optString("name","Video"),startPosition,autoplay,
+            ()->!destroyed&&foreground&&generation==scanGeneration&&publishedScope.equals(accessSnapshot())&&access());
+        activeViewer=dialog;activePhotoUri=uri.toString();
+        dialog.setOnDismissListener(d->{if(activeViewer==dialog){activeViewer=null;activePhotoUri="";}});
+        dialog.show();
+    }
     private void open(JSONObject item){
         if(!foreground||!access()||!publishedScope.equals(accessSnapshot())){scan();return;}
         final int generation=scanGeneration;
         Uri uri=Uri.parse(item.optString("uri"));String mime=item.optString("mime");
-        if(mime.startsWith("video/")){try{Intent i=new Intent(Intent.ACTION_VIEW);i.setDataAndType(uri,mime);i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);startActivity(i);}catch(Exception e){Toast.makeText(this,"No hay reproductor compatible",Toast.LENGTH_SHORT).show();}return;}
+        if(mime.startsWith("video/")){openVideo(item,0L,true);return;}
         if(activeViewer!=null)activeViewer.dismiss();
         final ArrayList<JSONObject> photos=new ArrayList<>();
         int selected=-1;
@@ -991,5 +1009,5 @@ public final class MainActivity extends Activity {
         full.setPageListener(loadPhoto::accept);
         loadPhoto.accept(0);
     }
-    @Override protected void onDestroy(){destroyed=true;if(timeline!=null)timeline.cancelMotion();ui.removeCallbacks(mediaChanged);if(scanSignal!=null)scanSignal.cancel();cancelCatalogTask(pendingScan);cancelCatalogTask(pendingQuery);cancelViewerTask();for(ThumbRequest request:new ArrayList<>(pendingThumbs.values()))request.cancel();pendingThumbs.clear();search.removeCallbacks(searchAction);catalogWorker.shutdownNow();viewerWorker.shutdownNow();thumbs.shutdownNow();cache.evictAll();super.onDestroy();}
+    @Override protected void onDestroy(){destroyed=true;if(activeViewer!=null){activeViewer.dismiss();activeViewer=null;}if(timeline!=null)timeline.cancelMotion();ui.removeCallbacks(mediaChanged);if(scanSignal!=null)scanSignal.cancel();cancelCatalogTask(pendingScan);cancelCatalogTask(pendingQuery);cancelViewerTask();for(ThumbRequest request:new ArrayList<>(pendingThumbs.values()))request.cancel();pendingThumbs.clear();search.removeCallbacks(searchAction);catalogWorker.shutdownNow();viewerWorker.shutdownNow();thumbs.shutdownNow();cache.evictAll();super.onDestroy();}
 }

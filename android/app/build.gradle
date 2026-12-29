@@ -2,7 +2,7 @@ plugins { id 'com.android.application' }
 android {
     namespace 'io.galleryrs.app'
     compileSdk 35
-    defaultConfig { applicationId 'io.galleryrs.app'; minSdk 29; targetSdk 35; versionCode 13; versionName '0.2.0-rc2.1' }
+    defaultConfig { applicationId 'io.galleryrs.app'; minSdk 29; targetSdk 35; versionCode 14; versionName '0.2.0-rc3' }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 tasks.named('preBuild').configure {
@@ -11,4 +11,10 @@ tasks.named('preBuild').configure {
             throw new GradleException('Build the Rust core first using cargo ndk; see README.md.')
         }
     }
+}
+
+// Fixed version compatible with compileSdk 35; local progressive playback only.
+dependencies {
+    implementation 'androidx.media3:media3-exoplayer:1.6.1'
+    implementation 'androidx.media3:media3-ui:1.6.1'
 }

@@ -1,6 +1,12 @@
 # Changelog
 
-## 0.2.0 RC2.1 — LUMEN Slide & Filter (pending validation)
+## 0.2.0 RC3 — LUMEN Video Player (pending validation)
+
+- Embedded Media3 1.6.1 video playback restricted to local authorized content URIs.
+- Immersive controls, seek, 10-second skips, mute, error states, release on close/background and paused rotation restore.
+- RC2.1 accepted 8/8. Integrated on main, no network permissions or CI.
+
+## 0.2.0 RC2.1 — LUMEN Slide & Filter (user accepted 8/8)
 
 - Animate both previous and next photographs across the viewport; keep current image until decode finishes.
 - Visible media type selector (all/images/videos), shared Rust filter for timeline and album contents.

@@ -71,3 +71,9 @@ Pending local Docker build and device acceptance. Verify focal pinch 1x–5x, do
 
 ## v0.2.0 RC2.1 — LUMEN Slide & Filter
 Pending local Docker build and device acceptance on main. Verify outgoing and incoming image slide in correct direction, no blank flash while next image loads, buttons/swipes, boundaries, metadata and counter sync, rapid swipes during transition, zoom isolation, rotation and back, reduced motion, visible filter Todo/Solo imágenes/Solo videos in photo timeline and album contents, search/sort and previous functionality. Video playback remains delegated until RC3. No CI.
+
+### RC2.1 user result
+8/8 passed on main: forward/back slide, no black flashes, all/images/videos filters, album filter and prior features retained.
+
+## v0.2.0 RC3 — LUMEN Video Player
+Pending Docker build and phone acceptance. Verify MP4 playback with audio, pause/resume, scrub, 10-second skips, mute, controls show/hide, portrait/landscape, rotation restores same authorized video and position paused, return to same timeline/album, end/replay, unsupported file error, background release (no audio), airplane mode, revoked permissions, prior photo/filters. Media3 1.6.1, local ContentDataSource only; no INTERNET/ACCESS_NETWORK_STATE, app-private signature receiver permission allowed. Verify APK manifest and existing 17 Rust/7 Python tests. No CI. Device codec compatibility and performance unmeasured.
