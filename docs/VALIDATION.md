@@ -44,3 +44,6 @@ User screenshot of RC4 landscape: 8,189 files; stacked controls occupy most vert
 
 ## v0.1.0 — Gallery Core (internal closure)
 RC5 source behavior retained; only version metadata and documentation changed. VersionName 0.1.0, versionCode 8. Pending local Docker build, 16 Rust and 7 Python checks, Gradle/lint/APK verifier, checksum and BUILD-INFO, upgrade from RC5 preserving theme and permissions, and smoke test in both orientations. No public release/signing or remote CI. Merge to main after confirming the final build. Remaining device-specific RC4/compatibility/performance checks are carried into later hardening.
+
+## v0.2.0 RC1 — LUMEN Timeline Experience
+Pending local Docker build (17 Rust + 7 Python tests expected) and phone validation. Photos tab: month/year headers, featured photo when recent/default and portrait, varied mosaic and regular tiles, no duplicate entries; pinch outward enlarges, inward shrinks, five persisted levels, manual density menu, scroll anchor retained approximately by media index. Verify rapid scroll with 8k+ items, portrait/landscape, no accidental opens during pinch, filters and alphabetical sort without date headers, missing date fallback, albums unchanged, opening photo/video, themes and permission changes. v0.1.0 final build/merge not yet confirmed, branch inherits its closure commit. No CI.

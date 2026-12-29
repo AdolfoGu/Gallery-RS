@@ -10,6 +10,8 @@ pub struct Media {
     #[serde(default)] pub volume: String,
     pub mime: String,
     pub modified: i64,
+    #[serde(default)] pub taken: i64,
+    #[serde(default)] pub month: String,
 }
 #[derive(Default, Deserialize)]
 pub struct Query {
@@ -23,6 +25,8 @@ pub struct Query {
 pub struct Album { pub id: String, pub name: String, pub volume: String, pub count: usize, pub cover_uri: String, pub cover_modified: i64 }
 #[derive(Debug, Serialize)]
 pub struct Catalog { pub items: Vec<Media>, pub albums: Vec<Album> }
+
+fn media_date(m:&Media)->i64 { if m.taken>0 {m.taken} else {m.modified.saturating_mul(1000)} }
 
 pub fn catalog(input: Vec<Media>, q: Query) -> Catalog {
     let mut seen = HashSet::new();
@@ -45,8 +49,8 @@ pub fn catalog(input: Vec<Media>, q: Query) -> Catalog {
     }
     match q.sort.as_str() {
         "name" => items.sort_by_cached_key(|m| (m.name.to_lowercase(), m.uri.clone())),
-        "oldest" => items.sort_unstable_by(|a,b| a.modified.cmp(&b.modified).then_with(|| a.uri.cmp(&b.uri))),
-        _ => items.sort_unstable_by(|a,b| b.modified.cmp(&a.modified).then_with(|| a.uri.cmp(&b.uri))),
+        "oldest" => items.sort_unstable_by(|a,b| media_date(a).cmp(&media_date(b)).then_with(|| a.uri.cmp(&b.uri))),
+        _ => items.sort_unstable_by(|a,b| media_date(b).cmp(&media_date(a)).then_with(|| a.uri.cmp(&b.uri))),
     }
     Catalog { items, albums: counts.into_values().collect() }
 }
@@ -73,7 +77,7 @@ mod android {
 mod tests {
     use super::*;
     fn item(id: u8, name: &str, album: &str, mime: &str, modified: i64) -> Media {
-        Media { uri: format!("content://media/external/{id}"), name: name.into(), album: album.into(), album_id: String::new(), volume: String::new(), mime: mime.into(), modified }
+        Media { uri: format!("content://media/external/{id}"), name: name.into(), album: album.into(), album_id: String::new(), volume: String::new(), mime: mime.into(), modified, taken:0, month:String::new() }
     }
     fn sample() -> Vec<Media> { vec![item(1,"Foto.jpg","Cámara","image/jpeg",1),item(2,"Video.mp4","Cámara","video/mp4",3),item(3,"Captura.png","Capturas","image/png",2)] }
     #[test] fn newest_first() { assert_eq!(catalog(sample(),Query::default()).items[0].name,"Video.mp4"); }
@@ -118,7 +122,7 @@ mod tests {
             uri:format!("content://media/external/images/{i}"),
             name:format!("Photo-{i:05}.jpg"),album:format!("Album-{}",i%10),
             album_id:format!("primary|{}",i%10),volume:"primary".into(),
-            mime:"image/jpeg".into(),modified:i as i64
+            mime:"image/jpeg".into(),modified:i as i64,taken:0,month:String::new()
         }).collect();
         let c=catalog(data.clone(),Query{sort:"name".into(),..Default::default()});
         assert_eq!(c.items.len(),10_000);
@@ -137,6 +141,13 @@ mod tests {
     #[test] fn albums_only_returns_no_media_rows() {
         let c=catalog(sample(),Query{albums_only:true,..Default::default()});
         assert!(c.items.is_empty());assert_eq!(c.albums.len(),2);
+    }
+    #[test] fn capture_date_precedes_modified_fallback() {
+        let mut a=item(1,"A","X","image/jpeg",100);a.taken=1_000;a.month="1970-01".into();
+        let b=item(2,"B","X","image/jpeg",2);
+        assert_eq!(catalog(vec![a.clone(),b.clone()],Query::default()).items[0].name,"B");
+        let c=catalog(vec![a,b],Query{sort:"oldest".into(),..Default::default()});
+        assert_eq!(c.items[0].name,"A");assert_eq!(c.items[0].month,"1970-01");
     }
     #[test] fn name_sort() { assert_eq!(catalog(sample(),Query{sort:"name".into(),..Default::default()}).items[0].name,"Captura.png"); }
 }
