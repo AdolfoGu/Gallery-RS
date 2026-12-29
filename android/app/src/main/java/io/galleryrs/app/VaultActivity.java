@@ -119,6 +119,8 @@ public final class VaultActivity extends Activity {
         if(authSignal!=null){authSignal.cancel();authSignal=null;}VaultStore.wipe(enrollmentKey);enrollmentKey=null;
     }
     private void authenticate(boolean enroll){
+        // The combined strong-biometric/device-credential CryptoObject API requires Android 11.
+        if(Build.VERSION.SDK_INT<Build.VERSION_CODES.R)return;
         if(!resumed||busy||authenticating||!phoneAvailable())return;
         try{
             if(enroll){
