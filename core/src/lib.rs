@@ -12,7 +12,11 @@ pub struct Media {
     pub modified: i64,
     #[serde(default)] pub taken: i64,
     #[serde(default)] pub month: String,
+    #[serde(default)] pub relative_path: String,
+    #[serde(default = "unknown_value")] pub size: i64,
+    #[serde(default = "unknown_value")] pub generation: i64,
 }
+fn unknown_value()->i64 { -1 }
 #[derive(Default, Deserialize)]
 pub struct Query {
     #[serde(default)] pub text: String,
@@ -77,9 +81,19 @@ mod android {
 mod tests {
     use super::*;
     fn item(id: u8, name: &str, album: &str, mime: &str, modified: i64) -> Media {
-        Media { uri: format!("content://media/external/{id}"), name: name.into(), album: album.into(), album_id: String::new(), volume: String::new(), mime: mime.into(), modified, taken:0, month:String::new() }
+        Media { uri: format!("content://media/external/{id}"), name: name.into(), album: album.into(), album_id: String::new(), volume: String::new(), mime: mime.into(), modified, taken:0, month:String::new(),relative_path:String::new(),size:-1,generation:-1 }
     }
     fn sample() -> Vec<Media> { vec![item(1,"Foto.jpg","Cámara","image/jpeg",1),item(2,"Video.mp4","Cámara","video/mp4",3),item(3,"Captura.png","Capturas","image/png",2)] }
+    #[test] fn mutation_identity_survives_catalog_roundtrip() {
+        let mut m=item(1,"Foto.jpg","DCIM/Camera/","image/jpeg",42);
+        m.relative_path="DCIM/Camera/".into();m.size=2147483648;m.generation=777;
+        let serialized=serde_json::to_string(&vec![m.clone()]).unwrap();
+        let input:Vec<Media>=serde_json::from_str(&serialized).unwrap();
+        let c=catalog(input,Query::default());assert_eq!(c.items[0].relative_path,m.relative_path);
+        assert_eq!(c.items[0].size,m.size);assert_eq!(c.items[0].generation,m.generation);
+        let old:Media=serde_json::from_str(r#"{"uri":"content://media/external/1","name":"a.jpg","album":"A","mime":"image/jpeg","modified":1}"#).unwrap();
+        assert_eq!(old.size,-1);assert_eq!(old.generation,-1);
+    }
     #[test] fn newest_first() { assert_eq!(catalog(sample(),Query::default()).items[0].name,"Video.mp4"); }
     #[test] fn filters_kind() { assert_eq!(catalog(sample(),Query{kind:"image".into(),..Default::default()}).items.len(),2); }
     #[test] fn search_case_insensitive() { assert_eq!(catalog(sample(),Query{text:"FOTO".into(),..Default::default()}).items[0].name,"Foto.jpg"); }
@@ -122,7 +136,7 @@ mod tests {
             uri:format!("content://media/external/images/{i}"),
             name:format!("Photo-{i:05}.jpg"),album:format!("Album-{}",i%10),
             album_id:format!("primary|{}",i%10),volume:"primary".into(),
-            mime:"image/jpeg".into(),modified:i as i64,taken:0,month:String::new()
+            mime:"image/jpeg".into(),modified:i as i64,taken:0,month:String::new(),relative_path:String::new(),size:-1,generation:-1
         }).collect();
         let c=catalog(data.clone(),Query{sort:"name".into(),..Default::default()});
         assert_eq!(c.items.len(),10_000);

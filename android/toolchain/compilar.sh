@@ -4,6 +4,10 @@ cd /work
 bash -n android/toolchain/compilar.sh
 python3 -m py_compile scripts/verify_apk.py
 python3 -m unittest discover -s scripts -p 'test_verify_apk.py'
+mkdir -p /tmp/gallery-java-tests
+javac -d /tmp/gallery-java-tests android/app/src/main/java/io/galleryrs/app/MediaIdentity.java scripts/tests/MediaIdentityTest.java android/app/src/main/java/io/galleryrs/app/LumenMosaic.java scripts/tests/LumenMosaicTest.java
+java -cp /tmp/gallery-java-tests io.galleryrs.app.MediaIdentityTest
+java -cp /tmp/gallery-java-tests io.galleryrs.app.LumenMosaicTest
 (
   cd /work/core
   test -f Cargo.lock || { echo 'Falta core/Cargo.lock versionado' >&2; exit 1; }

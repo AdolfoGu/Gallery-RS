@@ -356,7 +356,7 @@ public final class MainActivity extends Activity {
             for(JSONObject item:list){
                 if(!fileActionsAvailable(item))throw new IllegalStateException();
                 Uri uri=Uri.parse(item.optString("uri"));
-                MediaFileOps.verifyIdentity(getContentResolver(),uri,item.optString("name"),item.optString("mime"));
+                MediaFileOps.verifySnapshot(getContentResolver(),MediaFileOps.snapshot(item));
                 uris.add(uri);
             }
             if(uris.isEmpty())return;
@@ -381,7 +381,7 @@ public final class MainActivity extends Activity {
             if(newName.equals(oldName)){dialog.dismiss();return;}
             if(!fileActionsAvailable(item)){dialog.dismiss();return;}
             dialog.dismiss();
-            MediaFileOps.Rename operation=new MediaFileOps.Rename(Uri.parse(item.optString("uri")),oldName,item.optString("mime"),newName,accessSnapshot());
+            MediaFileOps.Rename operation=new MediaFileOps.Rename(MediaFileOps.snapshot(item),newName,accessSnapshot());
             beginRename(operation);
         }));dialog.show();
     }
@@ -548,7 +548,8 @@ public final class MainActivity extends Activity {
                     java.util.function.BooleanSupplier allowed=()->!copyCancelled&&!destroyed&&foreground&&plan.scope.equals(accessSnapshot());
                     if(!allowed.getAsBoolean())throw new MediaFileOps.OperationException("Operación cancelada.");
                     Uri uri=Uri.parse(item.optString("uri"));
-                    if(plan.move)MediaFileOps.move(getContentResolver(),uri,item.optString("name"),item.optString("mime"),item.optString("album"),plan.volume,plan.path,allowed);
+                    MediaFileOps.verifySnapshot(getContentResolver(),MediaFileOps.snapshot(item));
+                    if(plan.move)MediaFileOps.move(getContentResolver(),uri,item.optString("name"),item.optString("mime"),item.optString("relative_path"),plan.volume,plan.path,allowed);
                     else MediaFileOps.copy(getContentResolver(),uri,item.optString("name"),item.optString("mime"),plan.path,plan.volume,allowed);
                     done++;
                     final int progress=done;
@@ -928,7 +929,7 @@ public final class MainActivity extends Activity {
         });}});
     }
     private void collect(Uri collection,String volume,JSONArray out,String fallback,CancellationSignal signal)throws JSONException{
-        String[] projection={"_id","_display_name","bucket_display_name","mime_type","date_modified","relative_path","datetaken"};
+        String[] projection=Build.VERSION.SDK_INT>=30?new String[]{"_id","_display_name","bucket_display_name","mime_type","date_modified","relative_path","datetaken","_size","generation_modified"}:new String[]{"_id","_display_name","bucket_display_name","mime_type","date_modified","relative_path","datetaken","_size"};
         try(Cursor c=getContentResolver().query(collection,projection,null,null,null,signal)){
             if(c==null)throw new IllegalStateException("MediaStore returned no cursor");
             while(c.moveToNext()){
@@ -937,6 +938,7 @@ public final class MainActivity extends Activity {
                 String path=c.getString(5), bucket=c.getString(2);
                 String name=path!=null&&!path.isEmpty()?path:(bucket==null?"Sin álbum":bucket);
                 o.put("album",name);o.put("album_id",volume+"|"+name);o.put("volume",volume);
+                o.put("relative_path",path==null?"":path);o.put("size",c.isNull(7)?-1L:c.getLong(7));o.put("generation",Build.VERSION.SDK_INT>=30&&!c.isNull(8)?c.getLong(8):-1L);
                 long modified=c.getLong(4), taken=c.isNull(6)?0:c.getLong(6);
                 long timestamp=taken>0?taken:modified>0?modified*1000L:0;
                 o.put("mime",c.isNull(3)?fallback:c.getString(3));o.put("modified",modified);o.put("taken",taken);

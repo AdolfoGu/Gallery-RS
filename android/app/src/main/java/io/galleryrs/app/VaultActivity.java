@@ -988,26 +988,32 @@ public final class VaultActivity extends Activity {
         busy=true;final int token=epoch;byte[] session=key.clone();ArrayList<String> requested=new ArrayList<>(imports);imports.clear();boolean move=moveImport;
         transferScreen(move?"Preparando movimiento":"Guardando copias privadas","Verificando integridad. Los originales permanecen intactos.");
         worker.submit(()->{
-            int count=0;String failure="";ArrayList<Uri> originals=new ArrayList<>();ArrayList<VaultStore.Entry> records=new ArrayList<>();
+            int count=0;String failure="";ArrayList<Uri> originals=new ArrayList<>();ArrayList<MediaIdentity> identities=new ArrayList<>();ArrayList<VaultStore.Entry> records=new ArrayList<>();
             try{
                 for(String value:requested){
                     if(token!=epoch||!resumed)break;Uri uri=Uri.parse(value);
+                    if(move)identities.add(MediaFileOps.snapshot(getContentResolver(),uri));
                     records.add(store.importRecord(uri,session,move,()->token==epoch&&resumed));originals.add(uri);count++;
                 }
-                if(move&&count==requested.size())for(int i=0;i<originals.size();i++)store.verifyOriginal(originals.get(i),records.get(i),session,()->token==epoch&&resumed);
+                if(move&&count==requested.size())for(int i=0;i<originals.size();i++){
+                    store.verifyOriginal(originals.get(i),records.get(i),session,()->token==epoch&&resumed);
+                    MediaFileOps.verifySnapshot(getContentResolver(),identities.get(i));
+                }
             }catch(Exception|OutOfMemoryError e){failure=e instanceof java.io.IOException?e.getMessage():"No se pudo verificar el original. Para mover, Android debe permitir leer los bytes originales (incluidos metadatos).";}
             finally{VaultStore.wipe(session);}
             final int done=count;final String error=failure;
             ui.post(()->{
                 if(token!=epoch||key==null||!resumed)return;busy=false;showContents();
-                if(move&&error.isEmpty()&&done==requested.size()&&!originals.isEmpty())requestRemoveOriginals(originals);
+                if(move&&error.isEmpty()&&done==requested.size()&&!originals.isEmpty())requestRemoveOriginals(originals,identities);
                 else notice(done+" de "+requested.size()+" copias guardadas. Los originales se conservan."+(error.isEmpty()?"":" "+error));
             });
         });
     }
-    private void requestRemoveOriginals(ArrayList<Uri> originals){
+    private void requestRemoveOriginals(ArrayList<Uri> originals,ArrayList<MediaIdentity> identities){
         if(Build.VERSION.SDK_INT<30||key==null||!resumed)return;
         try{
+            if(originals.size()!=identities.size()||new HashSet<>(originals).size()!=originals.size())throw new java.io.IOException("Selección inválida");
+            for(MediaIdentity identity:identities)MediaFileOps.verifySnapshot(getContentResolver(),identity);
             PendingIntent consent=android.provider.MediaStore.createDeleteRequest(getContentResolver(),originals);
             // The system performs the deletion only after its supported consent flow.
             startIntentSenderForResult(consent.getIntentSender(),REMOVE_ORIGINALS,null,0,0,0);

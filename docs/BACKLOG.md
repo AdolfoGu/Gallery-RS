@@ -67,3 +67,5 @@ Owner: technical/product direction delegated by Adolfo. Priority: P0 mandatory, 
 - GR-056 / 0.3 RC3.4.1: optional public recycle bin, default enabled, persistent setting, explicit irreversible confirmation when disabled; existing trash accessible; native consent and no private-storage changes. Pending local acceptance.
 
 - GR-057 / 0.3 RC3.4.2: relocate existing public trash preference to a native switch inside TrashActivity, keep main menu clean and previous setting, hide switch in selection mode, confirm disabling. RC4 File Safety remains next.
+
+- GR-046 / 0.3 RC4: source review and hardening implemented; local Docker and disposable-fixture acceptance required before closure. Identity roundtrip, ambiguous publication preservation, private directory durability, interrupted-record setup guard. Remaining provider consent race, fault-injection and Android/device coverage explicitly open.

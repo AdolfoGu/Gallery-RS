@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 RC4 — LUMEN File Safety (pending validation)
+
+- Preserve public identity metadata through Rust and revalidate before mutations and original removal.
+- Sync private record directories before authorizing removal; preserve uncertain published copies and interrupted records.
+- Add local identity test and mosaic test to Docker gate. Device/fault tests pending; no CI.
+
 ## 0.3.0 RC3.4.2 — LUMEN Recycle Bin Settings (pending validation)
 
 - Move public trash toggle inside the trash screen, keeping only one trash entry in the main menu.

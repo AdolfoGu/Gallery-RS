@@ -41,7 +41,7 @@ final class VaultStore {
     }
     boolean configured(){return prefs.contains("pin_wrap");}
     boolean bioConfigured(){return prefs.contains("bio_wrap");}
-    boolean hasRecords(){String[] names=dir.list((d,n)->n.endsWith(".vlt")||n.endsWith(".private"));return names!=null&&names.length>0;}
+    boolean hasRecords(){String[] names=dir.list((d,n)->n.endsWith(".vlt")||n.endsWith(".private")||n.endsWith(".retired")||n.endsWith(".staging")||n.endsWith(".vlt.bak")||n.endsWith(".vlt.new"));return names==null?dir.exists():names.length>0;}
     static byte[] random(int count){byte[] b=new byte[count];RANDOM.nextBytes(b);return b;}
     static void wipe(byte[] b){if(b!=null)Arrays.fill(b,(byte)0);}
     static boolean validPin(char[] pin){if(pin.length<6||pin.length>12)return false;for(char c:pin)if(c<'0'||c>'9')return false;return true;}
@@ -248,6 +248,14 @@ final class VaultStore {
             requireActive(allowed);return total;
         }finally{wipe(buffer);}
     }
+    private static void syncDirectory(File folder)throws IOException{
+        java.io.FileDescriptor fd=null;
+        try{
+            fd=android.system.Os.open(folder.getAbsolutePath(),android.system.OsConstants.O_RDONLY|android.system.OsConstants.O_DIRECTORY,0);
+            android.system.Os.fsync(fd);
+        }catch(android.system.ErrnoException e){throw new IOException("No se pudo confirmar la persistencia de la copia privada",e);}
+        finally{if(fd!=null)try{android.system.Os.close(fd);}catch(android.system.ErrnoException ignored){}}
+    }
     void importCopy(Uri uri,byte[] key,BooleanSupplier allowed)throws Exception{importRecord(uri,key,false,allowed);}
     Entry importRecord(Uri uri,byte[] key,boolean original,BooleanSupplier allowed)throws Exception{
         requireKey(key);requireActive(allowed);
@@ -277,9 +285,13 @@ final class VaultStore {
             }
             JSONObject o=new JSONObject();o.put("name",name);o.put("mime",mime);o.put("size",size);o.put("sha256",b64(sourceHash));
             try(FileOutputStream out=new FileOutputStream(meta)){out.write(o.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));out.flush();out.getFD().sync();}
-            requireActive(allowed);
-            if(target.exists()||!tmp.renameTo(target))throw new IOException("No se pudo publicar la copia");
-            return privateMetadata(id);
+            requireActive(allowed);syncDirectory(tmp);
+            synchronized(RECORD_IO){
+                requireActive(allowed);
+                if(target.exists()||!tmp.renameTo(target))throw new IOException("No se pudo publicar la copia");
+                syncDirectory(dir);syncDirectory(dir.getParentFile());
+                return privateMetadata(id);
+            }
         }finally{
             // Only staging data belonging to this attempted import. Never remove source or committed records.
             if(tmp.exists()){data.delete();meta.delete();tmp.delete();}
@@ -472,7 +484,7 @@ final class VaultStore {
         if(!MediaFileOps.compatiblePath(path,entry.mime))throw new IOException("Álbum no compatible");
         android.content.ContentResolver resolver=context.getContentResolver();
         Uri collection=entry.mime.startsWith("image/")?MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY):MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
-        byte[] legacy=null;Uri created=null;boolean published=false;
+        byte[] legacy=null;Uri created=null;boolean published=false,publicationAttempted=false;
         try{
             File source=entry.privateFile?privateMedia(entry,key):null;
             byte[] expectedHash=entry.privateFile?un64(privateInfo(entry.id).getString("sha256")):null;
@@ -501,7 +513,8 @@ final class VaultStore {
                 if(stream(in,null,check,allowed)!=size||!MessageDigest.isEqual(digest,check.digest()))throw new IOException("La copia no pudo verificarse");
             }
             requireActive(allowed);ContentValues ready=new ContentValues();ready.put(MediaStore.MediaColumns.IS_PENDING,0);
-            if(resolver.update(created,ready,null,null)!=1)throw new IOException("No se pudo publicar la recuperación");
+            publicationAttempted=true;
+            if(resolver.update(created,ready,null,null)!=1)throw new IOException("No se pudo confirmar la publicación; se conserva el archivo privado.");
             published=true;
             if(move){
                 // Reopen the public row after publication before retiring the private source.
@@ -513,7 +526,7 @@ final class VaultStore {
             }
         }finally{
             wipe(legacy);
-            if(created!=null&&!published)try{resolver.delete(created,null,null);}catch(RuntimeException ignored){}
+            if(created!=null&&!published&&!publicationAttempted)try{resolver.delete(created,null,null);}catch(RuntimeException ignored){}
         }
     }
 }
