@@ -1,6 +1,12 @@
 # Changelog
 
-## 0.3.0 RC2 — LUMEN File Operations (pending validation)
+## 0.3.0 RC2.1 — LUMEN Media Access (pending validation)
+
+- Optional Android 12+ advanced media management setup, with explicit embedded metadata permission and system special-access settings.
+- Rename directly when writable; request system write grant otherwise. Remove duplicate app confirmation. No broad storage or live location.
+- RC2 accepted 15/15; move deferred to RC2.2. Main only, local Docker.
+
+## 0.3.0 RC2 — LUMEN File Operations (user accepted 15/15)
 
 - Single-file rename with preserved extension, explicit confirmation and Android write consent.
 - Batch copy into named album on primary storage; unique new names, pending rows, streaming SHA-256 readback and cancel/partial result.

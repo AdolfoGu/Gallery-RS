@@ -41,6 +41,12 @@ class VerifyApkTest(unittest.TestCase):
     def test_network_permission(self):
         with self.assertRaises(ValueError):
             verify_permissions(permissions_text(ALLOWED|{"android.permission.INTERNET"}))
+    def test_broad_storage_denied(self):
+        with self.assertRaises(ValueError):
+            verify_permissions(permissions_text(ALLOWED|{"android.permission.MANAGE_EXTERNAL_STORAGE"}))
+    def test_live_location_denied(self):
+        with self.assertRaises(ValueError):
+            verify_permissions(permissions_text(ALLOWED|{"android.permission.ACCESS_FINE_LOCATION"}))
     def test_missing_permission(self):
         with self.assertRaises(ValueError):
             verify_permissions(permissions_text(ALLOWED-{"android.permission.READ_MEDIA_IMAGES"}))

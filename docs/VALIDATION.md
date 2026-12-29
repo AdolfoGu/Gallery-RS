@@ -104,3 +104,9 @@ Pending Docker build and phone acceptance on main. Verify translucent chooser le
 
 ## v0.3.0 RC2 — LUMEN File Operations
 Pending Docker and device acceptance on main. Use disposable synthetic files only. Check rename one image/video, preserved extension, invalid name and collision rejection, system write consent allow/deny, cancellation, same file after rename, copy one/mixed batch to named Pictures/Movies album, unique names, size and SHA-256 of bytes accessible through MediaStore, originals unchanged, cancel and partial result, no publication of failed pending copies, low storage, access changes and previous selection/share. Copy limited to 100 files per operation and primary storage, no move or delete source. EXIF redaction may affect readable source bytes; cleanup of unpublished row is best effort. No new permission or dependency, no CI. Android 10 consent branch and broader device/volume matrix need tests.
+
+### RC2 user result
+15/15 passed: rename image/video, extension, invalid and duplicate names, cancel Android consent, single/multiple copies, destination album, original preservation, copy display/cancellation, refresh and prior functionality. User requests fewer Android confirmation dialogs. No independent hash evidence or broader device matrix reported.
+
+## v0.3.0 RC2.1 — LUMEN Media Access
+Pending Docker and device validation. On Android 12+ use overflow > Gestión multimedia avanzada, explicitly allow media-location metadata and manage-media special access. Check renaming multiple distinct disposable files without repeated OS confirmation where supported, direct rename of app-owned copies, normal consent fallback after declining/revoking access, Android 10/11 fallback, invalid and duplicate names, copy/share regressions, offline. No automatic grant, no all-files or live-location permissions. Exact APK allowlist updated with two optional permissions; 9 Python tests included, not executed in connector. Move deferred to RC2.2.

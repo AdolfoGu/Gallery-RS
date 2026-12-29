@@ -85,7 +85,7 @@ public final class MainActivity extends Activity {
     private AlertDialog copyDialog;
     private MediaFileOps.Rename pendingRename;
     private boolean renameApproved=false;
-    private static final int RENAME_CONSENT=84;
+    private static final int RENAME_CONSENT=84, MEDIA_METADATA_CONSENT=85;
     private final LinkedHashSet<String> selectedUris=new LinkedHashSet<>();
     private boolean selecting=false;
     private boolean sharePending=false,retainingShareFrame=false;
@@ -303,19 +303,15 @@ public final class MainActivity extends Activity {
             if(!selectionAccess()||findCurrentMedia(item.optString("uri"))==null){dialog.dismiss();return;}
             dialog.dismiss();
             MediaFileOps.Rename operation=new MediaFileOps.Rename(Uri.parse(item.optString("uri")),oldName,item.optString("mime"),newName,accessSnapshot());
-            new AlertDialog.Builder(this).setTitle("Confirmar cambio de nombre").setMessage(oldName+" → "+newName)
-                .setNegativeButton("Cancelar",null).setPositiveButton("Confirmar",(confirm,which)->beginRename(operation)).show();
+            beginRename(operation);
         }));dialog.show();
     }
     private void beginRename(MediaFileOps.Rename operation){
         if(!selectionAccess()||copying||pendingRename!=null||!operation.scope.equals(accessSnapshot())||findCurrentMedia(operation.uri.toString())==null)return;
         pendingRename=operation;renameApproved=false;updateSelectionChrome();
-        if(Build.VERSION.SDK_INT>=30){
-            try{
-                android.app.PendingIntent consent=MediaStore.createWriteRequest(getContentResolver(),Collections.singletonList(operation.uri));
-                startIntentSenderForResult(consent.getIntentSender(),RENAME_CONSENT,null,0,0,0);
-            }catch(Exception e){finishRename("No se pudo solicitar autorización.",false);}
-        }else performRename(false);
+        // Already writable (own media or existing URI grant): no permission activity.
+        // Otherwise ask Android through its supported per-item write request.
+        performRename(false);
     }
     private void performRename(boolean alreadyApproved){
         MediaFileOps.Rename operation=pendingRename;
@@ -325,12 +321,25 @@ public final class MainActivity extends Activity {
             String actual=MediaFileOps.rename(getContentResolver(),operation);
             finishRename("Nombre actualizado: "+actual,true);
         }catch(RecoverableSecurityException e){
-            if(Build.VERSION.SDK_INT==29&&!alreadyApproved){
+            if(!alreadyApproved&&Build.VERSION.SDK_INT>=30)requestRenameWrite(operation);
+            else if(Build.VERSION.SDK_INT==29&&!alreadyApproved){
                 try{startIntentSenderForResult(e.getUserAction().getActionIntent().getIntentSender(),RENAME_CONSENT,null,0,0,0);}
                 catch(Exception ex){finishRename("No se pudo solicitar autorización.",false);}
             }else finishRename("Android no autorizó el cambio.",false);
+        }catch(SecurityException e){
+            if(!alreadyApproved&&Build.VERSION.SDK_INT>=30)requestRenameWrite(operation);
+            else finishRename("Android no autorizó el cambio.",false);
         }catch(MediaFileOps.OperationException e){finishRename(e.getMessage(),false);}
         catch(Exception e){finishRename("No se pudo confirmar el cambio de nombre. Revisa el archivo.",false);}
+    }
+    private void requestRenameWrite(MediaFileOps.Rename operation){
+        if(Build.VERSION.SDK_INT<30||!foreground||pendingRename!=operation||!operation.scope.equals(accessSnapshot())){finishRename("No se pudo solicitar autorización.",false);return;}
+        try{
+            // MANAGE_MEDIA does not grant direct write access. The OS still issues the grant;
+            // on supported devices with the user's special access and metadata grant, no confirmation is shown.
+            android.app.PendingIntent consent=MediaStore.createWriteRequest(getContentResolver(),Collections.singletonList(operation.uri));
+            startIntentSenderForResult(consent.getIntentSender(),RENAME_CONSENT,null,0,0,0);
+        }catch(Exception e){finishRename("No se pudo solicitar autorización.",false);}
     }
     private void finishRename(String message,boolean changed){
         pendingRename=null;renameApproved=false;
@@ -488,7 +497,37 @@ public final class MainActivity extends Activity {
     }
     private void openMenu(View anchor){
         PopupMenu menu=new PopupMenu(this,anchor);menu.getMenu().add(0,1,0,"Gestionar acceso");menu.getMenu().add(0,2,1,"Actualizar");menu.getMenu().add(0,3,2,"Tema");
-        menu.setOnMenuItemClickListener(i->{if(i.getItemId()==1)requestAccess();else if(i.getItemId()==2)scan();else chooseTheme();return true;});menu.show();
+        if(Build.VERSION.SDK_INT>=31)menu.getMenu().add(0,4,3,"Gestión multimedia avanzada");
+        menu.setOnMenuItemClickListener(i->{if(i.getItemId()==1)requestAccess();else if(i.getItemId()==2)scan();else if(i.getItemId()==3)chooseTheme();else showAdvancedMediaAccess();return true;});menu.show();
+    }
+    private void showAdvancedMediaAccess(){
+        if(Build.VERSION.SDK_INT<31)return;
+        boolean manage=MediaStore.canManageMedia(this);
+        boolean metadata=granted(Manifest.permission.ACCESS_MEDIA_LOCATION);
+        String message="Reduce las confirmaciones de Android al modificar fotos y videos.\n\n"
+            +"Administración multimedia: "+(manage?"Autorizada":"No autorizada")+"\n"
+            +"Metadatos de ubicación: "+(metadata?"Autorizados":"No autorizados")+"\n\n"
+            +"Android requiere ambos accesos para evitar la confirmación de escritura cuando el dispositivo lo permite. "
+            +"El segundo permite leer ubicación incrustada en archivos, no la ubicación actual del teléfono. Gallery RS no consulta coordenadas ni las envía a nadie. "
+            +"Puedes mantener el modo normal y revocar estos accesos desde Ajustes. No se solicita acceso a todos los archivos.";
+        AlertDialog.Builder dialog=new AlertDialog.Builder(this).setTitle("Gestión multimedia avanzada").setMessage(message)
+            .setNegativeButton("Cerrar",null);
+        if(!manage||!metadata)dialog.setPositiveButton("Configurar",(d,w)->{
+            if(!access()){Toast.makeText(this,"Primero concede acceso a fotos o videos.",Toast.LENGTH_LONG).show();return;}
+            if(!metadata)requestPermissions(new String[]{Manifest.permission.ACCESS_MEDIA_LOCATION},MEDIA_METADATA_CONSENT);
+            else openManageMediaSettings();
+        });
+        if(manage)dialog.setNeutralButton("Ajustes",(d,w)->openManageMediaSettings());
+        dialog.show();
+    }
+    private void openManageMediaSettings(){
+        if(Build.VERSION.SDK_INT<31)return;
+        String action=android.provider.Settings.ACTION_REQUEST_MANAGE_MEDIA;
+        try{startActivity(new Intent(action,Uri.parse("package:"+getPackageName())));}
+        catch(RuntimeException e){
+            try{startActivity(new Intent(action));}
+            catch(RuntimeException ignored){Toast.makeText(this,"Tu dispositivo no ofrece estos ajustes. Se mantiene la autorización normal.",Toast.LENGTH_LONG).show();}
+        }
     }
     private void chooseTheme(){
         String[] modes={"system","light","dark","amoled"};
@@ -606,7 +645,16 @@ public final class MainActivity extends Activity {
     private void requestAccess(){
         getSharedPreferences(ACCESS_PREFS,MODE_PRIVATE).edit().putBoolean(INITIAL_ACCESS_HANDLED,true).apply();
         if(Build.VERSION.SDK_INT>=34)requestPermissions(new String[]{Manifest.permission.READ_MEDIA_IMAGES,Manifest.permission.READ_MEDIA_VIDEO,Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED},7);else if(Build.VERSION.SDK_INT>=33)requestPermissions(new String[]{Manifest.permission.READ_MEDIA_IMAGES,Manifest.permission.READ_MEDIA_VIDEO},7);else requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE},7);}
-    @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] results){super.onRequestPermissionsResult(request,permissions,results);if(request==7&&foreground)scan();}
+    @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] results){
+        super.onRequestPermissionsResult(request,permissions,results);
+        if(request==7&&foreground)scan();
+        if(request==MEDIA_METADATA_CONSENT&&Build.VERSION.SDK_INT>=31){
+            if(granted(Manifest.permission.ACCESS_MEDIA_LOCATION)){
+                if(!MediaStore.canManageMedia(this))openManageMediaSettings();
+                else Toast.makeText(this,"Accesos configurados.",Toast.LENGTH_SHORT).show();
+            }else Toast.makeText(this,"Se mantendrán las confirmaciones de Android cuando sean necesarias.",Toast.LENGTH_LONG).show();
+        }
+    }
     @Override protected void onResume(){
         super.onResume();foreground=true;
         if(sharePending&&!pausedPhotoUri.isEmpty()&&access())restorePhotoUri=pausedPhotoUri;
