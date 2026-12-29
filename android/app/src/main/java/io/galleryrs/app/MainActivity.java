@@ -1,0 +1,137 @@
+package io.galleryrs.app;
+
+import android.Manifest;
+import android.app.Activity;
+import android.app.Dialog;
+import android.content.ContentUris;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.database.Cursor;
+import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.graphics.ImageDecoder;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.provider.MediaStore;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.util.LruCache;
+import android.util.Size;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.*;
+import org.json.*;
+import java.util.*;
+import java.util.concurrent.*;
+
+public final class MainActivity extends Activity {
+    private final ExecutorService catalogWorker = Executors.newSingleThreadExecutor();
+    private final ExecutorService viewerWorker = Executors.newSingleThreadExecutor();
+    private final ThreadPoolExecutor thumbs = new ThreadPoolExecutor(2,2,0,TimeUnit.SECONDS,new LinkedBlockingQueue<>(128),new ThreadPoolExecutor.DiscardOldestPolicy());
+    private final LruCache<String, Bitmap> cache = new LruCache<String,Bitmap>(16*1024*1024) {
+        @Override protected int sizeOf(String k, Bitmap b) { return b.getAllocationByteCount(); }
+    };
+    private static final int BG=0xff111318, FG=0xffeef1f8, PANEL=0xff242830;
+    private LinearLayout root;
+    private TextView status;
+    private GridView grid;
+    private EditText search;
+    private Spinner albums, kinds, sorts;
+    private JSONArray raw = new JSONArray(), items = new JSONArray(), albumsFor;
+    private final List<String> albumKeys = new ArrayList<>();
+    private String album="", kind="", sort="newest";
+    private boolean initialized=false, destroyed=false, updatingAlbums=false;
+    private int scanGeneration=0, queryGeneration=0;
+    private final Runnable searchAction=()->renderCatalog(false);
+    private int dp(float n){return Math.round(n*getResources().getDisplayMetrics().density);}
+    @Override public void onCreate(Bundle state){
+        super.onCreate(state);
+        root=new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL); root.setBackgroundColor(BG);
+        root.setPadding(dp(12),dp(8),dp(12),dp(8)); setContentView(root);
+        root.setOnApplyWindowInsetsListener((v,insets)->{v.setPadding(dp(12)+insets.getSystemWindowInsetLeft(),dp(8)+insets.getSystemWindowInsetTop(),dp(12)+insets.getSystemWindowInsetRight(),dp(8)+insets.getSystemWindowInsetBottom());return insets.consumeSystemWindowInsets();});
+        root.requestApplyInsets();
+        TextView title=new TextView(this);title.setText("Gallery RS");title.setTextSize(26);title.setTextColor(FG);title.setPadding(0,dp(4),0,dp(8));root.addView(title);
+        LinearLayout actions=new LinearLayout(this);
+        Button access=new Button(this);access.setText("Acceso a fotos");access.setOnClickListener(v->requestAccess());actions.addView(access,new LinearLayout.LayoutParams(0,-2,1));
+        Button refresh=new Button(this);refresh.setText("Actualizar");refresh.setOnClickListener(v->scan());actions.addView(refresh,new LinearLayout.LayoutParams(0,-2,1));root.addView(actions);
+        search=new EditText(this);search.setSingleLine(true);search.setHint("Buscar fotos y videos");search.setTextColor(FG);root.addView(search,new LinearLayout.LayoutParams(-1,-2));
+        search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int before,int count){search.removeCallbacks(searchAction);search.postDelayed(searchAction,250);}public void afterTextChanged(Editable e){}});
+        albums=new Spinner(this); albumKeys.add(""); albums.setAdapter(spinnerAdapter(Collections.singletonList("Todos los álbumes")));root.addView(albums,new LinearLayout.LayoutParams(-1,dp(48)));
+        albums.setOnItemSelectedListener(listener(p->{if(updatingAlbums||p>=albumKeys.size())return;String selected=albumKeys.get(p);if(!album.equals(selected)){album=selected;renderCatalog(false);}}));
+        LinearLayout filters=new LinearLayout(this);kinds=new Spinner(this);sorts=new Spinner(this);
+        kinds.setAdapter(spinnerAdapter(Arrays.asList("Todo","Fotos","Videos")));sorts.setAdapter(spinnerAdapter(Arrays.asList("Recientes","Antiguos","Nombre")));
+        filters.addView(kinds,new LinearLayout.LayoutParams(0,dp(48),1));filters.addView(sorts,new LinearLayout.LayoutParams(0,dp(48),1));root.addView(filters);
+        kinds.setOnItemSelectedListener(listener(p->{String next=new String[]{"","image","video"}[p];if(!next.equals(kind)){kind=next;renderCatalog(false);}}));
+        sorts.setOnItemSelectedListener(listener(p->{String next=new String[]{"newest","oldest","name"}[p];if(!next.equals(sort)){sort=next;renderCatalog(false);}}));
+        status=new TextView(this);status.setTextColor(0xffc3cad9);status.setPadding(0,dp(8),0,dp(8));root.addView(status);
+        grid=new GridView(this);grid.setNumColumns(3);grid.setHorizontalSpacing(dp(4));grid.setVerticalSpacing(dp(4));grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);grid.setAdapter(new MediaAdapter());root.addView(grid,new LinearLayout.LayoutParams(-1,0,1));
+        grid.setOnItemClickListener((a,v,pos,id)->{JSONObject item=items.optJSONObject(pos);if(item!=null)open(item);});
+        initialized=true;
+    }
+    interface Selection {void select(int position);}
+    private AdapterView.OnItemSelectedListener listener(Selection s){return new AdapterView.OnItemSelectedListener(){public void onItemSelected(AdapterView<?> a,View v,int p,long id){if(initialized)s.select(p);}public void onNothingSelected(AdapterView<?> a){}};}
+    private ArrayAdapter<String> spinnerAdapter(List<String> data){ArrayAdapter<String> adapter=new ArrayAdapter<>(this,android.R.layout.simple_spinner_item,data);adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);return adapter;}
+    private boolean granted(String p){return checkSelfPermission(p)==PackageManager.PERMISSION_GRANTED;}
+    private boolean access(){if(Build.VERSION.SDK_INT>=33){return granted(Manifest.permission.READ_MEDIA_IMAGES)||granted(Manifest.permission.READ_MEDIA_VIDEO)||(Build.VERSION.SDK_INT>=34&&granted(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED));}return granted(Manifest.permission.READ_EXTERNAL_STORAGE);}
+    private void requestAccess(){if(Build.VERSION.SDK_INT>=34)requestPermissions(new String[]{Manifest.permission.READ_MEDIA_IMAGES,Manifest.permission.READ_MEDIA_VIDEO,Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED},7);else if(Build.VERSION.SDK_INT>=33)requestPermissions(new String[]{Manifest.permission.READ_MEDIA_IMAGES,Manifest.permission.READ_MEDIA_VIDEO},7);else requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE},7);}
+    @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] results){super.onRequestPermissionsResult(request,permissions,results);if(request==7)scan();}
+    @Override protected void onResume(){super.onResume();if(initialized)scan();}
+    private void scan(){
+        int token=++scanGeneration; ++queryGeneration; raw=new JSONArray();items=new JSONArray();cache.evictAll();((BaseAdapter)grid.getAdapter()).notifyDataSetChanged();
+        if(!access()){album="";albumKeys.clear();albumKeys.add("");albums.setAdapter(spinnerAdapter(Collections.singletonList("Todos los álbumes")));status.setText("Concede acceso a fotos y videos para comenzar.");return;}
+        status.setText("Cargando archivos locales…");
+        catalogWorker.execute(()->{try{
+            JSONArray data=new JSONArray();
+            for(String volume:MediaStore.getExternalVolumeNames(this)){
+                collect(MediaStore.Images.Media.getContentUri(volume),data,"image/*");collect(MediaStore.Video.Media.getContentUri(volume),data,"video/*");
+            }
+            runOnUiThread(()->{if(!destroyed&&token==scanGeneration){raw=data;renderCatalog(true);}});
+        }catch(Exception e){runOnUiThread(()->{if(!destroyed&&token==scanGeneration)status.setText("No se pudo consultar la biblioteca. Revisa los permisos.");});}});
+    }
+    private void collect(Uri collection,JSONArray out,String fallback)throws JSONException{
+        String[] projection={"_id","_display_name","bucket_display_name","mime_type","date_modified","relative_path"};
+        try(Cursor c=getContentResolver().query(collection,projection,null,null,null)){
+            if(c==null)return;
+            while(c.moveToNext()){
+                JSONObject o=new JSONObject();o.put("uri",ContentUris.withAppendedId(collection,c.getLong(0)).toString());o.put("name",c.isNull(1)?"Sin nombre":c.getString(1));
+                String path=c.getString(5), bucket=c.getString(2);o.put("album",path!=null&&!path.isEmpty()?path:(bucket==null?"Sin álbum":bucket));o.put("mime",c.isNull(3)?fallback:c.getString(3));o.put("modified",c.getLong(4));out.put(o);
+            }
+        }catch(SecurityException ignored){/* The user may have allowed only images or only videos. */}
+    }
+    private void renderCatalog(boolean refreshAlbums){
+        if(!initialized||destroyed||!access())return;
+        final int token=++queryGeneration;final JSONArray data=raw;final String requestedAlbum=album;final String text=search.getText().toString(), k=kind, order=sort;
+        catalogWorker.execute(()->{try{
+            JSONObject q=new JSONObject();q.put("text",text);q.put("album",requestedAlbum);q.put("kind",k);q.put("sort",order);
+            JSONObject result=new JSONObject(NativeCore.catalog(data.toString(),q.toString()));
+            runOnUiThread(()->{if(destroyed||token!=queryGeneration)return;
+                if(refreshAlbums || albumsFor!=data){albumsFor=data;JSONArray a=result.optJSONArray("albums");List<String> labels=new ArrayList<>();albumKeys.clear();albumKeys.add("");labels.add("Todos los álbumes");if(a!=null)for(int i=0;i<a.length();i++){JSONObject obj=a.optJSONObject(i);if(obj==null)continue;String name=obj.optString("name");albumKeys.add(name);labels.add(name+" ("+obj.optInt("count")+")");}
+                    updatingAlbums=true;int selected=albumKeys.indexOf(album);albums.setAdapter(spinnerAdapter(labels));albums.setSelection(Math.max(selected,0));updatingAlbums=false;if(selected<0){album="";renderCatalog(false);return;}}
+                items=result.optJSONArray("items");if(items==null)items=new JSONArray();((BaseAdapter)grid.getAdapter()).notifyDataSetChanged();
+                boolean partial=Build.VERSION.SDK_INT>=34&&granted(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)&&!(granted(Manifest.permission.READ_MEDIA_IMAGES)&&granted(Manifest.permission.READ_MEDIA_VIDEO));
+                status.setText(items.length()+" archivos"+(partial?" · Acceso limitado":"")+(items.length()==0?" · Sin resultados":""));
+            });
+        }catch(Exception|LinkageError e){runOnUiThread(()->{if(!destroyed&&token==queryGeneration)status.setText("Error en el núcleo Rust. Verifica la compilación del APK.");});}});
+    }
+    private class MediaAdapter extends BaseAdapter{
+        public int getCount(){return items.length();}public Object getItem(int pos){return items.optJSONObject(pos);}public long getItemId(int pos){return pos;}
+        public View getView(int pos,View recycled,ViewGroup parent){
+            LinearLayout cell;ImageView image;TextView name;
+            if(recycled==null){cell=new LinearLayout(MainActivity.this);cell.setOrientation(LinearLayout.VERTICAL);cell.setBackgroundColor(PANEL);image=new ImageView(MainActivity.this);image.setScaleType(ImageView.ScaleType.CENTER_CROP);cell.addView(image,new LinearLayout.LayoutParams(-1,dp(104)));name=new TextView(MainActivity.this);name.setTextColor(FG);name.setTextSize(11);name.setSingleLine(true);name.setEllipsize(android.text.TextUtils.TruncateAt.END);name.setPadding(dp(4),dp(3),dp(4),dp(3));cell.addView(name);cell.setLayoutParams(new AbsListView.LayoutParams(-1,-2));}else{cell=(LinearLayout)recycled;image=(ImageView)cell.getChildAt(0);name=(TextView)cell.getChildAt(1);}
+            JSONObject o=items.optJSONObject(pos);if(o==null){image.setTag(null);image.setImageDrawable(null);name.setText("");return cell;}
+            String uri=o.optString("uri"), key=uri+":"+o.optLong("modified")+":"+scanGeneration;name.setText((o.optString("mime").startsWith("video/")?"▶ ":"")+o.optString("name"));image.setContentDescription(o.optString("name"));image.setTag(key);image.setImageDrawable(null);Bitmap hit=cache.get(key);
+            if(hit!=null)image.setImageBitmap(hit);else thumbs.execute(()->{try{Bitmap b=getContentResolver().loadThumbnail(Uri.parse(uri),new Size(240,240),null);if(b!=null){cache.put(key,b);runOnUiThread(()->{if(!destroyed&&key.equals(image.getTag()))image.setImageBitmap(b);});}}catch(Exception ignored){}});
+            return cell;
+        }
+    }
+    private void open(JSONObject item){
+        Uri uri=Uri.parse(item.optString("uri"));String mime=item.optString("mime");
+        if(mime.startsWith("video/")){try{Intent i=new Intent(Intent.ACTION_VIEW);i.setDataAndType(uri,mime);i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);startActivity(i);}catch(Exception e){Toast.makeText(this,"No hay reproductor compatible",Toast.LENGTH_SHORT).show();}return;}
+        Dialog dialog=new Dialog(this,android.R.style.Theme_Material_NoActionBar_Fullscreen);LinearLayout body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setBackgroundColor(Color.BLACK);
+        Button close=new Button(this);close.setText("Cerrar · "+item.optString("name"));close.setOnClickListener(v->dialog.dismiss());body.addView(close);ImageView full=new ImageView(this);full.setScaleType(ImageView.ScaleType.FIT_CENTER);body.addView(full,new LinearLayout.LayoutParams(-1,0,1));dialog.setContentView(body);dialog.show();
+        viewerWorker.execute(()->{try{Bitmap b=ImageDecoder.decodeBitmap(ImageDecoder.createSource(getContentResolver(),uri),(decoder,info,source)->{int w=info.getSize().getWidth(),h=info.getSize().getHeight();double ratio=Math.min(1.0,2048.0/Math.max(w,h));decoder.setTargetSize(Math.max(1,(int)(w*ratio)),Math.max(1,(int)(h*ratio)));});runOnUiThread(()->{if(!destroyed&&dialog.isShowing())full.setImageBitmap(b);});}catch(Exception e){runOnUiThread(()->{if(!destroyed&&dialog.isShowing())Toast.makeText(this,"No se pudo abrir la imagen",Toast.LENGTH_SHORT).show();});}});
+    }
+    @Override protected void onDestroy(){destroyed=true;search.removeCallbacks(searchAction);catalogWorker.shutdownNow();viewerWorker.shutdownNow();thumbs.shutdownNow();cache.evictAll();super.onDestroy();}
+}

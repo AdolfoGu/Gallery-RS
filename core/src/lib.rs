@@ -1,0 +1,84 @@
+use serde::{Deserialize, Serialize};
+use std::collections::{BTreeMap, HashSet};
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Media {
+    pub uri: String,
+    pub name: String,
+    pub album: String,
+    pub mime: String,
+    pub modified: i64,
+}
+#[derive(Default, Deserialize)]
+pub struct Query {
+    #[serde(default)] pub text: String,
+    #[serde(default)] pub album: String,
+    #[serde(default)] pub kind: String,
+    #[serde(default)] pub sort: String,
+}
+#[derive(Debug, Serialize, PartialEq, Eq)]
+pub struct Album { pub name: String, pub count: usize }
+#[derive(Debug, Serialize)]
+pub struct Catalog { pub items: Vec<Media>, pub albums: Vec<Album> }
+
+pub fn catalog(input: Vec<Media>, q: Query) -> Catalog {
+    let mut seen = HashSet::new();
+    let mut counts = BTreeMap::<String, usize>::new();
+    let needle = q.text.trim().to_lowercase();
+    let mut items = Vec::new();
+    for mut m in input {
+        if !m.uri.starts_with("content://") || !(m.mime.starts_with("image/") || m.mime.starts_with("video/")) || !seen.insert(m.uri.clone()) { continue; }
+        if m.album.trim().is_empty() { m.album = "Sin álbum".into(); }
+        *counts.entry(m.album.clone()).or_default() += 1;
+        if !q.album.is_empty() && m.album != q.album { continue; }
+        if q.kind == "image" && !m.mime.starts_with("image/") { continue; }
+        if q.kind == "video" && !m.mime.starts_with("video/") { continue; }
+        if !m.name.to_lowercase().contains(&needle) && !m.album.to_lowercase().contains(&needle) { continue; }
+        items.push(m);
+    }
+    items.sort_by(|a,b| {
+        let cmp = match q.sort.as_str() {
+            "name" => a.name.to_lowercase().cmp(&b.name.to_lowercase()),
+            "oldest" => a.modified.cmp(&b.modified),
+            _ => b.modified.cmp(&a.modified),
+        };
+        cmp.then_with(|| a.uri.cmp(&b.uri))
+    });
+    Catalog { items, albums: counts.into_iter().map(|(name,count)| Album { name, count }).collect() }
+}
+
+#[cfg(target_os = "android")]
+mod android {
+    use super::*;
+    use jni::{objects::{JClass, JString}, sys::jstring, JNIEnv};
+    #[no_mangle]
+    pub extern "system" fn Java_io_galleryrs_app_NativeCore_catalog(mut env: JNIEnv, _: JClass, input: JString, query: JString) -> jstring {
+        let result = (|| -> Result<String, Box<dyn std::error::Error>> {
+            let input: String = env.get_string(&input)?.into();
+            let query: String = env.get_string(&query)?.into();
+            Ok(serde_json::to_string(&catalog(serde_json::from_str(&input)?, serde_json::from_str(&query)?))?)
+        })();
+        match result {
+            Ok(json) => match env.new_string(json) { Ok(s) => s.into_raw(), Err(_) => std::ptr::null_mut() },
+            Err(_) => { let _ = env.throw_new("java/lang/IllegalArgumentException", "Invalid gallery catalog input"); std::ptr::null_mut() }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn item(id: u8, name: &str, album: &str, mime: &str, modified: i64) -> Media {
+        Media { uri: format!("content://media/external/{id}"), name: name.into(), album: album.into(), mime: mime.into(), modified }
+    }
+    fn sample() -> Vec<Media> { vec![item(1,"Foto.jpg","Cámara","image/jpeg",1),item(2,"Video.mp4","Cámara","video/mp4",3),item(3,"Captura.png","Capturas","image/png",2)] }
+    #[test] fn newest_first() { assert_eq!(catalog(sample(),Query::default()).items[0].name,"Video.mp4"); }
+    #[test] fn filters_kind() { assert_eq!(catalog(sample(),Query{kind:"image".into(),..Default::default()}).items.len(),2); }
+    #[test] fn search_case_insensitive() { assert_eq!(catalog(sample(),Query{text:"FOTO".into(),..Default::default()}).items[0].name,"Foto.jpg"); }
+    #[test] fn album_filter() { assert_eq!(catalog(sample(),Query{album:"Capturas".into(),..Default::default()}).items.len(),1); }
+    #[test] fn album_counts_are_global() { let c=catalog(sample(),Query{kind:"video".into(),..Default::default()}); assert_eq!(c.albums.iter().map(|a|a.count).sum::<usize>(),3); }
+    #[test] fn duplicate_uris_removed() { let mut s=sample(); s.push(s[0].clone()); assert_eq!(catalog(s,Query::default()).items.len(),3); }
+    #[test] fn rejects_non_media_and_non_content() { let mut s=sample(); let mut bad=item(4,"bad","Cámara","image/jpeg",4); bad.uri="file:///tmp/a".into(); s.push(bad); s.push(item(5,"note","Cámara","text/plain",5)); assert_eq!(catalog(s,Query::default()).items.len(),3); }
+    #[test] fn oldest_first() { assert_eq!(catalog(sample(),Query{sort:"oldest".into(),..Default::default()}).items[0].name,"Foto.jpg"); }
+    #[test] fn name_sort() { assert_eq!(catalog(sample(),Query{sort:"name".into(),..Default::default()}).items[0].name,"Captura.png"); }
+}
