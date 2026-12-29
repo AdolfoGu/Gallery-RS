@@ -1,0 +1,7 @@
+<resources>
+    <style name="LumenLaunch" parent="AppTheme">
+        <item name="android:windowBackground">#111318</item>
+        <item name="android:windowSplashScreenBackground">#111318</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+    </style>
+</resources>

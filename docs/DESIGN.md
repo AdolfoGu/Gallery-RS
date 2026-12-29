@@ -59,3 +59,6 @@ Dedicated non-exported public TrashActivity, shared LumenSelectionDrag, compact 
 
 ## 0.4 RC1 Smart Index
 MediaStore remains the only authorization source. Fresh per-volume URI/generation census, Rust plan of missing metadata, platform SQLite storage, bounded reads and transactional upsert/removal. Existing Rust catalog query and full-result LUMEN UI retained. Full-access Android 11+ only; full scan on partial/API29/error. Persistent metadata is app-private, no backup, no vault access, no network. No instant display of cached-only records.
+
+## 0.4 RC2 Favorites & Startup
+Public navigation Photos/Albums/Favorites; favorites via existing viewer and selection menus, album pin via long press. Bookmarks are local preferences, independent of the disposable authorized metadata index; no private media inclusion. Platform startup branding and in-app progress/empty/error, no mandatory splash duration.

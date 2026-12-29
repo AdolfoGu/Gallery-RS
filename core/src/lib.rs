@@ -15,6 +15,7 @@ pub struct Media {
     #[serde(default)] pub relative_path: String,
     #[serde(default = "unknown_value")] pub size: i64,
     #[serde(default = "unknown_value")] pub generation: i64,
+    #[serde(default = "unknown_value")] pub added: i64,
 }
 fn unknown_value()->i64 { -1 }
 #[derive(Default, Deserialize)]
@@ -24,6 +25,8 @@ pub struct Query {
     #[serde(default)] pub kind: String,
     #[serde(default)] pub sort: String,
     #[serde(default)] pub albums_only: bool,
+    #[serde(default)] pub favorites_only: bool,
+    #[serde(default)] pub favorite_keys: Vec<String>,
 }
 #[derive(Debug, Serialize, PartialEq, Eq)]
 pub struct Album { pub id: String, pub name: String, pub volume: String, pub count: usize, pub cover_uri: String, pub cover_modified: i64 }
@@ -36,6 +39,7 @@ pub fn catalog(input: Vec<Media>, q: Query) -> Catalog {
     let mut seen = HashSet::new();
     let mut counts = BTreeMap::<String, Album>::new();
     let needle = q.text.trim().to_lowercase();
+    let favorite_keys:HashSet<&str>=q.favorite_keys.iter().map(String::as_str).collect();
     let mut items = Vec::new();
     for mut m in input {
         if !m.uri.starts_with("content://") || !(m.mime.starts_with("image/") || m.mime.starts_with("video/")) || !seen.insert(m.uri.clone()) { continue; }
@@ -45,6 +49,7 @@ pub fn catalog(input: Vec<Media>, q: Query) -> Catalog {
         entry.count+=1;
         if m.modified>entry.cover_modified || (m.modified==entry.cover_modified && m.uri<entry.cover_uri) { entry.cover_uri=m.uri.clone(); entry.cover_modified=m.modified; }
         if q.albums_only { continue; }
+        if q.favorites_only && (m.added<=0 || !favorite_keys.contains(format!("{}\n{}",m.uri,m.added).as_str())) {continue;}
         if !q.album.is_empty() && m.album_id != q.album { continue; }
         if q.kind == "image" && !m.mime.starts_with("image/") { continue; }
         if q.kind == "video" && !m.mime.starts_with("video/") { continue; }
@@ -123,7 +128,7 @@ mod android {
 mod tests {
     use super::*;
     fn item(id: u8, name: &str, album: &str, mime: &str, modified: i64) -> Media {
-        Media { uri: format!("content://media/external/{id}"), name: name.into(), album: album.into(), album_id: String::new(), volume: String::new(), mime: mime.into(), modified, taken:0, month:String::new(),relative_path:String::new(),size:-1,generation:-1 }
+        Media { uri: format!("content://media/external/{id}"), name: name.into(), album: album.into(), album_id: String::new(), volume: String::new(), mime: mime.into(), modified, taken:0, month:String::new(),relative_path:String::new(),size:-1,generation:-1,added:-1 }
     }
     fn sample() -> Vec<Media> { vec![item(1,"Foto.jpg","Cámara","image/jpeg",1),item(2,"Video.mp4","Cámara","video/mp4",3),item(3,"Captura.png","Capturas","image/png",2)] }
     #[test] fn mutation_identity_survives_catalog_roundtrip() {
@@ -165,6 +170,24 @@ mod tests {
         let a=indexed(1,4);
         assert_eq!(index_missing(vec![key(&a)],vec![]).unwrap(),vec![a.uri.clone()]);
         assert!(index_missing(vec![key(&a)],vec![a.clone(),a]).is_err());
+    }
+    #[test] fn favorites_only_visible_and_matching_added(){
+        let mut a=indexed(1,4);a.added=100;
+        let mut b=indexed(2,5);b.added=200;
+        let keys=vec![format!("{}\n100",a.uri),format!("{}\n999",b.uri),"content://media/absent/images/media/3\n300".into()];
+        let result=catalog(vec![a.clone(),b],Query{favorites_only:true,favorite_keys:keys.clone(),..Default::default()});
+        assert_eq!(result.items,vec![a.clone()]);
+        assert_eq!(result.albums.iter().map(|x|x.count).sum::<usize>(),2);
+        a.name="Renamed.jpg".into();a.generation=99;
+        assert_eq!(catalog(vec![a.clone()],Query{favorites_only:true,favorite_keys:keys.clone(),..Default::default()}).items,vec![a.clone()]);
+        a.added=101;
+        assert!(catalog(vec![a],Query{favorites_only:true,favorite_keys:keys,..Default::default()}).items.is_empty());
+    }
+    #[test] fn favorite_filter_composes_with_search_and_kind(){
+        let mut a=indexed(1,1);a.added=100;
+        let keys=vec![format!("{}\n100",a.uri)];
+        assert!(catalog(vec![a.clone()],Query{favorites_only:true,favorite_keys:keys.clone(),kind:"video".into(),..Default::default()}).items.is_empty());
+        assert!(catalog(vec![a],Query{favorites_only:true,favorite_keys:keys,text:"not matching".into(),..Default::default()}).items.is_empty());
     }
     #[test] fn newest_first() { assert_eq!(catalog(sample(),Query::default()).items[0].name,"Video.mp4"); }
     #[test] fn filters_kind() { assert_eq!(catalog(sample(),Query{kind:"image".into(),..Default::default()}).items.len(),2); }
@@ -208,7 +231,7 @@ mod tests {
             uri:format!("content://media/external/images/{i}"),
             name:format!("Photo-{i:05}.jpg"),album:format!("Album-{}",i%10),
             album_id:format!("primary|{}",i%10),volume:"primary".into(),
-            mime:"image/jpeg".into(),modified:i as i64,taken:0,month:String::new(),relative_path:String::new(),size:-1,generation:-1
+            mime:"image/jpeg".into(),modified:i as i64,taken:0,month:String::new(),relative_path:String::new(),size:-1,generation:-1,added:-1
         }).collect();
         let c=catalog(data.clone(),Query{sort:"name".into(),..Default::default()});
         assert_eq!(c.items.len(),10_000);

@@ -75,7 +75,12 @@ public final class MainActivity extends Activity {
     private static final String ACCESS_PREFS="gallery_access";
     private static final String INITIAL_ACCESS_HANDLED="initial_access_handled";
     private int BG=0xff111318, FG=0xffeef1f8, PANEL=0xff1b1f27, ACCENT=0xffa9c7ff, SECONDARY=0xffb9c2d0, SELECTED=0xff28436a;
-    private boolean landscape, light, albumScreen=false, searchVisible=false;
+    private boolean landscape, light, albumScreen=false, favoritesScreen=false, searchVisible=false;
+    private OrganizationStore organization;
+    private FrameLayout libraryBody;
+    private LinearLayout libraryState;
+    private ProgressBar libraryProgress;
+    private TextView libraryMessage;
     private LinearLayout root, searchRow, normalBar, selectionBar;
     private TextView selectionTitle;
     private ImageButton selectionAll, selectionShare, selectionDelete, selectionActions;
@@ -97,7 +102,7 @@ public final class MainActivity extends Activity {
     private boolean sharePending=false,retainingShareFrame=false;
     private ZoomPhotoView activePhotoView;
     private static final int MAX_SHARE_ITEMS=100;
-    private TextView status, title, photosTab, albumsTab, mediaFilter;
+    private TextView status, title, photosTab, albumsTab, favoritesTab, mediaFilter;
     private ImageButton backButton, filterButton;
     private SelectionGrid grid;
     private TimelineList timeline;
@@ -155,14 +160,14 @@ public final class MainActivity extends Activity {
         v.setClickable(true);v.setFocusable(true);v.setOnClickListener(w->action.run());return v;
     }
     private void refreshChrome(){
-        title.setText(albumScreen?"Álbumes":album.isEmpty()?"Gallery RS":albumTitle);
+        title.setText(albumScreen?"Álbumes":favoritesScreen?"Favoritos":album.isEmpty()?"Gallery RS":albumTitle);
         backButton.setVisibility(!albumScreen&&!album.isEmpty()?View.VISIBLE:View.GONE);
         filterButton.setVisibility(albumScreen?View.GONE:View.VISIBLE);
         mediaFilter.setVisibility(albumScreen?View.GONE:View.VISIBLE);updateMediaFilter();
         search.setHint(albumScreen?"Buscar álbumes":"Buscar fotos y videos");
         searchRow.setVisibility(searchVisible?View.VISIBLE:View.GONE);
-        for(TextView tab:new TextView[]{photosTab,albumsTab}){
-            boolean active=tab==albumsTab?albumScreen||!album.isEmpty():!albumScreen&&album.isEmpty();
+        for(TextView tab:new TextView[]{photosTab,albumsTab,favoritesTab}){
+            boolean active=tab==favoritesTab?favoritesScreen:tab==albumsTab?albumScreen||!album.isEmpty():!albumScreen&&!favoritesScreen&&album.isEmpty();
             tab.setTextColor(active?ACCENT:SECONDARY);tab.setBackground(ripple(active?SELECTED:Color.TRANSPARENT,16));tab.setSelected(active);
             for(android.graphics.drawable.Drawable d:tab.getCompoundDrawables())if(d!=null)d.setTint(active?ACCENT:SECONDARY);
         }
@@ -287,6 +292,7 @@ public final class MainActivity extends Activity {
         if(!selectionAccess()||!selecting||selectedUris.isEmpty()||copying||pendingRename!=null||pendingMove!=null||pendingTrash)return;
         PopupMenu menu=new PopupMenu(this,anchor);
         menu.getMenu().add(0,1,0,"Renombrar").setEnabled(selectedUris.size()==1);
+        menu.getMenu().add(0,7,6,"Agregar a favoritos");menu.getMenu().add(0,8,7,"Quitar de favoritos");
         menu.getMenu().add(0,2,1,"Copiar a álbum");
         if(Build.VERSION.SDK_INT>=30)menu.getMenu().add(0,3,2,"Mover a álbum");
         menu.getMenu().add(0,4,3,"Guardar copia en bóveda");
@@ -295,6 +301,7 @@ public final class MainActivity extends Activity {
         menu.setOnMenuItemClickListener(item->{
             if(item.getItemId()==1){ArrayList<JSONObject> list=selectedMediaSnapshot();if(list.size()==1)askRename(list.get(0));}
             else if(selectedUris.size()>MAX_SHARE_ITEMS)Toast.makeText(this,"Selecciona hasta 100 archivos por operación.",Toast.LENGTH_LONG).show();
+            else if(item.getItemId()==7||item.getItemId()==8)setFavorites(selectedMediaSnapshot(),item.getItemId()==7);
             else if(item.getItemId()==6)askTrash(selectedMediaSnapshot());
             else if(item.getItemId()==4||item.getItemId()==5)openVault(selectedMediaSnapshot(),item.getItemId()==5);
             else chooseDestination(selectedMediaSnapshot(),item.getItemId()==3);
@@ -319,6 +326,7 @@ public final class MainActivity extends Activity {
         if(!fileActionsAvailable(item))return;
         PopupMenu menu=new PopupMenu(this,anchor);
         menu.getMenu().add(0,1,0,"Renombrar");
+        menu.getMenu().add(0,7,6,organization.favorite(item)?"Quitar de favoritos":"Agregar a favoritos").setEnabled(!OrganizationStore.key(item).isEmpty());
         menu.getMenu().add(0,2,1,"Copiar a álbum");
         if(Build.VERSION.SDK_INT>=30)menu.getMenu().add(0,3,2,"Mover a álbum");
         menu.getMenu().add(0,4,3,"Guardar copia en bóveda");
@@ -327,9 +335,50 @@ public final class MainActivity extends Activity {
         menu.setOnMenuItemClickListener(choice->{
             if(!fileActionsAvailable(item))return true;
             if(choice.getItemId()==1)askRename(item);
+            else if(choice.getItemId()==7){ArrayList<JSONObject> one=new ArrayList<>();one.add(item);setFavorites(one,!organization.favorite(item));}
             else{ArrayList<JSONObject> one=new ArrayList<>();one.add(item);if(choice.getItemId()==6)askTrash(one);else if(choice.getItemId()==4||choice.getItemId()==5)openVault(one,choice.getItemId()==5);else chooseDestination(one,choice.getItemId()==3);}
             return true;
         });menu.show();
+    }
+    private void setFavorites(ArrayList<JSONObject> list,boolean value){
+        if(list.isEmpty()||list.size()>MAX_SHARE_ITEMS)return;
+        ArrayList<String> keys=new ArrayList<>();
+        for(JSONObject item:list){
+            if(!fileActionsAvailable(item))return;
+            String key=OrganizationStore.key(item);
+            if(key.isEmpty()){Toast.makeText(this,"No se pudo identificar uno de los archivos para favoritos.",Toast.LENGTH_LONG).show();return;}
+            keys.add(key);
+        }
+        organization.setFavorites(keys,value);
+        if(favoritesScreen&&!value&&activeViewer!=null)activeViewer.dismiss();
+        if(timelineMode())restoreMedia=firstTimelineMedia();
+        else if(grid.getChildCount()>0){restorePosition=grid.getFirstVisiblePosition();restoreTop=grid.getChildAt(0).getTop();}
+        exitSelection();renderCatalog(false);
+        Toast.makeText(this,value?"Agregado a favoritos":"Quitado de favoritos",Toast.LENGTH_SHORT).show();
+    }
+    private boolean albumActions(View anchor,JSONObject item){
+        if(!albumScreen||item==null||!foreground||destroyed||scanning||!access()||!publishedScope.equals(accessSnapshot()))return false;
+        final String id=item.optString("id");if(id.isEmpty())return false;
+        PopupMenu menu=new PopupMenu(this,anchor);
+        boolean pinned=organization.pinned(id);
+        menu.getMenu().add(0,1,0,pinned?"Desfijar álbum":"Fijar álbum");
+        menu.setOnMenuItemClickListener(choice->{
+            if(albumScreen&&foreground&&!destroyed&&!scanning&&access()&&publishedScope.equals(accessSnapshot())){
+                boolean present=false;
+                for(int i=0;i<albumCards.length();i++){JSONObject card=albumCards.optJSONObject(i);if(card!=null&&id.equals(card.optString("id"))){present=true;break;}}
+                if(present){organization.setPinned(id,!pinned);restorePosition=0;restoreTop=0;renderCatalog(false);}
+            }
+            return true;
+        });menu.show();return true;
+    }
+    private void organizationBadge(FrameLayout tile,boolean visible,String symbol,String description){
+        TextView mark=tile.findViewWithTag("organization_badge");
+        if(mark==null&&visible){
+            mark=new TextView(this);mark.setTag("organization_badge");mark.setTextColor(Color.WHITE);mark.setTextSize(15);mark.setGravity(Gravity.CENTER);
+            mark.setBackground(rounded(0xaa000000,10));
+            FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(dp(28),dp(24),Gravity.BOTTOM|Gravity.START);lp.setMargins(dp(4),0,0,dp(4));tile.addView(mark,lp);
+        }
+        if(mark!=null){mark.setText(symbol);mark.setContentDescription(description);mark.setVisibility(visible?View.VISIBLE:View.GONE);}
     }
     private void trashSelected(){
         if(Build.VERSION.SDK_INT<30||!selecting||!selectionAccess()||copying||pendingRename!=null||pendingMove!=null||pendingTrash)return;
@@ -617,14 +666,15 @@ public final class MainActivity extends Activity {
         if(searchVisible){search.requestFocus();search.post(()->((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(search,InputMethodManager.SHOW_IMPLICIT));}
         else {hideKeyboard();search.setText("");}
     }
-    private void switchSection(boolean showAlbums,String selected,String label){
-        if(albumScreen==showAlbums&&album.equals(selected)){exitSelection();return;}
+    private void switchSection(boolean showAlbums,String selected,String label){switchSection(showAlbums,selected,label,false);}
+    private void switchSection(boolean showAlbums,String selected,String label,boolean showFavorites){
+        if(albumScreen==showAlbums&&favoritesScreen==showFavorites&&album.equals(selected)){exitSelection();return;}
         exitSelection();
         ++queryGeneration;cancelCatalogTask(pendingQuery);pendingQuery=null;
-        albumScreen=showAlbums;album=selected;albumTitle=label;restorePosition=-1;restoreTop=0;restoreMedia=-1;
+        albumScreen=showAlbums;favoritesScreen=showFavorites;album=selected;albumTitle=label;restorePosition=-1;restoreTop=0;restoreMedia=-1;
         items=new JSONArray();albumCards=new JSONArray();destinationAlbums=new JSONArray();clearTimeline();search.removeCallbacks(searchAction);search.setText("");search.removeCallbacks(searchAction);searchVisible=false;hideKeyboard();
         refreshChrome();((BaseAdapter)grid.getAdapter()).notifyDataSetChanged();grid.setSelection(0);
-        if(access()&&!scanning)renderCatalog(true);
+        if(access()&&!scanning){showLibraryState("Actualizando biblioteca…",true);renderCatalog(true);}
     }
     private void updateMediaFilter(){
         String label="image".equals(kind)?"Fotos":"video".equals(kind)?"Videos":"Todo";
@@ -704,11 +754,13 @@ public final class MainActivity extends Activity {
         }).setNegativeButton("Cancelar",null).show();
     }
     @Override public void onCreate(Bundle state){
+        final long launchStarted=SystemClock.elapsedRealtime();
         applyPalette();super.onCreate(state);
+        organization=new OrganizationStore(this);
         landscape=getResources().getConfiguration().orientation==Configuration.ORIENTATION_LANDSCAPE;
         density=Math.max(MIN_DENSITY,Math.min(MAX_DENSITY,getSharedPreferences("lumen_ui",MODE_PRIVATE).getInt("timeline_density",4)));
         if(state!=null){
-            album=state.getString("album","");albumTitle=state.getString("album_title","");albumScreen=state.getBoolean("album_screen",false);searchVisible=state.getBoolean("search_visible",false);
+            album=state.getString("album","");albumTitle=state.getString("album_title","");albumScreen=state.getBoolean("album_screen",false);favoritesScreen=state.getBoolean("favorites_screen",false)&&!albumScreen&&album.isEmpty();searchVisible=state.getBoolean("search_visible",false);
             kind=state.getString("kind","");sort=state.getString("sort","newest");restorePosition=state.getInt("grid_position",-1);restoreTop=state.getInt("grid_top",0);restoreMedia=state.getInt("timeline_media",-1);restorePhotoUri=state.getString("viewer_uri","");restoreVideoPosition=state.getLong("viewer_video_ms",0L);
         }
         getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);
@@ -727,8 +779,9 @@ public final class MainActivity extends Activity {
         LinearLayout nav=new LinearLayout(this);nav.setOrientation(landscape?LinearLayout.VERTICAL:LinearLayout.HORIZONTAL);nav.setGravity(Gravity.CENTER);nav.setBackgroundColor(PANEL);nav.setPadding(dp(6),dp(4),dp(6),dp(4));
         photosTab=navTab("Fotos",R.drawable.ic_lumen_photos,()->switchSection(false,"",""));
         albumsTab=navTab("Álbumes",R.drawable.ic_lumen_albums,()->switchSection(true,"",""));
-        if(landscape){nav.addView(photosTab,new LinearLayout.LayoutParams(-1,dp(56)));nav.addView(albumsTab,new LinearLayout.LayoutParams(-1,dp(56)));shell.addView(nav,new LinearLayout.LayoutParams(dp(76),-1));shell.addView(content,new LinearLayout.LayoutParams(0,-1,1));}
-        else {nav.addView(photosTab,new LinearLayout.LayoutParams(0,dp(52),1));nav.addView(albumsTab,new LinearLayout.LayoutParams(0,dp(52),1));shell.addView(content,new LinearLayout.LayoutParams(-1,0,1));shell.addView(nav,new LinearLayout.LayoutParams(-1,-2));}
+        favoritesTab=navTab("Favoritos",R.drawable.ic_lumen_favorite,()->switchSection(false,"","",true));
+        if(landscape){nav.addView(photosTab,new LinearLayout.LayoutParams(-1,dp(56)));nav.addView(albumsTab,new LinearLayout.LayoutParams(-1,dp(56)));nav.addView(favoritesTab,new LinearLayout.LayoutParams(-1,dp(56)));shell.addView(nav,new LinearLayout.LayoutParams(dp(76),-1));shell.addView(content,new LinearLayout.LayoutParams(0,-1,1));}
+        else {nav.addView(photosTab,new LinearLayout.LayoutParams(0,dp(52),1));nav.addView(albumsTab,new LinearLayout.LayoutParams(0,dp(52),1));nav.addView(favoritesTab,new LinearLayout.LayoutParams(0,dp(52),1));shell.addView(content,new LinearLayout.LayoutParams(-1,0,1));shell.addView(nav,new LinearLayout.LayoutParams(-1,-2));}
         LinearLayout bar=new LinearLayout(this);normalBar=bar;bar.setGravity(Gravity.CENTER_VERTICAL);bar.setPadding(dp(8),0,dp(4),0);
         backButton=iconButton(R.drawable.ic_lumen_back,"Volver a álbumes",()->switchSection(true,"",""));
         bar.addView(backButton,new LinearLayout.LayoutParams(dp(48),dp(48)));
@@ -755,29 +808,45 @@ public final class MainActivity extends Activity {
         status=new TextView(this);status.setTextColor(SECONDARY);status.setTextSize(12);status.setPadding(dp(4),dp(3),dp(8),dp(5));summary.addView(status,new LinearLayout.LayoutParams(0,-2,1));status.setOnClickListener(v->{if(!access())requestAccess();});
         mediaFilter=new TextView(this);mediaFilter.setTextSize(13);mediaFilter.setGravity(Gravity.CENTER);mediaFilter.setPadding(dp(12),0,dp(12),0);mediaFilter.setMinWidth(dp(84));mediaFilter.setClickable(true);mediaFilter.setFocusable(true);mediaFilter.setOnClickListener(v->chooseMediaKind());
         summary.addView(mediaFilter,new LinearLayout.LayoutParams(-2,dp(48)));content.addView(summary,new LinearLayout.LayoutParams(-1,-2));
-        grid=new SelectionGrid();grid.setNumColumns(GridView.AUTO_FIT);grid.setHorizontalSpacing(dp(3));grid.setVerticalSpacing(dp(3));grid.setPadding(dp(4),0,dp(4),dp(4));grid.setClipToPadding(false);grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);grid.setAdapter(new MediaAdapter());content.addView(grid,new LinearLayout.LayoutParams(-1,0,1));
+        libraryBody=new FrameLayout(this);content.addView(libraryBody,new LinearLayout.LayoutParams(-1,0,1));
+        grid=new SelectionGrid();grid.setNumColumns(GridView.AUTO_FIT);grid.setHorizontalSpacing(dp(3));grid.setVerticalSpacing(dp(3));grid.setPadding(dp(4),0,dp(4),dp(4));grid.setClipToPadding(false);grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);grid.setAdapter(new MediaAdapter());libraryBody.addView(grid,new FrameLayout.LayoutParams(-1,-1));
         grid.setRecyclerListener(v->{if(v instanceof LinearLayout&&((LinearLayout)v).getChildCount()>0&&((LinearLayout)v).getChildAt(0) instanceof FrameLayout){View child=((FrameLayout)((LinearLayout)v).getChildAt(0)).getChildAt(0);if(child instanceof ImageView)cancelThumb((ImageView)child);}});
         grid.setOnItemClickListener((adapter,v,pos,id)->{
             JSONObject item=(albumScreen?albumCards:items).optJSONObject(pos);if(item==null||!foreground||!publishedScope.equals(accessSnapshot()))return;
             if(albumScreen)switchSection(false,item.optString("id"),albumLabel(item));else if(selecting)toggleSelected(item);else open(item);
         });
-        grid.setOnItemLongClickListener((adapter,v,pos,id)->!albumScreen&&toggleSelected(items.optJSONObject(pos)));
-        timeline=new TimelineList();timeline.setItemsCanFocus(true);timeline.setClipChildren(false);timeline.setDivider(null);timeline.setDividerHeight(0);timeline.setPadding(dp(3),0,dp(3),dp(4));timeline.setClipToPadding(false);timeline.setAdapter(new TimelineAdapter());timeline.setRecyclerListener(v->{if(v instanceof TimelineBlock){TimelineBlock block=(TimelineBlock)v;for(int i=0;i<block.getChildCount();i++)timeline.resetTile(block.getChildAt(i));}clearTileImages(v);});content.addView(timeline,new LinearLayout.LayoutParams(-1,0,1));
+        grid.setOnItemLongClickListener((adapter,v,pos,id)->albumScreen?albumActions(v,albumCards.optJSONObject(pos)):toggleSelected(items.optJSONObject(pos)));
+        timeline=new TimelineList();timeline.setItemsCanFocus(true);timeline.setClipChildren(false);timeline.setDivider(null);timeline.setDividerHeight(0);timeline.setPadding(dp(3),0,dp(3),dp(4));timeline.setClipToPadding(false);timeline.setAdapter(new TimelineAdapter());timeline.setRecyclerListener(v->{if(v instanceof TimelineBlock){TimelineBlock block=(TimelineBlock)v;for(int i=0;i<block.getChildCount();i++)timeline.resetTile(block.getChildAt(i));}clearTileImages(v);});libraryBody.addView(timeline,new FrameLayout.LayoutParams(-1,-1));
+        libraryState=new LinearLayout(this);libraryState.setOrientation(LinearLayout.VERTICAL);libraryState.setGravity(Gravity.CENTER);libraryState.setPadding(dp(28),dp(24),dp(28),dp(24));libraryState.setBackgroundColor(BG);
+        libraryProgress=new ProgressBar(this);libraryProgress.setIndeterminateTintList(ColorStateList.valueOf(ACCENT));libraryState.addView(libraryProgress,new LinearLayout.LayoutParams(dp(32),dp(32)));
+        libraryMessage=new TextView(this);libraryMessage.setTextColor(SECONDARY);libraryMessage.setTextSize(15);libraryMessage.setGravity(Gravity.CENTER);libraryMessage.setPadding(0,dp(16),0,0);libraryState.addView(libraryMessage,new LinearLayout.LayoutParams(-1,-2));
+        libraryBody.addView(libraryState,new FrameLayout.LayoutParams(-1,-1));libraryState.setOnClickListener(v->{if(!access()&&foreground)requestAccess();});
+        showLibraryState("Preparando tu galería…",true);
+        root.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener(){
+            public boolean onPreDraw(){root.getViewTreeObserver().removeOnPreDrawListener(this);Log.d("GalleryRSPerf","first_frame_ready_ms="+(SystemClock.elapsedRealtime()-launchStarted));return true;}
+        });
         if(state!=null)search.setText(state.getString("search",""));
         refreshChrome();initialized=true;
+    }
+    private void showLibraryState(String message,boolean loading){
+        if(libraryState==null)return;
+        libraryState.setVisibility(message==null?View.GONE:View.VISIBLE);
+        libraryProgress.setVisibility(loading?View.VISIBLE:View.GONE);
+        libraryMessage.setText(message==null?"":message);
+        libraryState.setClickable(message!=null&&!loading&&!access());
     }
     @Override public void onBackPressed(){
         if(selecting){exitSelection();return;}
         if(searchVisible){toggleSearch();return;}
         if(!albumScreen&&!album.isEmpty()){switchSection(true,"","");return;}
-        if(albumScreen){switchSection(false,"","");return;}
+        if(albumScreen||favoritesScreen){switchSection(false,"","");return;}
         super.onBackPressed();
     }
     @Override protected void onSaveInstanceState(Bundle out){
         super.onSaveInstanceState(out);
         out.putString("viewer_uri",!activePhotoUri.isEmpty()?activePhotoUri:!restorePhotoUri.isEmpty()?restorePhotoUri:pausedPhotoUri);
         out.putLong("viewer_video_ms",activeViewer instanceof LumenVideoDialog?((LumenVideoDialog)activeViewer).position():!restorePhotoUri.isEmpty()?restoreVideoPosition:pausedVideoPosition);
-        out.putString("album",album);out.putString("album_title",albumTitle);out.putBoolean("album_screen",albumScreen);out.putBoolean("search_visible",searchVisible);
+        out.putString("album",album);out.putString("album_title",albumTitle);out.putBoolean("album_screen",albumScreen);out.putBoolean("favorites_screen",favoritesScreen);out.putBoolean("search_visible",searchVisible);
         out.putString("kind",kind);out.putString("sort",sort);out.putString("search",search.getText().toString());
         if(timelineMode()){out.putInt("timeline_media",firstTimelineMedia());out.putInt("grid_top",0);out.putInt("grid_position",-1);}
         else if(grid.getChildCount()>0){out.putInt("grid_position",grid.getFirstVisiblePosition());out.putInt("grid_top",grid.getChildAt(0).getTop());}
@@ -902,10 +971,11 @@ public final class MainActivity extends Activity {
         final String scope=accessSnapshot();
         if(!photos&&!videos&&!selected){
             catalogWorker.submit(()->SmartIndex.clear(getApplicationContext()));
-            restorePhotoUri="";restorePosition=-1;restoreMedia=-1;resetAlbums();status.setText("Sin acceso · Concede permisos para comenzar.");return;
+            restorePhotoUri="";restorePosition=-1;restoreMedia=-1;resetAlbums();status.setText("Sin acceso · Concede permisos para comenzar.");showLibraryState("Concede acceso a tus fotos y videos para comenzar.",false);return;
         }
         final CancellationSignal signal=new CancellationSignal();scanSignal=signal;scanning=true;
         status.setText("Cargando archivos locales… · "+accessLabel());
+        showLibraryState("Cargando fotos y videos…",true);
         pendingScan=catalogWorker.submit(()->{try{
             long started=SystemClock.elapsedRealtime();
             signal.throwIfCanceled();
@@ -944,7 +1014,7 @@ public final class MainActivity extends Activity {
         }catch(Exception e){runOnUiThread(()->{
             if(!destroyed&&foreground&&token==scanGeneration){
                 scanning=false;resetAlbums();
-                status.setText("No se pudo consultar la biblioteca. Revisa el acceso o pulsa Actualizar.");
+                status.setText("No se pudo consultar la biblioteca. Revisa el acceso o pulsa Actualizar.");showLibraryState("No se pudo cargar la biblioteca. Pulsa Actualizar en el menú.",false);
             }
         });}});
     }
@@ -952,7 +1022,7 @@ public final class MainActivity extends Activity {
         collect(collection,volume,out,fallback,signal,null,null);
     }
     private void collect(Uri collection,String volume,JSONArray out,String fallback,CancellationSignal signal,String where,String[] args)throws JSONException{
-        String[] projection=Build.VERSION.SDK_INT>=30?new String[]{"_id","_display_name","bucket_display_name","mime_type","date_modified","relative_path","datetaken","_size","generation_modified"}:new String[]{"_id","_display_name","bucket_display_name","mime_type","date_modified","relative_path","datetaken","_size"};
+        String[] projection=Build.VERSION.SDK_INT>=30?new String[]{"_id","_display_name","bucket_display_name","mime_type","date_modified","relative_path","datetaken","_size","generation_modified","date_added"}:new String[]{"_id","_display_name","bucket_display_name","mime_type","date_modified","relative_path","datetaken","_size","date_added"};
         try(Cursor c=getContentResolver().query(collection,projection,where,args,null,signal)){
             if(c==null)throw new IllegalStateException("MediaStore returned no cursor");
             while(c.moveToNext()){
@@ -961,7 +1031,7 @@ public final class MainActivity extends Activity {
                 String path=c.getString(5), bucket=c.getString(2);
                 String name=path!=null&&!path.isEmpty()?path:(bucket==null?"Sin álbum":bucket);
                 o.put("album",name);o.put("album_id",volume+"|"+name);o.put("volume",volume);
-                o.put("relative_path",path==null?"":path);o.put("size",c.isNull(7)?-1L:c.getLong(7));o.put("generation",Build.VERSION.SDK_INT>=30&&!c.isNull(8)?c.getLong(8):-1L);
+                o.put("relative_path",path==null?"":path);o.put("size",c.isNull(7)?-1L:c.getLong(7));o.put("generation",Build.VERSION.SDK_INT>=30&&!c.isNull(8)?c.getLong(8):-1L);int addedColumn=Build.VERSION.SDK_INT>=30?9:8;o.put("added",c.isNull(addedColumn)?-1L:c.getLong(addedColumn));
                 long modified=c.getLong(4), taken=c.isNull(6)?0:c.getLong(6);
                 long timestamp=taken>0?taken:modified>0?modified*1000L:0;
                 o.put("mime",c.isNull(3)?fallback:c.getString(3));o.put("modified",modified);o.put("taken",taken);
@@ -971,21 +1041,22 @@ public final class MainActivity extends Activity {
     }
     private void renderCatalog(boolean refreshAlbums){
         if(!initialized||destroyed||!foreground||scanning||!access())return;
-        final int token=++queryGeneration;final String scope=accessSnapshot();final String data=rawJson;final boolean showAlbums=albumScreen;final String requestedAlbum=album;final String text=search.getText().toString(), k=kind, order=sort;
+        final int token=++queryGeneration;final String scope=accessSnapshot();final String data=rawJson;final boolean showAlbums=albumScreen,showFavorites=favoritesScreen;final Set<String> favoriteKeys=organization.favoriteKeys();final String requestedAlbum=album;final String text=search.getText().toString(), k=kind, order=sort;
         cancelCatalogTask(pendingQuery);
         pendingQuery=catalogWorker.submit(()->{try{
             if(destroyed||!foreground||token!=queryGeneration)return;
             long started=SystemClock.elapsedRealtime();
-            JSONObject q=new JSONObject();q.put("text",showAlbums?"":text);q.put("album",showAlbums?"":requestedAlbum);q.put("kind",showAlbums?"":k);q.put("sort",order);q.put("albums_only",showAlbums);
+            JSONObject q=new JSONObject();q.put("text",showAlbums?"":text);q.put("album",showAlbums?"":requestedAlbum);q.put("kind",showAlbums?"":k);q.put("sort",order);q.put("albums_only",showAlbums);q.put("favorites_only",showFavorites);if(showFavorites)q.put("favorite_keys",new JSONArray(favoriteKeys));
             JSONObject result=new JSONObject(NativeCore.catalog(data,q.toString()));
             runOnUiThread(()->{if(destroyed||!foreground||token!=queryGeneration)return;
                 if(!scope.equals(accessSnapshot())){scan();return;}
-                JSONArray allAlbums=result.optJSONArray("albums");albumCards=new JSONArray();destinationAlbums=allAlbums==null?new JSONArray():allAlbums;boolean exists=requestedAlbum.isEmpty();
+                JSONArray allAlbums=result.optJSONArray("albums");albumCards=new JSONArray();destinationAlbums=allAlbums==null?new JSONArray():allAlbums;boolean exists=requestedAlbum.isEmpty();ArrayList<JSONObject> unpinned=new ArrayList<>();
                 if(allAlbums!=null)for(int i=0;i<allAlbums.length();i++){
                     JSONObject obj=allAlbums.optJSONObject(i);if(obj==null)continue;
                     if(obj.optString("id").equals(requestedAlbum)){exists=true;albumTitle=albumLabel(obj);}
-                    if(showAlbums&&obj.optString("name").toLowerCase(Locale.ROOT).contains(text.trim().toLowerCase(Locale.ROOT)))albumCards.put(obj);
+                    if(showAlbums&&obj.optString("name").toLowerCase(Locale.ROOT).contains(text.trim().toLowerCase(Locale.ROOT))){if(organization.pinned(obj.optString("id")))albumCards.put(obj);else unpinned.add(obj);}
                 }
+                for(JSONObject card:unpinned)albumCards.put(card);
                 if(!exists&&!showAlbums){restorePhotoUri="";album="";albumTitle="";restorePosition=-1;refreshChrome();renderCatalog(false);return;}
                 exitSelection();
                 items=result.optJSONArray("items");if(items==null)items=new JSONArray();publishedScope=scope;
@@ -994,6 +1065,7 @@ public final class MainActivity extends Activity {
                 int count=showAlbums?albumCards.length():items.length();
                 if(!timelineMode()&&restorePosition>=0&&count>0){grid.setSelectionFromTop(Math.min(restorePosition,count-1),restoreTop);restorePosition=-1;}
                 status.setText(count+(showAlbums?" álbumes":" archivos")+" · "+accessLabel()+(count==0?(rawCount==0?" · Biblioteca vacía":" · Sin resultados"):""));
+                showLibraryState(count>0?null:showFavorites&&text.trim().isEmpty()&&k.isEmpty()?"Aún no tienes favoritos visibles. Agrégalos desde el menú de una foto o video.":rawCount==0?"No hay archivos multimedia disponibles.":"No hay resultados.",false);
                 if(!restorePhotoUri.isEmpty()){
                     String wanted=restorePhotoUri;long videoPosition=restoreVideoPosition;restorePhotoUri="";restoreVideoPosition=0L;
                     if(!showAlbums&&activeViewer==null)for(int n=0;n<items.length();n++){
@@ -1007,7 +1079,7 @@ public final class MainActivity extends Activity {
                 }
                 Log.d("GalleryRSPerf","query_ms="+(SystemClock.elapsedRealtime()-started)+" results="+items.length());
             });
-        }catch(Exception|LinkageError e){runOnUiThread(()->{if(!destroyed&&foreground&&token==queryGeneration)status.setText("Error en el núcleo Rust. Verifica la compilación del APK.");});}});
+        }catch(Exception|LinkageError e){runOnUiThread(()->{if(!destroyed&&foreground&&token==queryGeneration){status.setText("Error en el núcleo Rust. Verifica la compilación del APK.");showLibraryState("No se pudo cargar la biblioteca.",false);}});}});
     }
     private void cancelThumb(ImageView image){
         ThumbRequest old=pendingThumbs.remove(image);
@@ -1086,7 +1158,7 @@ public final class MainActivity extends Activity {
     private void rebuildTimeline(int anchor,float anchorY){
         clearTileImages(timeline);timelineRows.clear();
         boolean grouped=!"name".equals(sort);
-        boolean hero=grouped&&"newest".equals(sort)&&search.getText().toString().trim().isEmpty()&&kind.isEmpty()&&density<=4&&!landscape;
+        boolean hero=!favoritesScreen&&grouped&&"newest".equals(sort)&&search.getText().toString().trim().isEmpty()&&kind.isEmpty()&&density<=4&&!landscape;
         timelineRows.addAll(LumenMosaic.build(items.length(),density,landscape,grouped,hero,this::monthKey,this::monthLabel,
             index->{JSONObject first=items.optJSONObject(index);return first!=null&&first.optString("mime").startsWith("image/");}));
         ((BaseAdapter)timeline.getAdapter()).notifyDataSetChanged();
@@ -1299,7 +1371,8 @@ public final class MainActivity extends Activity {
                     String uri=o.optString("uri");int size=row.hero?640:row.mosaic&&i==0?384:240;
                     String key=uri+":"+o.optLong("modified")+":"+scanGeneration+":"+size;
                     image.setTag(key);
-                    tile.setContentDescription(o.optString("name"));tile.setFocusable(true);tile.setClickable(true);tile.setOnClickListener(v->{if(!foreground||!publishedScope.equals(accessSnapshot()))return;if(selecting)toggleSelected(o);else open(o);});
+                    organizationBadge(tile,organization.favorite(o),"♥","Favorito");
+                    tile.setContentDescription(o.optString("name")+(organization.favorite(o)?", favorito":""));tile.setFocusable(true);tile.setClickable(true);tile.setOnClickListener(v->{if(!foreground||!publishedScope.equals(accessSnapshot()))return;if(selecting)toggleSelected(o);else open(o);});
                     tile.setOnLongClickListener(v->toggleSelected(o));
                     Bitmap hit=cache.get(key);
                     if(!uri.isEmpty()&&foreground&&!destroyed&&publishedScope.equals(accessSnapshot())){
@@ -1353,11 +1426,13 @@ public final class MainActivity extends Activity {
                 cell.addView(photo,new LinearLayout.LayoutParams(-1,-2));name=new TextView(MainActivity.this);name.setTextColor(FG);name.setTextSize(13);name.setMaxLines(2);name.setEllipsize(android.text.TextUtils.TruncateAt.END);name.setPadding(dp(6),dp(4),dp(6),dp(6));cell.addView(name);cell.setLayoutParams(new AbsListView.LayoutParams(-1,-2));
             }else{cell=(LinearLayout)recycled;photo=(FrameLayout)cell.getChildAt(0);image=(ImageView)photo.getChildAt(0);badge=(TextView)photo.getChildAt(1);name=(TextView)cell.getChildAt(1);}
             cancelThumb(image);JSONObject o=data().optJSONObject(pos);
-            if(o==null){name.setVisibility(View.GONE);badge.setVisibility(View.GONE);decorateSelection(photo,"");return cell;}
+            if(o==null){name.setVisibility(View.GONE);badge.setVisibility(View.GONE);organizationBadge(photo,false,"","");decorateSelection(photo,"");return cell;}
             final int generation=scanGeneration;String uri=albumScreen?o.optString("cover_uri"):o.optString("uri");
             String key=uri+":"+(albumScreen?o.optLong("cover_modified"):o.optLong("modified"))+":"+generation;
             String label=albumScreen?albumLabel(o):o.optString("name");
-            name.setText(albumScreen?label+"\n"+o.optInt("count")+" archivos":label);
+            boolean pinned=albumScreen&&organization.pinned(o.optString("id"));
+            organizationBadge(photo,albumScreen?pinned:organization.favorite(o),albumScreen?"◆":"♥",albumScreen?"Álbum fijado":"Favorito");
+            name.setText(albumScreen?(pinned?"Fijado · ":"")+label+"\n"+o.optInt("count")+" archivos":label);
             name.setVisibility(albumScreen?View.VISIBLE:View.GONE);
             badge.setVisibility(!albumScreen&&o.optString("mime").startsWith("video/")?View.VISIBLE:View.GONE);
             image.setContentDescription(albumScreen?label+", "+o.optInt("count")+" archivos":label);

@@ -73,3 +73,5 @@ Owner: technical/product direction delegated by Adolfo. Priority: P0 mandatory, 
 - GR-058 / 0.3.0: internal closure at versionCode 38. RC4 reported working; no full acceptance checklist/logs. Final local APK build and upgrade smoke test remain required. Existing Android/permission/fault coverage open. Next v0.4 RC1 Smart Index; no public release.
 
 - GR-013 / 0.4 RC1 Smart Index: Rust-owned reuse plan and existing query engine, platform SQLite adapter in no-backup storage, live URI/generation census on every full-access scan, version/volume/timezone invalidation, bounded metadata batches and paged database reads, transactional changes, fail-safe full-scan fallback. UI pagination and SQL-side filtered queries deferred; measurements and device acceptance pending.
+
+- GR-014 / 0.4 RC2: Favorites tab and single/batch local bookmarks; long-press pin/unpin album, pinned-first order; startup splash and visible loading/empty/error states requested by user. Existing visible catalog remains authority. Hidden-album option deferred. Local Docker/device and performance measurements pending.

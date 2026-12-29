@@ -52,7 +52,7 @@ final class SmartIndex {
             }
         }
         String fingerprint()throws Exception{
-            JSONObject object=new JSONObject();object.put("zone",zone);
+            JSONObject object=new JSONObject();object.put("zone",zone);object.put("payload_version",2);
             JSONObject volumes=new JSONObject();for(Map.Entry<String,String> e:versions.entrySet())volumes.put(e.getKey(),e.getValue());
             object.put("volumes",volumes);return object.toString();
         }

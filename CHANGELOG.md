@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 RC2 — LUMEN Favorites & Startup (pending validation)
+
+- Add public favorites tab, viewer and batch bookmarks, heart marker, pinned albums and persistent local preferences.
+- Add branded launch theme and visible loading/empty/error states. No artificial delay or stale cached media display.
+- Extend catalog identity with date_added; invalidate older index payload once. Two Rust tests added; device/build pending. No new dependency, permission or CI.
+
 ## 0.4.0 RC1 — LUMEN Smart Index (pending validation)
 
 - Add disposable private SQLite public metadata index with Rust generation-based reuse planner and fresh authorized census.
