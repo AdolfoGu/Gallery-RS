@@ -394,6 +394,7 @@ public final class VaultActivity extends Activity {
     private void showContents(){
         if(!privateAuthorized())return;
         if(privateGrid!=null){privateGrid.cancelMotion();clearPrivateTiles(privateGrid);privateGrid.setAdapter(null);privateGrid.setTag(null);privateGrid=null;}
+        privateRows.clear();visibleEntries.clear();thumbnailWorker.getQueue().clear();
         page("",true);
         LinearLayout bar=new LinearLayout(this);bar.setGravity(Gravity.CENTER_VERTICAL);bar.setPadding(dp(8),0,dp(4),0);
         bar.addView(glyph(R.drawable.ic_lumen_back,"Volver a Gallery RS",this::finish,false),new LinearLayout.LayoutParams(dp(48),dp(48)));
@@ -570,11 +571,11 @@ public final class VaultActivity extends Activity {
         private android.animation.ValueAnimator settle;
         private ViewTreeObserver.OnPreDrawListener pendingLayout;
         private int motionToken=0;
-        TimelineList(){
+        PrivateTimeline(){
             super(VaultActivity.this);
             detector=new ScaleGestureDetector(VaultActivity.this,new ScaleGestureDetector.SimpleOnScaleGestureListener(){
                 @Override public boolean onScaleBegin(ScaleGestureDetector d){
-                    if(visibleEntries.isEmpty()||!privateAuthorized())return false;
+                    if(visibleEntries.isEmpty()||!privateAuthorized()||busy)return false;
                     cancelMotion();factor=1f;pivotX=d.getFocusX();pivotY=d.getFocusY();return true;
                 }
                 @Override public boolean onScale(ScaleGestureDetector d){
@@ -589,7 +590,7 @@ public final class VaultActivity extends Activity {
                     return true;
                 }
                 @Override public void onScaleEnd(ScaleGestureDetector d){
-                    if(cancelGesture||!privateAuthorized()||privateGrid!=this){cancelMotion();return;}
+                    if(cancelGesture||!privateAuthorized()||privateGrid!=PrivateTimeline.this||busy){cancelMotion();return;}
                     int next=columns;
                     if(factor>1.15f||factor<0.87f){
                         int steps=Math.max(1,Math.min(3,(int)Math.round(Math.abs(Math.log(factor)/Math.log(1.35)))));
@@ -637,7 +638,7 @@ public final class VaultActivity extends Activity {
             settle.addUpdateListener(a->{preview=(float)a.getAnimatedValue();invalidate();});settle.start();
         }
         void transitionDensity(int next,float x,float y){
-            if(next==columns||privateGrid!=this)return;
+            if(next==columns||privateGrid!=this||!privateAuthorized()||busy)return;
             if(pendingLayout!=null)cancelMotion();
             if(settle!=null){settle.cancel();settle=null;}
             final boolean animate=android.animation.ValueAnimator.areAnimatorsEnabled()&&getWidth()>0&&getHeight()>0&&privateAuthorized();
@@ -666,7 +667,7 @@ public final class VaultActivity extends Activity {
                 @Override public boolean onPreDraw(){
                     if(getViewTreeObserver().isAlive())getViewTreeObserver().removeOnPreDrawListener(this);
                     if(pendingLayout==this)pendingLayout=null;
-                    if(token!=motionToken||!privateAuthorized()||privateGrid!=this||!privateAuthorized())return true;
+                    if(token!=motionToken||!privateAuthorized()||privateGrid!=PrivateTimeline.this)return true;
                     for(int i=0;i<getChildCount();i++){
                         if(!(getChildAt(i) instanceof PrivateBlock))continue;
                         PrivateBlock block=(PrivateBlock)getChildAt(i);
