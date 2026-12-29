@@ -50,7 +50,7 @@ public final class VaultActivity extends Activity {
     private final LinkedHashSet<String> privateSelected=new LinkedHashSet<>();
     private LinearLayout privateNormalBar,privateSelectionBar;
     private TextView privateSelectionTitle;
-    private ImageButton privateSelectAll,privateSelectionActions;
+    private ImageButton privateSelectAll,privateSelectionDelete,privateSelectionActions;
     private boolean privateSelecting=false;
     private static final int REMOVE_ORIGINALS=92;
     private ArrayList<VaultStore.Entry> visibleEntries=new ArrayList<>();
@@ -327,7 +327,7 @@ public final class VaultActivity extends Activity {
     private void lock(){
         autoUnlockPending=false;
         if(actionDialog!=null){AlertDialog old=actionDialog;actionDialog=null;old.dismiss();}
-        ++epoch;busy=false;clearPrivateSelection();privateNormalBar=null;privateSelectionBar=null;privateSelectionTitle=null;privateSelectAll=null;privateSelectionActions=null;thumbnailWorker.getQueue().clear();privateThumbs.evictAll();visibleEntries.clear();if(privateGrid!=null){privateGrid.cancelMotion();clearPrivateTiles(privateGrid);privateGrid.setAdapter(null);privateGrid.setTag(null);privateGrid=null;}privateRows.clear();privateSearch=null;privateSearchRow=null;privateFilter=null;searchVisible=false;privateSort="newest";gridStatus=null;emptyState=null;emptyTitle=null;emptyMessage=null;gridLoading=null;authStatusLabel=null;query="";filter="Todo";closePreview();VaultStore.wipe(key);key=null;VaultStore.wipe(pendingUnlock);pendingUnlock=null;pendingAuthMessage=null;
+        ++epoch;busy=false;clearPrivateSelection();privateNormalBar=null;privateSelectionBar=null;privateSelectionTitle=null;privateSelectAll=null;privateSelectionDelete=null;privateSelectionActions=null;thumbnailWorker.getQueue().clear();privateThumbs.evictAll();visibleEntries.clear();if(privateGrid!=null){privateGrid.cancelMotion();clearPrivateTiles(privateGrid);privateGrid.setAdapter(null);privateGrid.setTag(null);privateGrid=null;}privateRows.clear();privateSearch=null;privateSearchRow=null;privateFilter=null;searchVisible=false;privateSort="newest";gridStatus=null;emptyState=null;emptyTitle=null;emptyMessage=null;gridLoading=null;authStatusLabel=null;query="";filter="Todo";closePreview();VaultStore.wipe(key);key=null;VaultStore.wipe(pendingUnlock);pendingUnlock=null;pendingAuthMessage=null;
         if(!isFinishing()&&store!=null)lockedScreen();
     }
     private void cancelAuth(){
@@ -437,6 +437,9 @@ public final class VaultActivity extends Activity {
         privateSelectionBar.addView(glyph(R.drawable.ic_lumen_close,"Cancelar selección",this::clearPrivateSelection,false),new LinearLayout.LayoutParams(dp(48),dp(48)));
         privateSelectionTitle=label("0 seleccionados",18,foregroundColor,true);privateSelectionTitle.setSingleLine(true);privateSelectionTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);privateSelectionBar.addView(privateSelectionTitle,new LinearLayout.LayoutParams(0,-2,1));
         privateSelectAll=glyph(R.drawable.ic_lumen_select_all,"Seleccionar todo",this::selectAllPrivate,false);privateSelectionBar.addView(privateSelectAll,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        privateSelectionDelete=glyph(R.drawable.ic_lumen_delete,"Eliminar seleccionados de la bóveda",()->askPrivateDelete(selectedPrivate()),false);
+        privateSelectionDelete.setEnabled(false);privateSelectionDelete.setAlpha(0.4f);
+        privateSelectionBar.addView(privateSelectionDelete,new LinearLayout.LayoutParams(dp(48),dp(48)));
         privateSelectionActions=glyph(R.drawable.ic_lumen_more,"Operaciones de archivos",this::privateBatchActions,false);privateSelectionBar.addView(privateSelectionActions,new LinearLayout.LayoutParams(dp(48),dp(48)));privateSelectionBar.setVisibility(View.GONE);root.addView(privateSelectionBar,new LinearLayout.LayoutParams(-1,dp(52)));
         if(!imports.isEmpty()){
             LinearLayout pending=vertical();pending.setPadding(dp(12),dp(12),dp(12),dp(12));pending.setBackground(shape(surface,16,outline));
@@ -753,6 +756,7 @@ public final class VaultActivity extends Activity {
         if(privateNormalBar!=null)privateNormalBar.setVisibility(privateSelecting?View.GONE:View.VISIBLE);
         if(privateSelectionBar!=null)privateSelectionBar.setVisibility(privateSelecting?View.VISIBLE:View.GONE);
         if(privateSelectionTitle!=null)privateSelectionTitle.setText(privateSelected.size()+" seleccionados");
+        if(privateSelectionDelete!=null){boolean enabled=privateAuthorized()&&privateSelecting&&!privateSelected.isEmpty()&&!busy;privateSelectionDelete.setEnabled(enabled);privateSelectionDelete.setAlpha(enabled?1f:0.4f);}
         if(privateSearchRow!=null)privateSearchRow.setVisibility(!privateSelecting&&searchVisible?View.VISIBLE:View.GONE);
         if(privateFilter!=null)privateFilter.setVisibility(privateSelecting?View.GONE:View.VISIBLE);
         if(privateSelectAll!=null){boolean all=!visibleEntries.isEmpty()&&privateSelected.size()==visibleEntries.size();privateSelectAll.setColorFilter(all?accent:foregroundColor);privateSelectAll.setContentDescription(all?"Deseleccionar todo":"Seleccionar todo");}

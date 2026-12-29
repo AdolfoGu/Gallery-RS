@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0 RC3.1 — LUMEN Quick Delete (pending validation)
+
+- Add delete shortcuts beside share (public selection) and select all (private selection), preserving existing confirmation and operation behavior.
+- RC3 user reports functionality in order. No new permissions or dependencies.
+
 ## 0.3.0 RC3 — LUMEN Selection & Delete (pending validation)
 
 - Public single/batch trash; shared drag engine and private multi-selection.

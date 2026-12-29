@@ -78,7 +78,7 @@ public final class MainActivity extends Activity {
     private boolean landscape, light, albumScreen=false, searchVisible=false;
     private LinearLayout root, searchRow, normalBar, selectionBar;
     private TextView selectionTitle;
-    private ImageButton selectionAll, selectionShare, selectionActions;
+    private ImageButton selectionAll, selectionShare, selectionDelete, selectionActions;
     private final ExecutorService fileWorker=Executors.newSingleThreadExecutor();
     private volatile boolean copyCancelled=false;
     private boolean copying=false;
@@ -195,7 +195,10 @@ public final class MainActivity extends Activity {
         mediaFilter.setVisibility(!selecting&&!albumScreen?View.VISIBLE:View.GONE);
         selectionTitle.setText(selectedUris.size()+" seleccionados");
         selectionShare.setEnabled(!selectedUris.isEmpty());selectionShare.setAlpha(selectedUris.isEmpty()?0.4f:1f);
-        selectionActions.setEnabled(!selectedUris.isEmpty()&&!copying&&pendingRename==null&&pendingMove==null&&!pendingTrash);
+        boolean canMutate=!selectedUris.isEmpty()&&!copying&&pendingRename==null&&pendingMove==null&&!pendingTrash;
+        selectionActions.setEnabled(canMutate);
+        selectionDelete.setEnabled(canMutate&&selectionAccess()&&Build.VERSION.SDK_INT>=30);
+        selectionDelete.setAlpha(selectionDelete.isEnabled()?1f:0.4f);
         boolean all=items.length()>0&&selectedUris.size()==items.length();
         selectionAll.setContentDescription(all?"Deseleccionar todo":"Seleccionar todo");
         selectionAll.setSelected(all);selectionAll.setColorFilter(all?ACCENT:FG);
@@ -326,6 +329,11 @@ public final class MainActivity extends Activity {
             else{ArrayList<JSONObject> one=new ArrayList<>();one.add(item);if(choice.getItemId()==6)askTrash(one);else if(choice.getItemId()==4||choice.getItemId()==5)openVault(one,choice.getItemId()==5);else chooseDestination(one,choice.getItemId()==3);}
             return true;
         });menu.show();
+    }
+    private void trashSelected(){
+        if(Build.VERSION.SDK_INT<30||!selecting||!selectionAccess()||copying||pendingRename!=null||pendingMove!=null||pendingTrash)return;
+        if(selectedUris.size()>MAX_SHARE_ITEMS){Toast.makeText(this,"Selecciona hasta 100 archivos por operación.",Toast.LENGTH_LONG).show();return;}
+        askTrash(selectedMediaSnapshot());
     }
     private void askTrash(ArrayList<JSONObject> list){
         if(Build.VERSION.SDK_INT<30||list.isEmpty()||list.size()>MAX_SHARE_ITEMS||pendingTrash)return;
@@ -726,6 +734,9 @@ public final class MainActivity extends Activity {
         selectionTitle=new TextView(this);selectionTitle.setTextColor(FG);selectionTitle.setTextSize(18);selectionTitle.setSingleLine(true);selectionTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);selectionBar.addView(selectionTitle,new LinearLayout.LayoutParams(0,-2,1));
         selectionAll=iconButton(R.drawable.ic_lumen_select_all,"Seleccionar todo",this::selectAllMedia);selectionBar.addView(selectionAll,new LinearLayout.LayoutParams(dp(48),dp(48)));
         selectionShare=iconButton(R.drawable.ic_lumen_share,"Compartir seleccionados",this::shareSelected);selectionBar.addView(selectionShare,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        selectionDelete=iconButton(R.drawable.ic_lumen_delete,"Eliminar seleccionados",this::trashSelected);
+        selectionDelete.setVisibility(Build.VERSION.SDK_INT>=30?View.VISIBLE:View.GONE);
+        selectionBar.addView(selectionDelete,new LinearLayout.LayoutParams(dp(48),dp(48)));
         selectionActions=iconButton(R.drawable.ic_lumen_more,"Operaciones de archivos",()->openFileActions(selectionActions));selectionBar.addView(selectionActions,new LinearLayout.LayoutParams(dp(48),dp(48)));
         selectionBar.setVisibility(View.GONE);content.addView(selectionBar,new LinearLayout.LayoutParams(-1,dp(52)));
         searchRow=new LinearLayout(this);searchRow.setGravity(Gravity.CENTER_VERTICAL);searchRow.setPadding(dp(12),0,dp(12),0);
