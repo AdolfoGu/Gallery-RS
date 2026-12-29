@@ -163,3 +163,5 @@ RC3.1 reported working. Compare initial cold load vs repeated scroll, return aft
 
 ## RC3.3 — Video Gestures
 RC3.2 reported working. Shared dialog implements right-half double tap +10s and hold temporary 2x. Test in public and vault: single tap, double tap and repeat, clamp near end, long press during playback, release/cancel, movement beyond slop, multi-touch, paused video (no autoplay), file menu/focus loss/background, playback end, timeline seek and controls, landscape, 2 GB. Existing private secure window unchanged. Local compile/Lint/device tests pending; no CI.
+
+RC3.3: user acceptance 8/8 (advance, temporary speed, release, indicators, public, vault, landscape and prior controls). RC3.3.1 requested left-half activation and feedback placement; verify same positive seek and speed, right side does not activate them, portrait/landscape and both galleries. Local build and device acceptance pending. RC3.4 trash management deferred.

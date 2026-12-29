@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0 RC3.3.1 — Left-side video gestures (pending validation)
+
+- Move +10s double tap, temporary 2× hold and feedback to the physical left half in the shared player. Keep forward seek and existing playback controls.
+- RC3.3 accepted 8/8 by user. No remote CI.
+
 ## 0.3.0 RC3.3 — LUMEN Video Gestures (pending validation)
 
 - Shared video player: right-half double tap seeks forward ten seconds; right-side hold temporarily plays at 2× with feedback and restores previous speed on release/cancellation.

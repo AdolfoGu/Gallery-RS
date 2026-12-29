@@ -104,7 +104,7 @@ final class LumenVideoDialog extends Dialog {
         gestureHint=text("",19);gestureHint.setGravity(Gravity.CENTER);gestureHint.setPadding(dp(22),dp(14),dp(22),dp(14));
         GradientDrawable hintBackground=new GradientDrawable();hintBackground.setColor(0xdd20252d);hintBackground.setCornerRadius(dp(28));gestureHint.setBackground(hintBackground);
         gestureHint.setVisibility(View.GONE);gestureHint.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        FrameLayout.LayoutParams hintParams=new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER_VERTICAL|Gravity.RIGHT);hintParams.rightMargin=dp(20);
+        FrameLayout.LayoutParams hintParams=new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER_VERTICAL|Gravity.LEFT);hintParams.leftMargin=dp(20);
         root.addView(gestureHint,hintParams);
         loading=new ProgressBar(c);loading.setIndeterminateTintList(ColorStateList.valueOf(0xffa9c7ff));loading.setContentDescription("Cargando video");root.addView(loading,new FrameLayout.LayoutParams(dp(36),dp(36),Gravity.CENTER));
         error=text("",16);error.setGravity(Gravity.CENTER);error.setPadding(dp(24),dp(12),dp(24),dp(12));error.setVisibility(View.GONE);root.addView(error,new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER));
@@ -210,11 +210,11 @@ final class LumenVideoDialog extends Dialog {
     private final class VideoGestureSurface extends View {
         private final GestureDetector detector;
         private final int slop;
-        private boolean holding,blocked,firstTapRight,ignoreHold,down;
+        private boolean holding,blocked,firstTapLeft,ignoreHold,down;
         private float startX,startY;
         VideoGestureSurface(Context context){
             super(context);
-            setContentDescription("Mostrar u ocultar controles. Doble toque a la derecha para avanzar diez segundos; mantener pulsado a la derecha para velocidad doble.");
+            setContentDescription("Mostrar u ocultar controles. Doble toque a la izquierda para avanzar diez segundos; mantener pulsado a la izquierda para velocidad doble.");
             setFocusable(true);setClickable(true);setOnClickListener(v->{if(!released&&authorized.getAsBoolean())toggleControls();});
             slop=ViewConfiguration.get(context).getScaledTouchSlop();
             detector=new GestureDetector(context,new GestureDetector.SimpleOnGestureListener(){
@@ -222,22 +222,22 @@ final class LumenVideoDialog extends Dialog {
                 @Override public boolean onSingleTapConfirmed(MotionEvent e){
                     if(!blocked&&!released&&authorized.getAsBoolean())performClick();return true;
                 }
-                @Override public boolean onDoubleTap(MotionEvent e){firstTapRight=isRight(e.getX());ignoreHold=true;return true;}
+                @Override public boolean onDoubleTap(MotionEvent e){firstTapLeft=isLeft(e.getX());ignoreHold=true;return true;}
                 @Override public boolean onDoubleTapEvent(MotionEvent e){
                     if(e.getActionMasked()==MotionEvent.ACTION_DOWN&&!blocked){
-                        if(firstTapRight&&isRight(e.getX())){
+                        if(firstTapLeft&&isLeft(e.getX())){
                             if(jump(10000L))showGestureHint("»  +10 s",false);
                         }else performClick();
                     }
                     return true;
                 }
                 @Override public void onLongPress(MotionEvent e){
-                    if(!blocked&&!ignoreHold&&down&&isRight(startX))holding=startTemporarySpeed();
+                    if(!blocked&&!ignoreHold&&down&&isLeft(startX))holding=startTemporarySpeed();
                 }
             });
             detector.setIsLongpressEnabled(true);
         }
-        private boolean isRight(float x){return x>=getWidth()/2f&&x<getWidth();}
+        private boolean isLeft(float x){return x>=0f&&x<getWidth()/2f;}
         @Override public boolean performClick(){return super.performClick();}
         void cancelGesture(){
             down=false;holding=false;blocked=true;ignoreHold=true;
