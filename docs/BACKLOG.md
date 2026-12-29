@@ -27,8 +27,9 @@ Owner: technical/product direction delegated by Adolfo. Priority: P0 mandatory, 
 | GR-009 | 0.2 RC4 | P1 | GIF/animated WebP via Android ImageDecoder and AnimatedImageDrawable; repeat, pause/resume, zoom, slide, read-only metadata, bounded dimensions, static fallback and lifecycle stop. User accepted 13/13 on main. |
 | GR-045 | 0.2.0 | P0 | Internal closure of Media Experience: version metadata, local Docker build, APK verification, upgrade smoke test, preserve validated baseline; no public release. |
 | GR-010 | 0.3 RC1 | P0 | Long-press URI-based batch selection in timeline/album, select all filtered results, contextual toolbar, single/multiple native share with temporary read grants and ClipData, 100-item send limit, reset on catalog/scope invalidation; photo viewer direct share. Pending local acceptance. |
-| GR-047 | 0.3 RC1.1 | P0 | Preserve rendered gallery behind translucent share chooser with work suspended and full-stop invalidation; drag-to-add selection across visible tiles and edge auto-scroll; redraw share icon. Pending device validation. |
-| GR-011 | 0.3 RC2 | P0 | Rename/copy/move via MediaStore or SAF with consent, collisions handled; never delete source before verified copy. |
+| GR-047 | 0.3 RC1.1 | P0 | Preserve rendered gallery behind translucent share chooser with work suspended and full-stop invalidation; drag-to-add selection across visible tiles and edge auto-scroll; redraw share icon. User accepted 12/12. |
+| GR-011 | 0.3 RC2 | P0 | Single rename with confirmation and Android write consent; batch copy to named primary-storage Pictures/Movies album, IS_PENDING, unique names, streaming SHA-256 readback, cancel and report partial success; never modify source on copy. Pending validation. |
+| GR-048 | 0.3 RC2.1 | P0 | Move within supported MediaStore volumes with consent and collision checks; cross-volume move deferred until separately verified. |
 | GR-012 | 0.3 RC3 | P0 | Trash/restore and permanent deletion with explicit confirmation; fail safely on denial; test only synthetic fixtures initially. |
 | GR-046 | 0.3 RC4 | P0 | File safety regression audit: consent, collision handling, failed operations, source integrity, partial access, cancellation and no unintended modification. |
 | GR-013 | 0.4 RC1 | P0 | Rust-owned persistent local index (SQLite), incremental updates, paging; never expose ungranted media. |

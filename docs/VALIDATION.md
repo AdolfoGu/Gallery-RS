@@ -98,3 +98,9 @@ Selection works; screenshots show Android single/multiple share chooser previews
 
 ## v0.3.0 RC1.1 — LUMEN Selection Experience
 Pending Docker build and phone acceptance on main. Verify translucent chooser leaves existing gallery visible for single/multiple share, no new thumbnails loaded while paused, full-stop clearing, same authorized photo restored after viewer share, cancel chooser and revalidation, denied/revoked access. Verify long press then drag and drag after selection, horizontal/vertical/diagonal sweep, no duplicate toggles on crossing same URI, edge auto-scroll, tap deselection, pinch outside drag, normal scroll outside tiles, album grid, timeline, rotation/background cancellation, corrected share icon and RC1 regressions. No changes to original files, new permissions, dependencies or CI.
+
+### RC1.1 user result
+12/12 passed on main: chooser backdrop, single/multiple share, long press and drag, horizontal/vertical drag, edge auto-scroll, album drag, tap deselect, icon, return and prior features. Specific revocation stress cases not separately reported.
+
+## v0.3.0 RC2 — LUMEN File Operations
+Pending Docker and device acceptance on main. Use disposable synthetic files only. Check rename one image/video, preserved extension, invalid name and collision rejection, system write consent allow/deny, cancellation, same file after rename, copy one/mixed batch to named Pictures/Movies album, unique names, size and SHA-256 of bytes accessible through MediaStore, originals unchanged, cancel and partial result, no publication of failed pending copies, low storage, access changes and previous selection/share. Copy limited to 100 files per operation and primary storage, no move or delete source. EXIF redaction may affect readable source bytes; cleanup of unpublished row is best effort. No new permission or dependency, no CI. Android 10 consent branch and broader device/volume matrix need tests.

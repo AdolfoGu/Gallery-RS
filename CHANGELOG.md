@@ -1,6 +1,12 @@
 # Changelog
 
-## 0.3.0 RC1.1 — LUMEN Selection Experience (pending validation)
+## 0.3.0 RC2 — LUMEN File Operations (pending validation)
+
+- Single-file rename with preserved extension, explicit confirmation and Android write consent.
+- Batch copy into named album on primary storage; unique new names, pending rows, streaming SHA-256 readback and cancel/partial result.
+- Originals unchanged during copy; no move/delete source or new permissions. RC1.1 accepted 12/12. Main only, local Docker.
+
+## 0.3.0 RC1.1 — LUMEN Selection Experience (user accepted 12/12)
 
 - Keep rendered thumbnails behind translucent native share chooser; suspend tasks, clear on stop, revalidate on return.
 - Drag to add photos/videos in selection mode, edge auto-scroll, standard share icon.

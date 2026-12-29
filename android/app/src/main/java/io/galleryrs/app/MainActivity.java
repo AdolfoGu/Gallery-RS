@@ -4,6 +4,8 @@ import android.Manifest;
 import android.app.Activity;
 import android.app.Dialog;
 import android.app.AlertDialog;
+import android.app.RecoverableSecurityException;
+import android.content.ContentValues;
 import android.content.res.Configuration;
 import android.content.res.ColorStateList;
 import android.graphics.drawable.GradientDrawable;
@@ -76,7 +78,14 @@ public final class MainActivity extends Activity {
     private boolean landscape, light, albumScreen=false, searchVisible=false;
     private LinearLayout root, searchRow, normalBar, selectionBar;
     private TextView selectionTitle;
-    private ImageButton selectionAll, selectionShare;
+    private ImageButton selectionAll, selectionShare, selectionActions;
+    private final ExecutorService fileWorker=Executors.newSingleThreadExecutor();
+    private volatile boolean copyCancelled=false;
+    private boolean copying=false;
+    private AlertDialog copyDialog;
+    private MediaFileOps.Rename pendingRename;
+    private boolean renameApproved=false;
+    private static final int RENAME_CONSENT=84;
     private final LinkedHashSet<String> selectedUris=new LinkedHashSet<>();
     private boolean selecting=false;
     private boolean sharePending=false,retainingShareFrame=false;
@@ -180,6 +189,7 @@ public final class MainActivity extends Activity {
         mediaFilter.setVisibility(!selecting&&!albumScreen?View.VISIBLE:View.GONE);
         selectionTitle.setText(selectedUris.size()+" seleccionados");
         selectionShare.setEnabled(!selectedUris.isEmpty());selectionShare.setAlpha(selectedUris.isEmpty()?0.4f:1f);
+        selectionActions.setEnabled(!selectedUris.isEmpty()&&!copying&&pendingRename==null);
         boolean all=items.length()>0&&selectedUris.size()==items.length();
         selectionAll.setContentDescription(all?"Deseleccionar todo":"Seleccionar todo");
         selectionAll.setSelected(all);selectionAll.setColorFilter(all?ACCENT:FG);
@@ -252,6 +262,135 @@ public final class MainActivity extends Activity {
         }
         if(selectedUris.isEmpty())selecting=false;
         refreshSelection();
+    }
+    private ArrayList<JSONObject> selectedMediaSnapshot(){
+        ArrayList<JSONObject> list=new ArrayList<>();
+        if(!selecting||!selectionAccess())return list;
+        for(String uri:selectedUris){
+            JSONObject item=findCurrentMedia(uri);
+            if(!shareable(item)){list.clear();break;}
+            list.add(item);
+        }
+        return list;
+    }
+    private void openFileActions(View anchor){
+        if(!selectionAccess()||!selecting||selectedUris.isEmpty()||copying||pendingRename!=null)return;
+        PopupMenu menu=new PopupMenu(this,anchor);
+        menu.getMenu().add(0,1,0,"Renombrar").setEnabled(selectedUris.size()==1);
+        menu.getMenu().add(0,2,1,"Copiar a álbum");
+        menu.setOnMenuItemClickListener(item->{
+            if(item.getItemId()==1)askRename();
+            else askCopy();
+            return true;
+        });menu.show();
+    }
+    private void askRename(){
+        ArrayList<JSONObject> list=selectedMediaSnapshot();
+        if(list.size()!=1||copying||pendingRename!=null)return;
+        JSONObject item=list.get(0);
+        String oldName=item.optString("name");
+        int dot=oldName.lastIndexOf('.');
+        String extension=dot>0?oldName.substring(dot):"";
+        EditText input=new EditText(this);input.setSingleLine(true);input.setText(dot>0?oldName.substring(0,dot):oldName);input.setSelectAllOnFocus(true);
+        LinearLayout content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);content.setPadding(dp(20),dp(8),dp(20),0);content.addView(input);
+        if(!extension.isEmpty()){TextView label=new TextView(this);label.setText("Se conservará la extensión "+extension);label.setTextColor(SECONDARY);content.addView(label);}
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Renombrar archivo").setView(content).setNegativeButton("Cancelar",null).setPositiveButton("Renombrar",null).create();
+        dialog.setOnShowListener(d->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+            String stem=input.getText().toString().trim();
+            String newName=stem+extension;
+            if(!MediaFileOps.validName(stem)||!MediaFileOps.validName(newName)){input.setError("Escribe un nombre válido, sin barras ni caracteres reservados.");return;}
+            if(newName.equals(oldName)){dialog.dismiss();return;}
+            if(!selectionAccess()||findCurrentMedia(item.optString("uri"))==null){dialog.dismiss();return;}
+            dialog.dismiss();
+            MediaFileOps.Rename operation=new MediaFileOps.Rename(Uri.parse(item.optString("uri")),oldName,item.optString("mime"),newName,accessSnapshot());
+            new AlertDialog.Builder(this).setTitle("Confirmar cambio de nombre").setMessage(oldName+" → "+newName)
+                .setNegativeButton("Cancelar",null).setPositiveButton("Confirmar",(confirm,which)->beginRename(operation)).show();
+        }));dialog.show();
+    }
+    private void beginRename(MediaFileOps.Rename operation){
+        if(!selectionAccess()||copying||pendingRename!=null||!operation.scope.equals(accessSnapshot())||findCurrentMedia(operation.uri.toString())==null)return;
+        pendingRename=operation;renameApproved=false;updateSelectionChrome();
+        if(Build.VERSION.SDK_INT>=30){
+            try{
+                android.app.PendingIntent consent=MediaStore.createWriteRequest(getContentResolver(),Collections.singletonList(operation.uri));
+                startIntentSenderForResult(consent.getIntentSender(),RENAME_CONSENT,null,0,0,0);
+            }catch(Exception e){finishRename("No se pudo solicitar autorización.",false);}
+        }else performRename(false);
+    }
+    private void performRename(boolean alreadyApproved){
+        MediaFileOps.Rename operation=pendingRename;
+        if(operation==null)return;
+        if(!foreground||!access()||!operation.scope.equals(accessSnapshot())){finishRename("El acceso cambió. No se renombró el archivo.",false);return;}
+        try{
+            String actual=MediaFileOps.rename(getContentResolver(),operation);
+            finishRename("Nombre actualizado: "+actual,true);
+        }catch(RecoverableSecurityException e){
+            if(Build.VERSION.SDK_INT==29&&!alreadyApproved){
+                try{startIntentSenderForResult(e.getUserAction().getActionIntent().getIntentSender(),RENAME_CONSENT,null,0,0,0);}
+                catch(Exception ex){finishRename("No se pudo solicitar autorización.",false);}
+            }else finishRename("Android no autorizó el cambio.",false);
+        }catch(MediaFileOps.OperationException e){finishRename(e.getMessage(),false);}
+        catch(Exception e){finishRename("No se pudo confirmar el cambio de nombre. Revisa el archivo.",false);}
+    }
+    private void finishRename(String message,boolean changed){
+        pendingRename=null;renameApproved=false;
+        if(!destroyed&&foreground){Toast.makeText(this,message,Toast.LENGTH_LONG).show();if(changed)scan();else updateSelectionChrome();}
+    }
+    @Override protected void onActivityResult(int request,int result,Intent data){
+        super.onActivityResult(request,result,data);
+        if(request!=RENAME_CONSENT||pendingRename==null)return;
+        if(result==RESULT_OK){renameApproved=true;if(foreground){renameApproved=false;performRename(true);}}
+        else finishRename("Cambio de nombre cancelado.",false);
+    }
+    private void askCopy(){
+        ArrayList<JSONObject> list=selectedMediaSnapshot();
+        if(list.isEmpty()||copying||pendingRename!=null)return;
+        if(list.size()>MAX_SHARE_ITEMS){new AlertDialog.Builder(this).setTitle("Selecciona menos archivos").setMessage("Puedes copiar hasta 100 archivos por operación.").setPositiveButton("Aceptar",null).show();return;}
+        String scope=accessSnapshot();
+        boolean images=false,videos=false;
+        for(JSONObject item:list){images|=item.optString("mime").startsWith("image/");videos|=item.optString("mime").startsWith("video/");}
+        final String description=images&&videos?"Pictures/ y Movies/":images?"Pictures/":"Movies/";
+        EditText input=new EditText(this);input.setSingleLine(true);input.setText("Gallery RS");input.setSelectAllOnFocus(true);
+        LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(dp(20),dp(8),dp(20),0);
+        TextView note=new TextView(this);note.setText("Se crearán "+list.size()+" copias en el almacenamiento interno, en "+description+" seguido del nombre del álbum. Los originales se conservan.");note.setTextColor(FG);box.addView(note);box.addView(input);
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Copiar a álbum").setView(box).setNegativeButton("Cancelar",null).setPositiveButton("Copiar",null).create();
+        dialog.setOnShowListener(d->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+            String folder=input.getText().toString().trim();
+            if(!MediaFileOps.validName(folder)){input.setError("Escribe un nombre de álbum válido.");return;}
+            if(!selectionAccess()||!scope.equals(accessSnapshot())){dialog.dismiss();return;}
+            for(JSONObject item:list)if(findCurrentMedia(item.optString("uri"))==null){dialog.dismiss();return;}
+            dialog.dismiss();startCopy(list,folder,scope);
+        }));dialog.show();
+    }
+    private void startCopy(ArrayList<JSONObject> list,String folder,String scope){
+        if(copying||pendingRename!=null||!selectionAccess()||!scope.equals(accessSnapshot()))return;
+        copying=true;copyCancelled=false;updateSelectionChrome();
+        copyDialog=new AlertDialog.Builder(this).setTitle("Copiando archivos").setMessage("Verificando 0 de "+list.size()+"…")
+            .setCancelable(false).setNegativeButton("Cancelar",null).create();
+        copyDialog.setOnShowListener(d->copyDialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(v->{copyCancelled=true;copyDialog.setMessage("Cancelando de forma segura…");copyDialog.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(false);}));
+        copyDialog.show();
+        fileWorker.submit(()->{
+            int done=0;String failure="";
+            try{
+                for(JSONObject item:list){
+                    if(copyCancelled||destroyed||!foreground||!scope.equals(accessSnapshot()))throw new MediaFileOps.OperationException("Operación cancelada.");
+                    MediaFileOps.copy(getContentResolver(),Uri.parse(item.optString("uri")),item.optString("name"),item.optString("mime"),folder,
+                        ()->!copyCancelled&&!destroyed&&foreground&&scope.equals(accessSnapshot()));
+                    done++;
+                    final int progress=done;
+                    ui.post(()->{if(!destroyed&&copyDialog!=null&&copyDialog.isShowing()&&!copyCancelled)copyDialog.setMessage("Verificadas "+progress+" de "+list.size()+" copias.");});
+                }
+            }catch(Exception e){failure=e instanceof MediaFileOps.OperationException?e.getMessage():"No se pudo completar la copia. Los originales se conservan.";}
+            final int completed=done;final String error=failure;
+            ui.post(()->{
+                copying=false;
+                if(copyDialog!=null){copyDialog.dismiss();copyDialog=null;}
+                if(destroyed||!foreground)return;
+                String message=completed+" de "+list.size()+" copias verificadas."+(error.isEmpty()?"":"\n"+error);
+                new AlertDialog.Builder(this).setTitle(completed==list.size()?"Copia completada":"Copia interrumpida").setMessage(message).setPositiveButton("Aceptar",null).show();
+                scan();
+            });
+        });
     }
     private void shareSelected(){
         if(!selecting||!selectionAccess()||selectedUris.isEmpty())return;
@@ -396,6 +535,7 @@ public final class MainActivity extends Activity {
         selectionTitle=new TextView(this);selectionTitle.setTextColor(FG);selectionTitle.setTextSize(18);selectionTitle.setSingleLine(true);selectionTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);selectionBar.addView(selectionTitle,new LinearLayout.LayoutParams(0,-2,1));
         selectionAll=iconButton(R.drawable.ic_lumen_select_all,"Seleccionar todo",this::selectAllMedia);selectionBar.addView(selectionAll,new LinearLayout.LayoutParams(dp(48),dp(48)));
         selectionShare=iconButton(R.drawable.ic_lumen_share,"Compartir seleccionados",this::shareSelected);selectionBar.addView(selectionShare,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        selectionActions=iconButton(R.drawable.ic_lumen_more,"Operaciones de archivos",()->openFileActions(selectionActions));selectionBar.addView(selectionActions,new LinearLayout.LayoutParams(dp(48),dp(48)));
         selectionBar.setVisibility(View.GONE);content.addView(selectionBar,new LinearLayout.LayoutParams(-1,dp(52)));
         searchRow=new LinearLayout(this);searchRow.setGravity(Gravity.CENTER_VERTICAL);searchRow.setPadding(dp(12),0,dp(12),0);
         search=new EditText(this);search.setSingleLine(true);search.setTextSize(16);search.setTextColor(FG);search.setHintTextColor(SECONDARY);search.setBackground(rounded(PANEL,16));search.setPadding(dp(14),0,dp(14),0);
@@ -476,9 +616,11 @@ public final class MainActivity extends Activity {
             observerRegistered=true;
         }catch(RuntimeException ignored){/* Manual refresh and onResume remain available. */}
         scan();
+        if(renameApproved&&pendingRename!=null){renameApproved=false;performRename(true);}
         requestInitialAccessIfNeeded();
     }
     @Override protected void onPause(){
+        copyCancelled=true;
         pausedPhotoUri=activePhotoUri;pausedVideoPosition=activeViewer instanceof LumenVideoDialog?((LumenVideoDialog)activeViewer).position():0L;
         if(timelineMode()){int first=firstTimelineMedia();if(first>=0)restoreMedia=first;}
         else if(grid.getChildCount()>0){restorePosition=grid.getFirstVisiblePosition();restoreTop=grid.getChildAt(0).getTop();}
@@ -1343,5 +1485,5 @@ public final class MainActivity extends Activity {
         full.setPageListener(loadPhoto::accept);
         loadPhoto.accept(0);
     }
-    @Override protected void onDestroy(){destroyed=true;if(activeViewer!=null){activeViewer.dismiss();activeViewer=null;}if(timeline!=null)timeline.cancelMotion();ui.removeCallbacks(mediaChanged);if(scanSignal!=null)scanSignal.cancel();cancelCatalogTask(pendingScan);cancelCatalogTask(pendingQuery);cancelViewerTask();for(ThumbRequest request:new ArrayList<>(pendingThumbs.values()))request.cancel();pendingThumbs.clear();search.removeCallbacks(searchAction);catalogWorker.shutdownNow();viewerWorker.shutdownNow();thumbs.shutdownNow();cache.evictAll();super.onDestroy();}
+    @Override protected void onDestroy(){destroyed=true;copyCancelled=true;pendingRename=null;fileWorker.shutdownNow();if(copyDialog!=null){copyDialog.dismiss();copyDialog=null;}if(activeViewer!=null){activeViewer.dismiss();activeViewer=null;}if(timeline!=null)timeline.cancelMotion();ui.removeCallbacks(mediaChanged);if(scanSignal!=null)scanSignal.cancel();cancelCatalogTask(pendingScan);cancelCatalogTask(pendingQuery);cancelViewerTask();for(ThumbRequest request:new ArrayList<>(pendingThumbs.values()))request.cancel();pendingThumbs.clear();search.removeCallbacks(searchAction);catalogWorker.shutdownNow();viewerWorker.shutdownNow();thumbs.shutdownNow();cache.evictAll();super.onDestroy();}
 }
