@@ -1,6 +1,6 @@
 # Gallery RS — Product backlog
 
-Owner: technical/product direction delegated by Adolfo. Priority: P0 mandatory, P1 important, P2 optional. Status: RC1 accepted for the tested phone (9/9 Rust tests, Docker APK generated, 12/12 user checks). RC2 Cargo.lock committed; RC2.1 first-launch permission request pending local build and device verification; other Android versions and large libraries remain unverified. No RC is accepted until build and device gates pass.
+Owner: technical/product direction delegated by Adolfo. Priority: P0 mandatory, P1 important, P2 optional. Status: RC1 accepted for the tested phone (9/9 Rust tests, Docker APK generated, 12/12 user checks). RC2 Cargo.lock committed; RC2.1 6/6 user acceptance checks passed; RC3 performance implementation pending local build and device verification; other Android versions and large libraries remain unverified. No RC is accepted until build and device gates pass.
 
 | ID | Target | Priority | Scope and acceptance |
 |---|---|---|---|
