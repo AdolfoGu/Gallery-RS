@@ -12,12 +12,12 @@ import android.text.TextUtils;
 import android.util.*;
 import android.view.*;
 import android.widget.*;
-import androidx.annotation.RequiresApi;
+import android.annotation.TargetApi;
 import java.util.*;
 import java.util.concurrent.*;
 
 /** Separate public-trash surface. State never crosses into the authenticated vault. */
-@RequiresApi(30)
+@TargetApi(Build.VERSION_CODES.R)
 public final class TrashActivity extends Activity{
     private final Handler ui=new Handler(Looper.getMainLooper());
     private final ExecutorService worker=Executors.newSingleThreadExecutor();

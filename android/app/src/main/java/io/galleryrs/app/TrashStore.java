@@ -12,12 +12,12 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.CancellationSignal;
 import android.provider.MediaStore;
-import androidx.annotation.RequiresApi;
+import android.annotation.TargetApi;
 import java.io.IOException;
 import java.util.*;
 
 /** Public, platform-owned trash only. No direct file deletion, private storage or broad grants. */
-@RequiresApi(30)
+@TargetApi(Build.VERSION_CODES.R)
 final class TrashStore {
     static final int MAX_BATCH=100, MAX_EMPTY=2000;
     private final Context context;

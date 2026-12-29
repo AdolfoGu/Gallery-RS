@@ -168,3 +168,5 @@ RC3.3: user acceptance 8/8 (advance, temporary speed, release, indicators, publi
 
 ## RC3.4 — Recycle Bin Management
 RC3.3.1 reported working. Public trash Android 11+: visible trashed rows only, mounted volume and existing grants, thumbnails when provider allows, expiry, individual/batch restore/delete and empty visible snapshot. Confirm exact row and scope before requesting system mutation; provider controls actual result and expiry. Test disposable photos/videos, cancellation, partial permissions, revoked access, changed/expired items, empty state, mixed volumes, 100/2000 limits, drag selection, themes/orientation, vault isolation, no regression. No direct resolver delete/update for trash. Local Docker/Lint/device validation pending; no CI.
+
+RC3.4 build correction: user's local javac reported missing androidx.annotation.RequiresApi in TrashStore and TrashActivity. Use SDK-provided android.annotation.TargetApi(Build.VERSION_CODES.R) instead; existing MainActivity API 30 launch guard and TrashActivity early finish on API 29 remain. No dependency, permission or behavior changes. Local rebuild and Lint pending.
