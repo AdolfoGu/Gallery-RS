@@ -144,7 +144,9 @@ mod tests {
     fn indexed(id:u8,generation:i64)->Media {
         let mut m=item(id,"Foto.jpg","DCIM/","image/jpeg",1);
         m.uri=format!("content://media/external_primary/images/media/{id}");
-        m.volume="external_primary".into();m.generation=generation;m
+        m.volume="external_primary".into();
+        m.album_id=format!("{}|{}",m.volume,m.album);
+        m.relative_path=m.album.clone();m.generation=generation;m
     }
     fn key(m:&Media)->IndexKey{IndexKey{uri:m.uri.clone(),generation:m.generation}}
     #[test] fn index_reuses_only_current_generations(){
