@@ -122,3 +122,9 @@ Pending Docker and device acceptance. Use disposable fixtures only. Test PIN set
 
 ### RC2.3.1 — Biometric correction
 User reports compilation fixed by explicit API 30 guard, PIN works but fingerprint fails. Move authenticated decryption AAD after CryptoObject authorization, separate BIOMETRIC_STRONG and DEVICE_CREDENTIAL prompts, defer accepted result until resumed (wipe on stop), reject stale callbacks and show OS error code or exception type without secrets. Preserve master key, PIN and records. Pending local Docker and real phone verification. No security downgrades, no new permissions/dependencies or CI.
+
+### RC2.3.1 user result
+7/7 passed: PIN, fingerprint enrollment/unlock, phone credential, cancel, background lock, existing records. No large-file or independent security tests reported.
+
+## RC2.4 — LUMEN Private Album & Recovery
+User requests 2 GB files and access security only, no additional content encryption. New app-private unencrypted records, old encrypted format retained. Import and recovery 128 KiB streaming with long byte counters, SHA-256 readback, pending destination publication, no source removal. FileDataSource for new private videos. Test disposable 2+ GB media, seek, cancel, disk full, restart, original unchanged, legacy preview/recovery, PIN/phone auth and lock, private data not indexed by MediaStore, existing/new recovery album, destination collision and failed recovery. Debug APK/root can access app private files outside UI gate; no backup. Device build/acceptance pending. No CI. True move deferred to RC2.5.

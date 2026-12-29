@@ -1,6 +1,9 @@
 package io.galleryrs.app;
 
 import android.content.Context;
+import android.content.ContentValues;
+import android.provider.MediaStore;
+import java.security.MessageDigest;
 import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.net.Uri;
@@ -18,7 +21,7 @@ import java.util.function.BooleanSupplier;
 import javax.crypto.*;
 import javax.crypto.spec.*;
 
-/** Versioned private encrypted records. No plaintext files, MediaStore entries or exported providers. */
+/** App-private media, no exported provider. Legacy encrypted records remain readable. */
 final class VaultStore {
     static final int LIMIT=24*1024*1024, MAX_BATCH=20;
     private static final int ITER=600000;
@@ -34,7 +37,7 @@ final class VaultStore {
     }
     boolean configured(){return prefs.contains("pin_wrap");}
     boolean bioConfigured(){return prefs.contains("bio_wrap");}
-    boolean hasRecords(){String[] names=dir.list((d,n)->n.endsWith(".vlt"));return names!=null&&names.length>0;}
+    boolean hasRecords(){String[] names=dir.list((d,n)->n.endsWith(".vlt")||n.endsWith(".private"));return names!=null&&names.length>0;}
     static byte[] random(int count){byte[] b=new byte[count];RANDOM.nextBytes(b);return b;}
     static void wipe(byte[] b){if(b!=null)Arrays.fill(b,(byte)0);}
     static boolean validPin(char[] pin){if(pin.length<6||pin.length>12)return false;for(char c:pin)if(c<'0'||c>'9')return false;return true;}
@@ -125,8 +128,9 @@ final class VaultStore {
         if(master.length!=32){wipe(master);throw new IOException("Clave inválida");}return master;
     }
     static final class Entry {
-        final String id,name,mime;final long size;
-        Entry(String id,String name,String mime,long size){this.id=id;this.name=name;this.mime=mime;this.size=size;}
+        final String id,name,mime;final long size;final boolean privateFile;
+        Entry(String id,String name,String mime,long size){this(id,name,mime,size,false);}
+        Entry(String id,String name,String mime,long size,boolean privateFile){this.id=id;this.name=name;this.mime=mime;this.size=size;this.privateFile=privateFile;}
     }
     private static byte[] readLimited(InputStream in,int max,BooleanSupplier allowed)throws Exception{
         class WipeableBuffer extends ByteArrayOutputStream { void erase(){VaultStore.wipe(buf);reset();} }
@@ -157,8 +161,12 @@ final class VaultStore {
     }
     List<Entry> entries(byte[] key)throws Exception{
         ArrayList<Entry> result=new ArrayList<>();
-        File[] files=dir.listFiles((d,n)->n.endsWith(".vlt"));if(files==null)return result;
+        File[] files=dir.listFiles((d,n)->n.endsWith(".vlt")||n.endsWith(".private"));if(files==null)return result;
         for(File f:files){
+            if(f.getName().endsWith(".private")){
+                result.add(privateMetadata(f.getName().substring(0,f.getName().length()-8)));
+                continue;
+            }
             String id=f.getName().substring(0,f.getName().length()-4);
             try(DataInputStream in=new DataInputStream(new BufferedInputStream(new FileInputStream(file(id))))){
                 if(in.readInt()!=0x4c565431)throw new IOException("Versión inválida");
@@ -178,37 +186,137 @@ final class VaultStore {
             return plain;
         }
     }
+    private static void requireActive(BooleanSupplier allowed)throws IOException{
+        if(Thread.currentThread().isInterrupted()||!allowed.getAsBoolean())throw new IOException("Operación cancelada");
+    }
+    private static void requireKey(byte[] key)throws IOException{
+        if(key==null||key.length!=32)throw new IOException("Bóveda bloqueada");
+    }
+    private File record(String id)throws IOException{
+        if(!id.matches("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"))throw new IOException("Identificador inválido");
+        return new File(dir,id+".private");
+    }
+    private JSONObject privateInfo(String id)throws Exception{
+        File meta=new File(record(id),"meta.json");
+        if(!meta.isFile()||meta.length()>65536)throw new IOException("Registro inválido");
+        try(InputStream in=new FileInputStream(meta)){
+            byte[] b=readLimited(in,65536,()->true);
+            try{return new JSONObject(new String(b,java.nio.charset.StandardCharsets.UTF_8));}
+            finally{wipe(b);}
+        }
+    }
+    private Entry privateMetadata(String id)throws Exception{
+        JSONObject o=privateInfo(id);
+        String mime=o.getString("mime");long size=o.getLong("size");
+        File data=new File(record(id),"media");
+        if(size<=0||!data.isFile()||data.length()!=size||!(mime.startsWith("image/")||mime.startsWith("video/")))throw new IOException("Archivo privado inválido");
+        return new Entry(id,o.getString("name"),mime,size,true);
+    }
+    File privateMedia(Entry entry,byte[] key)throws Exception{
+        requireKey(key);
+        if(!entry.privateFile)throw new IOException("Formato anterior");
+        Entry current=privateMetadata(entry.id);
+        if(current.size!=entry.size||!current.mime.equals(entry.mime)||!current.name.equals(entry.name))throw new IOException("Archivo cambió");
+        return new File(record(entry.id),"media");
+    }
+    private static long stream(InputStream in,OutputStream out,MessageDigest hash,BooleanSupplier allowed)throws Exception{
+        if(in==null)throw new IOException("No se pudo abrir el archivo");
+        byte[] buffer=new byte[128*1024];long total=0;
+        try{
+            int n;while((n=in.read(buffer))!=-1){
+                requireActive(allowed);if(n==0)continue;
+                if(out!=null)out.write(buffer,0,n);hash.update(buffer,0,n);total+=n;
+            }
+            requireActive(allowed);return total;
+        }finally{wipe(buffer);}
+    }
     void importCopy(Uri uri,byte[] key,BooleanSupplier allowed)throws Exception{
-        if(!allowed.getAsBoolean()||!"content".equals(uri.getScheme())||!"media".equals(uri.getAuthority()))throw new IOException("Origen inválido");
+        requireKey(key);requireActive(allowed);
+        if(!"content".equals(uri.getScheme())||!"media".equals(uri.getAuthority()))throw new IOException("Origen inválido");
         String mime=context.getContentResolver().getType(uri);
         if(mime==null||!(mime.startsWith("image/")||mime.startsWith("video/")))throw new IOException("Formato no compatible");
-        String name="Archivo";
+        String name="Archivo";long expected=-1;
         try(Cursor c=context.getContentResolver().query(uri,new String[]{OpenableColumns.DISPLAY_NAME,OpenableColumns.SIZE},null,null,null)){
             if(c==null||!c.moveToFirst())throw new IOException("Archivo no disponible");
-            if(!c.isNull(0))name=c.getString(0);if(!c.isNull(1)&&c.getLong(1)>LIMIT)throw new IOException("Archivo supera 24 MiB");
+            if(!c.isNull(0))name=c.getString(0);if(!c.isNull(1))expected=c.getLong(1);
         }
         if(!dir.isDirectory()&&!dir.mkdirs())throw new IOException("No se pudo crear almacenamiento privado");
-        byte[] plain=null,meta=null,verified=null;
-        String id=UUID.randomUUID().toString();File tmp=new File(dir,id+".tmp"),target=file(id);
+        if(expected>0&&expected>dir.getUsableSpace())throw new IOException("Espacio insuficiente");
+        String id=UUID.randomUUID().toString();File tmp=new File(dir,id+".staging"),target=record(id);
+        if(!tmp.mkdir())throw new IOException("No se pudo preparar la copia");
+        File data=new File(tmp,"media"),meta=new File(tmp,"meta.json");
         try{
-            try(InputStream in=context.getContentResolver().openInputStream(uri)){
-                if(in==null)throw new IOException("Archivo no disponible");plain=readLimited(in,LIMIT,allowed);
+            MessageDigest digest=MessageDigest.getInstance("SHA-256");long size;
+            try(InputStream in=context.getContentResolver().openInputStream(uri);FileOutputStream out=new FileOutputStream(data)){
+                size=stream(in,out,digest,allowed);out.flush();out.getFD().sync();
             }
-            if(plain.length==0)throw new IOException("Archivo vacío");
-            JSONObject o=new JSONObject();o.put("name",name);o.put("mime",mime);o.put("size",plain.length);
-            meta=o.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
-            byte[] header=pack(cipher(Cipher.ENCRYPT_MODE,new SecretKeySpec(key,"AES"),null),meta,id+":meta");
-            byte[] body=pack(cipher(Cipher.ENCRYPT_MODE,new SecretKeySpec(key,"AES"),null),plain,id+":data");
-            try(FileOutputStream fos=new FileOutputStream(tmp);DataOutputStream out=new DataOutputStream(new BufferedOutputStream(fos))){
-                out.writeInt(0x4c565431);out.writeInt(header.length);out.write(header);out.writeInt(body.length);out.write(body);out.flush();fos.getFD().sync();
+            if(size<=0)throw new IOException("Archivo vacío");
+            byte[] sourceHash=digest.digest();MessageDigest check=MessageDigest.getInstance("SHA-256");
+            try(InputStream in=new FileInputStream(data)){
+                if(stream(in,null,check,allowed)!=size||!MessageDigest.isEqual(sourceHash,check.digest()))throw new IOException("Verificación fallida");
             }
-            try(DataInputStream in=new DataInputStream(new BufferedInputStream(new FileInputStream(tmp)))){
-                if(in.readInt()!=0x4c565431)throw new IOException("Versión inválida");
-                Entry actual=metadata(id,readPart(in,65536),key);
-                verified=unpack(new SecretKeySpec(key,"AES"),readPart(in,LIMIT+28),id+":data");
-                if(in.read()!=-1||actual.size!=plain.length||!actual.name.equals(name)||!actual.mime.equals(mime)||!java.security.MessageDigest.isEqual(plain,verified))throw new IOException("Verificación fallida");
+            JSONObject o=new JSONObject();o.put("name",name);o.put("mime",mime);o.put("size",size);o.put("sha256",b64(sourceHash));
+            try(FileOutputStream out=new FileOutputStream(meta)){out.write(o.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));out.flush();out.getFD().sync();}
+            requireActive(allowed);
+            if(target.exists()||!tmp.renameTo(target))throw new IOException("No se pudo publicar la copia");
+        }finally{
+            // Only staging data belonging to this attempted import. Never remove source or committed records.
+            if(tmp.exists()){data.delete();meta.delete();tmp.delete();}
+        }
+    }
+    List<String> recoveryDestinations(Entry entry,BooleanSupplier allowed)throws Exception{
+        TreeSet<String> paths=new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        Uri[] collections={MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY),MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)};
+        for(Uri collection:collections){
+            requireActive(allowed);
+            try(Cursor c=context.getContentResolver().query(collection,new String[]{MediaStore.MediaColumns.RELATIVE_PATH},null,null,null)){
+                if(c!=null)while(c.moveToNext()){
+                    requireActive(allowed);String path=c.getString(0);
+                    if(MediaFileOps.compatiblePath(path,entry.mime))paths.add(path);
+                }
+            }catch(SecurityException ignored){/* Only show accessible destinations. */}
+        }
+        return new ArrayList<>(paths);
+    }
+    void recoverCopy(Entry entry,byte[] key,String path,BooleanSupplier allowed)throws Exception{
+        requireKey(key);requireActive(allowed);
+        if(!MediaFileOps.compatiblePath(path,entry.mime))throw new IOException("Álbum no compatible");
+        android.content.ContentResolver resolver=context.getContentResolver();
+        Uri collection=entry.mime.startsWith("image/")?MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY):MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
+        byte[] legacy=null;Uri created=null;boolean published=false;
+        try{
+            File source=entry.privateFile?privateMedia(entry,key):null;
+            byte[] expectedHash=entry.privateFile?un64(privateInfo(entry.id).getString("sha256")):null;
+            if(source==null)legacy=read(entry,key);
+            String name=entry.name;
+            if(!MediaFileOps.validName(name)){
+                String ext=android.webkit.MimeTypeMap.getSingleton().getExtensionFromMimeType(entry.mime);
+                name="Recuperado-"+entry.id.substring(0,8)+(ext==null?"":"."+ext);
             }
-            if(!allowed.getAsBoolean()||target.exists()||!tmp.renameTo(target))throw new IOException("No se pudo publicar la copia");
-        }finally{wipe(plain);wipe(meta);wipe(verified);if(tmp.exists())tmp.delete();}
+            ContentValues values=new ContentValues();
+            values.put(MediaStore.MediaColumns.DISPLAY_NAME,name);
+            values.put(MediaStore.MediaColumns.MIME_TYPE,entry.mime);
+            values.put(MediaStore.MediaColumns.RELATIVE_PATH,path);
+            values.put(MediaStore.MediaColumns.IS_PENDING,1);
+            requireActive(allowed);created=resolver.insert(collection,values);
+            if(created==null)throw new IOException("No se pudo crear el destino");
+            MessageDigest hash=MessageDigest.getInstance("SHA-256");long size;
+            try(InputStream in=source!=null?new FileInputStream(source):new ByteArrayInputStream(legacy);OutputStream out=resolver.openOutputStream(created,"w")){
+                if(out==null)throw new IOException("No se pudo escribir el destino");
+                size=stream(in,out,hash,allowed);out.flush();
+            }
+            byte[] digest=hash.digest();
+            if(size!=entry.size||(expectedHash!=null&&!MessageDigest.isEqual(digest,expectedHash)))throw new IOException("El contenido de origen no coincide");
+            MessageDigest check=MessageDigest.getInstance("SHA-256");
+            try(InputStream in=resolver.openInputStream(created)){
+                if(stream(in,null,check,allowed)!=size||!MessageDigest.isEqual(digest,check.digest()))throw new IOException("La copia no pudo verificarse");
+            }
+            requireActive(allowed);ContentValues ready=new ContentValues();ready.put(MediaStore.MediaColumns.IS_PENDING,0);
+            if(resolver.update(created,ready,null,null)!=1)throw new IOException("No se pudo publicar la recuperación");
+            published=true;
+        }finally{
+            wipe(legacy);
+            if(created!=null&&!published)try{resolver.delete(created,null,null);}catch(RuntimeException ignored){}
+        }
     }
 }

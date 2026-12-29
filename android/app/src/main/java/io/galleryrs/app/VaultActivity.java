@@ -17,6 +17,9 @@ import androidx.annotation.OptIn;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.datasource.ByteArrayDataSource;
+import androidx.media3.datasource.FileDataSource;
+import androidx.media3.datasource.DataSource;
+import java.io.File;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.source.ProgressiveMediaSource;
 import androidx.media3.ui.PlayerView;
@@ -89,7 +92,7 @@ public final class VaultActivity extends Activity {
         else pendingAuthMessage=message;
     }
     private void lockedScreen(){
-        page("Bóveda privada");root.addView(text("Archivos cifrados · Solo en este dispositivo",14));
+        page("Bóveda privada");root.addView(text("Archivos privados · Solo en este dispositivo",14));
         boolean create=!store.configured();
         if(create&&store.hasRecords()){root.addView(text("No se encontró la configuración de la bóveda. No se crearán claves nuevas ni se eliminarán archivos.",15));root.addView(button("Volver",this::finish));return;}
         if(create)root.addView(text("Crea un PIN de 6 a 12 dígitos. Si pierdes el PIN y el acceso del teléfono, no podremos recuperar las copias. Desinstalar o borrar datos elimina la bóveda.",14));
@@ -180,9 +183,9 @@ public final class VaultActivity extends Activity {
         if(fingerprintAvailable())root.addView(button(store.bioConfigured()?"Volver a configurar huella":"Activar huella dactilar",()->authenticate(true,true)));
         if(credentialAvailable())root.addView(button("Configurar bloqueo del teléfono",()->authenticate(true,false)));
         if(!phoneAvailable()&&Build.VERSION.SDK_INT>=30)root.addView(text("Autenticación segura del teléfono no disponible (código "+authStatus(AUTH)+").",13));
-        root.addView(text("Copia cifrada de hasta 24 MiB por archivo. Los originales permanecen en la galería; el traslado y la recuperación se añadirán después.",14));
+        root.addView(text("Almacenamiento privado sin cifrado adicional para nuevas copias. Los originales permanecen en la galería. Puedes recuperar una copia al álbum que elijas.",14));
         if(!imports.isEmpty()){
-            root.addView(button("Guardar "+imports.size()+" copias cifradas",this::confirmImport));
+            root.addView(button("Guardar "+imports.size()+" copias privadas",this::confirmImport));
             root.addView(button("Cancelar importación",()->{imports.clear();showContents();}));
         }
         TextView status=text("Leyendo archivos…",14);root.addView(status);
@@ -200,54 +203,110 @@ public final class VaultActivity extends Activity {
                     @Override public View getView(int p,View row,android.view.ViewGroup parent){TextView t=(TextView)super.getView(p,row,parent);t.setTextColor(0xffeef1f8);return t;}
                 });
                 list.setOnItemClickListener((a,v,p,id)->openEntry(result.get(p)));
+                list.setOnItemLongClickListener((a,v,p,id)->{chooseRecovery(result.get(p));return true;});
             });
         });
     }
     private void confirmImport(){
         if(key==null||busy||imports.isEmpty())return;
-        new AlertDialog.Builder(this).setTitle("Guardar copias cifradas").setMessage("Los originales NO se ocultarán ni se borrarán todavía. Usa archivos de prueba. La bóveda es local y no tiene respaldo.")
+        new AlertDialog.Builder(this).setTitle("Guardar copias privadas").setMessage("Los archivos nuevos no tendrán cifrado adicional. Los originales NO se ocultarán ni se borrarán todavía. Usa archivos de prueba. La bóveda es local y no tiene respaldo.")
             .setNegativeButton("Cancelar",null).setPositiveButton("Guardar",(d,w)->importFiles()).show();
     }
     private void importFiles(){
         if(key==null||busy||!resumed)return;
         busy=true;final int token=epoch;byte[] session=key.clone();ArrayList<String> requested=new ArrayList<>(imports);imports.clear();
-        page("Guardando copias cifradas");root.addView(text("Verificando integridad. Los originales permanecen intactos.",15));root.addView(button("Cancelar y bloquear",this::lock));
+        page("Guardando copias privadas");root.addView(text("Verificando integridad. Los originales permanecen intactos.",15));root.addView(button("Cancelar y bloquear",this::lock));
         worker.submit(()->{
-            int count=0;try{for(String uri:requested){if(token!=epoch||!resumed)break;store.importCopy(Uri.parse(uri),session,()->token==epoch&&resumed);count++;}}catch(Exception|OutOfMemoryError ignored){}finally{VaultStore.wipe(session);}
-            final int done=count;ui.post(()->{if(token!=epoch||key==null||!resumed)return;busy=false;showContents();notice(done+" de "+requested.size()+" copias verificadas. Los originales se conservan.");});
+            int count=0;String failure="";
+            try{for(String uri:requested){if(token!=epoch||!resumed)break;store.importCopy(Uri.parse(uri),session,()->token==epoch&&resumed);count++;}}
+            catch(Exception|OutOfMemoryError e){failure=e instanceof java.io.IOException?e.getMessage():"No se pudo completar la copia.";}finally{VaultStore.wipe(session);}
+            final int done=count;final String error=failure;ui.post(()->{if(token!=epoch||key==null||!resumed)return;busy=false;showContents();notice(done+" de "+requested.size()+" copias verificadas. Los originales se conservan."+(error.isEmpty()?"":" "+error));});
+        });
+    }
+    private void chooseRecovery(VaultStore.Entry entry){
+        if(key==null||busy||!resumed)return;
+        closePreview();busy=true;final int token=epoch;
+        worker.submit(()->{
+            List<String> choices=null;try{choices=store.recoveryDestinations(entry,()->token==epoch&&resumed);}catch(Exception ignored){}
+            List<String> result=choices;
+            ui.post(()->{
+                if(token!=epoch||key==null||!resumed)return;busy=false;
+                if(result==null){notice("No se pudieron consultar los álbumes.");return;}
+                ArrayList<String> labels=new ArrayList<>();labels.add("+ Crear álbum nuevo");labels.addAll(result);
+                new AlertDialog.Builder(this).setTitle("Recuperar copia a álbum").setItems(labels.toArray(new String[0]),(d,n)->{
+                    if(token!=epoch||key==null||!resumed)return;
+                    if(n==0)askRecoveryAlbum(entry);else confirmRecovery(entry,result.get(n-1));
+                }).setNegativeButton("Cancelar",null).show();
+            });
+        });
+    }
+    private void askRecoveryAlbum(VaultStore.Entry entry){
+        if(key==null||busy||!resumed)return;
+        EditText field=new EditText(this);field.setSingleLine(true);field.setText("Gallery RS Recuperados");field.setSelectAllOnFocus(true);
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Crear álbum").setView(field).setNegativeButton("Cancelar",null).setPositiveButton("Continuar",null).create();
+        final int token=epoch;
+        dialog.setOnShowListener(d->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+            if(token!=epoch||key==null||!resumed){dialog.dismiss();return;}
+            String name=field.getText().toString().trim();
+            if(!MediaFileOps.validName(name)){field.setError("Nombre inválido");return;}
+            dialog.dismiss();confirmRecovery(entry,(entry.mime.startsWith("image/")?"Pictures/":"Movies/")+name+"/");
+        }));dialog.show();
+    }
+    private void confirmRecovery(VaultStore.Entry entry,String path){
+        if(key==null||busy||!resumed)return;final int token=epoch;
+        new AlertDialog.Builder(this).setTitle("Recuperar copia").setMessage("Se publicará una copia en "+path+" del almacenamiento interno. Será visible en otras galerías. La copia privada se conserva.")
+            .setNegativeButton("Cancelar",null).setPositiveButton("Recuperar",(d,n)->{if(token==epoch)recover(entry,path);}).show();
+    }
+    private void recover(VaultStore.Entry entry,String path){
+        if(key==null||busy||!resumed)return;
+        busy=true;final int token=epoch;byte[] session=key.clone();
+        page("Recuperando archivo");root.addView(text("Copiando y verificando SHA-256. El archivo privado se conserva.",15));root.addView(button("Cancelar y bloquear",this::lock));
+        worker.submit(()->{
+            String message;
+            try{store.recoverCopy(entry,session,path,()->token==epoch&&resumed);message="Copia recuperada y verificada.";}
+            catch(Exception|OutOfMemoryError e){message="No se pudo completar la recuperación. El archivo privado se conserva.";}
+            finally{VaultStore.wipe(session);}
+            final String result=message;
+            ui.post(()->{if(token!=epoch||key==null||!resumed)return;busy=false;showContents();notice(result);});
         });
     }
     private void openEntry(VaultStore.Entry entry){
         if(key==null||busy||!resumed)return;
         busy=true;final int token=epoch;byte[] session=key.clone();
         worker.submit(()->{
-            byte[] bytes=null;Bitmap bitmap=null;
+            byte[] bytes=null;Bitmap bitmap=null;File privateFile=null;
             try{
-                bytes=store.read(entry,session);
+                if(entry.privateFile)privateFile=store.privateMedia(entry,session);else bytes=store.read(entry,session);
                 if(entry.mime.startsWith("image/")){
-                    bitmap=ImageDecoder.decodeBitmap(ImageDecoder.createSource(java.nio.ByteBuffer.wrap(bytes)),(decoder,info,source)->{
+                    ImageDecoder.Source source=privateFile!=null?ImageDecoder.createSource(privateFile):ImageDecoder.createSource(java.nio.ByteBuffer.wrap(bytes));
+                    bitmap=ImageDecoder.decodeBitmap(source,(decoder,info,src)->{
                         int w=info.getSize().getWidth(),h=info.getSize().getHeight();double r=Math.min(1d,Math.min(2048d/Math.max(w,h),Math.sqrt(4000000d/((double)w*h))));
                         decoder.setTargetSize(Math.max(1,(int)(w*r)),Math.max(1,(int)(h*r)));
                     });VaultStore.wipe(bytes);bytes=null;
                 }
-            }catch(Exception|OutOfMemoryError e){VaultStore.wipe(bytes);bytes=null;bitmap=null;}finally{VaultStore.wipe(session);}
-            byte[] data=bytes;Bitmap image=bitmap;
-            ui.post(()->{if(token!=epoch||key==null||!resumed){VaultStore.wipe(data);return;}busy=false;if(data==null&&image==null){notice("No se pudo abrir el archivo.");return;}showPreview(entry,data,image);});
+            }catch(Exception|OutOfMemoryError e){VaultStore.wipe(bytes);bytes=null;bitmap=null;privateFile=null;}finally{VaultStore.wipe(session);}
+            byte[] data=bytes;Bitmap image=bitmap;File file=privateFile;
+            ui.post(()->{if(token!=epoch||key==null||!resumed){VaultStore.wipe(data);return;}busy=false;if(data==null&&image==null&&file==null){notice("No se pudo abrir el archivo.");return;}showPreview(entry,data,image,file);});
         });
     }
-    private void showPreview(VaultStore.Entry entry,byte[] data,Bitmap image){
+    private void showPreview(VaultStore.Entry entry,byte[] data,Bitmap image,File file){
         closePreview();Dialog dialog=new Dialog(this,android.R.style.Theme_Material_NoActionBar_Fullscreen);preview=dialog;
         LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);panel.setBackgroundColor(Color.BLACK);
         panel.addView(button("Volver a la bóveda",this::closePreview));
+        panel.addView(button("Recuperar copia a álbum",()->chooseRecovery(entry)));
         if(image!=null){previewImage=new ImageView(this);previewImage.setScaleType(ImageView.ScaleType.FIT_CENTER);previewImage.setImageBitmap(image);panel.addView(previewImage,new LinearLayout.LayoutParams(-1,0,1));}
         else{
             videoBytes=data;playerView=new PlayerView(this);panel.addView(playerView,new LinearLayout.LayoutParams(-1,0,1));
             try{player=new ExoPlayer.Builder(this).build();playerView.setPlayer(player);
-                player.setMediaSource(new ProgressiveMediaSource.Factory(()->new ByteArrayDataSource(data)).createMediaSource(MediaItem.fromUri(Uri.parse("memory://lumen/private"))));
+                DataSource.Factory factory=file!=null?FileDataSource::new:()->new ByteArrayDataSource(data);
+                Uri source=file!=null?Uri.fromFile(file):Uri.parse("memory://lumen/private");
+                player.setMediaSource(new ProgressiveMediaSource.Factory(factory).createMediaSource(MediaItem.fromUri(source)));
                 player.prepare();player.setPlayWhenReady(false);
             }catch(RuntimeException e){closePreview();notice("Video no compatible.");return;}
         }
-        dialog.setContentView(panel);dialog.setOnDismissListener(d->closePreview());dialog.show();
-        if(dialog.getWindow()!=null){dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);dialog.getWindow().setLayout(-1,-1);}
+        dialog.setContentView(panel);dialog.setOnDismissListener(d->closePreview());
+        if(dialog.getWindow()!=null)dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        dialog.show();
+        if(dialog.getWindow()!=null)dialog.getWindow().setLayout(-1,-1);
     }
 }

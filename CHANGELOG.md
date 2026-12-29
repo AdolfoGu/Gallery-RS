@@ -1,6 +1,13 @@
 # Changelog
 
-## 0.3.0 RC2.3.1 — LUMEN Vault biometric fix (pending validation)
+## 0.3.0 RC2.4 — LUMEN Private Album & Recovery (pending validation)
+
+- New app-private media without additional content encryption, legacy encrypted records preserved.
+- Streaming import and recovery with SHA-256, no artificial 24 MiB cap on new media, private file video playback. 2 GB target pending device test.
+- Recovery copies to existing/new compatible primary-storage album; sources preserved. Real move deferred to RC2.5. No new permissions or CI.
+- RC2.3.1 authentication accepted 7/7.
+
+## 0.3.0 RC2.3.1 — LUMEN Vault biometric fix (user accepted 7/7)
 
 - Explicit Android 11 API guard; distinct strong biometric and device credential prompts.
 - Defer authenticated cipher data until authentication and display unlocked contents only while resumed; wipe on stop.

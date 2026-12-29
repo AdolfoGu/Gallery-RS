@@ -38,3 +38,6 @@ Photo/video toolbar overflow shares rename/copy/move actions with selection. Des
 
 ## 0.3 RC2.3 — LUMEN Vault
 Private activity with secure window, separate lock screen, PIN plus optional system authentication and authenticated encrypted storage. First delivery copies only; no plaintext persistent previews, no source removal, no export until next stage. Dedicated list and preview, max 24 MiB/file. Device-bound keys and no backups.
+
+## 0.3 RC2.4 — Private album & recovery
+New media is app-private but not additionally encrypted, per user request. Authentication and secure window retained. Legacy encrypted entries stay readable. Stream 128 KiB transfers, long byte counts, SHA-256 verification, file-based video playback, recovery copy to compatible existing/new primary-storage album. Actual hiding by removing originals deferred to RC2.5 after acceptance. No public file provider or backup.

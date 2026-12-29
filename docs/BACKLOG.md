@@ -32,7 +32,8 @@ Owner: technical/product direction delegated by Adolfo. Priority: P0 mandatory, 
 | GR-049 | 0.3 RC2.1 | P0 | Optional Android 12+ media management and metadata permission setup; direct rename when writable; platform consent fallback; no broad storage/live location; remove duplicate app confirmation. Pending device acceptance. |
 | GR-048 | 0.3 RC2.2 | P0 | Existing/new album picker for copy/move, direct photo/video viewer actions, same-volume MediaStore RELATIVE_PATH move with Android 11+ batch consent, visible collision rejection and partial result. Cross-volume move deferred; Android 10 retains rename/copy. Pending device acceptance. |
 | GR-050 | 0.3 RC2.3 | P0 | Experimental encrypted private vault: PIN, optional phone authentication, authenticated encrypted copy import and read-only preview, lock on background, no source deletion. Validate on disposable fixtures. |
-| GR-051 | 0.3 RC2.4 | P0 | Vault recovery/export and verified move from gallery; no source removal before independently verified recovery, explicit system consent and failure tests. |
+| GR-051 | 0.3 RC2.4 | P0 | User requested app-private album without additional media encryption; preserve legacy encrypted records, streaming copy and recovery (2 GB target), private file playback, PIN/biometric gate; verify recovery before removal. Pending local validation. |
+| GR-052 | 0.3 RC2.5 | P0 | Verified move into/out of private album with explicit consent, crash/recovery tests and no premature source removal. |
 | GR-012 | 0.3 RC3 | P0 | Trash/restore and permanent deletion with explicit confirmation; fail safely on denial; test only synthetic fixtures initially. |
 | GR-046 | 0.3 RC4 | P0 | File safety regression audit: consent, collision handling, failed operations, source integrity, partial access, cancellation and no unintended modification. |
 | GR-013 | 0.4 RC1 | P0 | Rust-owned persistent local index (SQLite), incremental updates, paging; never expose ungranted media. |
