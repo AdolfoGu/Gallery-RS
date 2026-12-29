@@ -32,3 +32,6 @@ Pending local Docker build (14 Rust tests expected) and device verification.
 - Return from background, revoke access, check no stale data or thumbnails.
 - Open/close images repeatedly, use external video player, check offline mode.
 - Optional Android adb logcat -s GalleryRSPerf: record scan_ms/query_ms, item count, device model/OS. Compare RC2.1 only if comparable timing exists; no measured speedup claimed. Test 1k/10k real library if available; synthetic Rust 10k test is not device benchmark.
+
+## v0.1.0 RC3.1 — LUMEN Horizon
+Official launcher icon chosen by user; vector Android adaptation with adaptive and monochrome resources. Pending local Docker compile and device validation: correct icon in launcher and settings, circular/rounded masks without clipping, themed icon when supported, upgrade from previous build and all RC3 performance/regression checks. RC3 has not yet been reported accepted.

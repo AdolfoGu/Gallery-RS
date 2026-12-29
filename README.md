@@ -2,7 +2,7 @@
 
 Galería Android ligera, local y de código abierto con núcleo Rust y puente Java/JNI para MediaStore. Sin cuentas, backend, publicidad ni permiso INTERNET. Proyecto independiente de QuickPic, licencia MIT.
 
-**Estado:** v0.1.0 RC3 en desarrollo. RC1: 12/12 pruebas de aceptación. RC2.1: 6/6 pruebas de permisos y regresión reportadas por el usuario. Cargo.lock versionado. RC3 pendiente de compilación y pruebas. Android 10+ (API 29), SDK 35, ARM64 y ARMv7.
+**Estado:** v0.1.0 RC3.1 en desarrollo. RC1: 12/12 pruebas de aceptación. RC2.1: 6/6 pruebas de permisos y regresión reportadas por el usuario. Cargo.lock versionado. RC3/RC3.1 pendientes de validación. LUMEN Horizon es el icono oficial elegido por el usuario. Android 10+ (API 29), SDK 35, ARM64 y ARMv7.
 
 ## Compilar APK en Windows con Docker Desktop
 

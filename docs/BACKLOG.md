@@ -13,6 +13,7 @@ Owner: technical/product direction delegated by Adolfo. Priority: P0 mandatory, 
 | GR-029 | 0.1 RC2.1 | P0 | Request media read permissions automatically once on first launch with no access; respect denial and partial access, manual retry, no broad file access. |
 | GR-003 | 0.1 RC2 | P0 | Full/partial/denied/revoked access; only granted media appears, stale thumbnails cleared, safe rescan. |
 | GR-004 | 0.1 RC2 | P0 | Volume + album identity, URI-based data, orientation, sort, search and external video opening. |
+| GR-030 | 0.1 RC3.1 | P1 | Integrate approved LUMEN Horizon launcher icon with adaptive and themed resources; verify on device. |
 | GR-005 | 0.1 RC3 | P0 | Cancel stale work, bound cache and decoding, avoid full-resolution thumbnail decoding; benchmark 1k/10k items on named test device. |
 | GR-006 | 0.1 RC4 | P0 | Commit Cargo.lock, pin toolchain/deps where practical; document tested Android/device matrix and remaining limitations. |
 | GR-007 | 0.2 RC1 | P0 | Full-screen photo viewer; swipe, pinch, double-tap, rotation, safe downsampling; preserve selection and scroll. |
