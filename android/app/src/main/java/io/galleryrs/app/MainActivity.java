@@ -154,7 +154,7 @@ public final class MainActivity extends Activity {
         menu.getMenu().add(0,2,1,"Ordenar por");
         if(timelineMode())menu.getMenu().add(0,3,2,"Tamaño del mosaico");
         menu.setOnMenuItemClickListener(i->{
-            if(i.getItemId()==1)new AlertDialog.Builder(this).setTitle("Tipo de archivo").setSingleChoiceItems(new String[]{"Todo","Fotos","Videos"},"image".equals(kind)?1:"video".equals(kind)?2:0,(d,pos)->{kind=new String[]{"","image","video"}[pos];restorePosition=-1;renderCatalog(false);d.dismiss();}).setNegativeButton("Cancelar",null).show();
+            if(i.getItemId()==1)new AlertDialog.Builder(this).setTitle("Tipo de archivo").setSingleChoiceItems(new String[]{"Todo","Fotos","Videos"},"image".equals(kind)?1:"video".equals(kind)?2:0,(d,pos)->{kind=new String[]{"","image","video"}[pos];restorePosition=-1;restoreMedia=-1;renderCatalog(false);d.dismiss();}).setNegativeButton("Cancelar",null).show();
             else if(i.getItemId()==2)new AlertDialog.Builder(this).setTitle("Ordenar por").setSingleChoiceItems(new String[]{"Recientes","Antiguos","Nombre"},"oldest".equals(sort)?1:"name".equals(sort)?2:0,(d,pos)->{sort=new String[]{"newest","oldest","name"}[pos];restorePosition=-1;restoreMedia=-1;renderCatalog(false);d.dismiss();}).setNegativeButton("Cancelar",null).show();
             else chooseDensity();
             return true;
@@ -216,7 +216,7 @@ public final class MainActivity extends Activity {
             JSONObject item=(albumScreen?albumCards:items).optJSONObject(pos);if(item==null||!foreground||!publishedScope.equals(accessSnapshot()))return;
             if(albumScreen)switchSection(false,item.optString("id"),albumLabel(item));else open(item);
         });
-        timeline=new TimelineList();timeline.setDivider(null);timeline.setDividerHeight(0);timeline.setPadding(dp(3),0,dp(3),dp(4));timeline.setClipToPadding(false);timeline.setAdapter(new TimelineAdapter());timeline.setRecyclerListener(v->clearTileImages(v));content.addView(timeline,new LinearLayout.LayoutParams(-1,0,1));
+        timeline=new TimelineList();timeline.setItemsCanFocus(true);timeline.setDivider(null);timeline.setDividerHeight(0);timeline.setPadding(dp(3),0,dp(3),dp(4));timeline.setClipToPadding(false);timeline.setAdapter(new TimelineAdapter());timeline.setRecyclerListener(v->clearTileImages(v));content.addView(timeline,new LinearLayout.LayoutParams(-1,0,1));
         if(state!=null)search.setText(state.getString("search",""));
         refreshChrome();initialized=true;
     }
@@ -533,7 +533,7 @@ public final class MainActivity extends Activity {
         public Object getItem(int pos){return timelineRows.get(pos);}
         public long getItemId(int pos){return pos;}
         public boolean areAllItemsEnabled(){return false;}
-        public boolean isEnabled(int pos){return false;}
+        public boolean isEnabled(int pos){return timelineRows.get(pos).count>0;}
         public int getViewTypeCount(){return 2;}
         public int getItemViewType(int pos){return timelineRows.get(pos).count==0?0:1;}
         public View getView(int pos,View recycled,ViewGroup parent){
