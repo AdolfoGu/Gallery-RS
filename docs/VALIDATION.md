@@ -182,3 +182,5 @@ RC3.4.2 reported working. Reviewed MediaFileOps, VaultStore, VaultActivity, Main
 
 ## v0.3.0 — Internal closure
 RC4 user responded `listo sigamos`; treated as general functional acceptance on user's tested phone, not as evidence of all 22 checks or measured performance. VersionName 0.3.0, versionCode 38; source baseline from RC4, no runtime behavior changes. Add existing locked serde_json to dev-dependencies for Linux host test (the prior manifest declared it only for Android). Lockfile unchanged, verify cargo test --locked in Docker. Final build, Lint, APK verifier and signed in-place update with existing vault, permissions, trash preference and viewer smoke test pending. Do not uninstall or clear data. Android/version/device coverage and failure injection remain open; no public release or remote CI. Next v0.4.0 RC1 Smart Index.
+
+Final v0.3.0 build correction: local javac reported unavailable OsConstants.O_DIRECTORY. Open directory with public O_RDONLY, verify opened descriptor via Os.fstat/S_ISDIR, retain fsync and fail-closed handling. No format, dependency, permission or version change. Local build/Lint and device durability checks pending.

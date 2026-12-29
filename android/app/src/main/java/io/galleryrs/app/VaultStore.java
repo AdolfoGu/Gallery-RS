@@ -251,7 +251,9 @@ final class VaultStore {
     private static void syncDirectory(File folder)throws IOException{
         java.io.FileDescriptor fd=null;
         try{
-            fd=android.system.Os.open(folder.getAbsolutePath(),android.system.OsConstants.O_RDONLY|android.system.OsConstants.O_DIRECTORY,0);
+            // O_DIRECTORY is not part of Android's public SDK. Check the opened descriptor instead.
+            fd=android.system.Os.open(folder.getAbsolutePath(),android.system.OsConstants.O_RDONLY,0);
+            if(!android.system.OsConstants.S_ISDIR(android.system.Os.fstat(fd).st_mode))throw new IOException("La ruta privada no es un directorio");
             android.system.Os.fsync(fd);
         }catch(android.system.ErrnoException e){throw new IOException("No se pudo confirmar la persistencia de la copia privada",e);}
         finally{if(fd!=null)try{android.system.Os.close(fd);}catch(android.system.ErrnoException ignored){}}
