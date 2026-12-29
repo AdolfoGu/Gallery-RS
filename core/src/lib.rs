@@ -6,6 +6,8 @@ pub struct Media {
     pub uri: String,
     pub name: String,
     pub album: String,
+    #[serde(default)] pub album_id: String,
+    #[serde(default)] pub volume: String,
     pub mime: String,
     pub modified: i64,
 }
@@ -17,20 +19,21 @@ pub struct Query {
     #[serde(default)] pub sort: String,
 }
 #[derive(Debug, Serialize, PartialEq, Eq)]
-pub struct Album { pub name: String, pub count: usize }
+pub struct Album { pub id: String, pub name: String, pub volume: String, pub count: usize }
 #[derive(Debug, Serialize)]
 pub struct Catalog { pub items: Vec<Media>, pub albums: Vec<Album> }
 
 pub fn catalog(input: Vec<Media>, q: Query) -> Catalog {
     let mut seen = HashSet::new();
-    let mut counts = BTreeMap::<String, usize>::new();
+    let mut counts = BTreeMap::<String, (String, String, usize)>::new();
     let needle = q.text.trim().to_lowercase();
     let mut items = Vec::new();
     for mut m in input {
         if !m.uri.starts_with("content://") || !(m.mime.starts_with("image/") || m.mime.starts_with("video/")) || !seen.insert(m.uri.clone()) { continue; }
         if m.album.trim().is_empty() { m.album = "Sin álbum".into(); }
-        *counts.entry(m.album.clone()).or_default() += 1;
-        if !q.album.is_empty() && m.album != q.album { continue; }
+        if m.album_id.is_empty() { m.album_id = m.album.clone(); }
+        counts.entry(m.album_id.clone()).or_insert_with(|| (m.album.clone(), m.volume.clone(), 0)).2 += 1;
+        if !q.album.is_empty() && m.album_id != q.album { continue; }
         if q.kind == "image" && !m.mime.starts_with("image/") { continue; }
         if q.kind == "video" && !m.mime.starts_with("video/") { continue; }
         if !m.name.to_lowercase().contains(&needle) && !m.album.to_lowercase().contains(&needle) { continue; }
@@ -44,7 +47,7 @@ pub fn catalog(input: Vec<Media>, q: Query) -> Catalog {
         };
         cmp.then_with(|| a.uri.cmp(&b.uri))
     });
-    Catalog { items, albums: counts.into_iter().map(|(name,count)| Album { name, count }).collect() }
+    Catalog { items, albums: counts.into_iter().map(|(id,(name,volume,count))| Album { id, name, volume, count }).collect() }
 }
 
 #[cfg(target_os = "android")]
@@ -69,7 +72,7 @@ mod android {
 mod tests {
     use super::*;
     fn item(id: u8, name: &str, album: &str, mime: &str, modified: i64) -> Media {
-        Media { uri: format!("content://media/external/{id}"), name: name.into(), album: album.into(), mime: mime.into(), modified }
+        Media { uri: format!("content://media/external/{id}"), name: name.into(), album: album.into(), album_id: String::new(), volume: String::new(), mime: mime.into(), modified }
     }
     fn sample() -> Vec<Media> { vec![item(1,"Foto.jpg","Cámara","image/jpeg",1),item(2,"Video.mp4","Cámara","video/mp4",3),item(3,"Captura.png","Capturas","image/png",2)] }
     #[test] fn newest_first() { assert_eq!(catalog(sample(),Query::default()).items[0].name,"Video.mp4"); }
@@ -80,5 +83,22 @@ mod tests {
     #[test] fn duplicate_uris_removed() { let mut s=sample(); s.push(s[0].clone()); assert_eq!(catalog(s,Query::default()).items.len(),3); }
     #[test] fn rejects_non_media_and_non_content() { let mut s=sample(); let mut bad=item(4,"bad","Cámara","image/jpeg",4); bad.uri="file:///tmp/a".into(); s.push(bad); s.push(item(5,"note","Cámara","text/plain",5)); assert_eq!(catalog(s,Query::default()).items.len(),3); }
     #[test] fn oldest_first() { assert_eq!(catalog(sample(),Query{sort:"oldest".into(),..Default::default()}).items[0].name,"Foto.jpg"); }
+    #[test] fn same_album_path_on_different_volumes() {
+        let mut a=item(1,"A.jpg","DCIM/Camera/","image/jpeg",1);
+        a.album_id="external_primary|DCIM/Camera/".into(); a.volume="external_primary".into();
+        let mut b=item(2,"B.jpg","DCIM/Camera/","image/jpeg",2);
+        b.album_id="ABCD-1234|DCIM/Camera/".into(); b.volume="ABCD-1234".into();
+        let data=vec![a,b];
+        let result=catalog(data.clone(),Query::default());
+        assert_eq!(result.albums.len(),2);
+        assert!(result.albums.iter().all(|album| album.count==1));
+        let result=catalog(data,Query{album:"ABCD-1234|DCIM/Camera/".into(),..Default::default()});
+        assert_eq!(result.items.len(),1); assert_eq!(result.items[0].name,"B.jpg");
+    }
+    #[test] fn search_by_display_album_with_separate_id() {
+        let mut a=item(1,"A.jpg","Cámara","image/jpeg",1);
+        a.album_id="external_primary|DCIM/Camera/".into();
+        assert_eq!(catalog(vec![a],Query{text:"CÁMARA".into(),..Default::default()}).items.len(),1);
+    }
     #[test] fn name_sort() { assert_eq!(catalog(sample(),Query{sort:"name".into(),..Default::default()}).items[0].name,"Captura.png"); }
 }
