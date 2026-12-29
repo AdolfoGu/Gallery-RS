@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0 RC3.3 — LUMEN Video Gestures (pending validation)
+
+- Shared video player: right-half double tap seeks forward ten seconds; right-side hold temporarily plays at 2× with feedback and restores previous speed on release/cancellation.
+- Keep single-tap controls and seek bar; preserve local/private authorization and lifecycle. No permissions, dependencies or CI.
+
 ## 0.3.0 RC3.2 — LUMEN Vault Thumbnail Cache (pending validation)
 
 - Adaptive memory cache, shared-size private thumbnails, two bounded workers, deduplicated/cancelled requests and small idle prefetch.

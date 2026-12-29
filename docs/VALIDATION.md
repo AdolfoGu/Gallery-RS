@@ -160,3 +160,6 @@ User reports RC3 in order and requests toolbar shortcuts. Shared delete vector, 
 
 ## RC3.2 — Vault Thumbnail Cache
 RC3.1 reported working. Compare initial cold load vs repeated scroll, return after lock/unlock, video thumbnails, density changes, fast scroll, mixed files, memory pressure and delete/move cache invalidation; confirm no thumbnails exposed to gallery or screenshots and no original mutation. Disk cache is encrypted and bounded, no permissions or dependencies. Legacy encrypted videos still use placeholder. Local build/Lint/device and timing measurements pending; no CI.
+
+## RC3.3 — Video Gestures
+RC3.2 reported working. Shared dialog implements right-half double tap +10s and hold temporary 2x. Test in public and vault: single tap, double tap and repeat, clamp near end, long press during playback, release/cancel, movement beyond slop, multi-touch, paused video (no autoplay), file menu/focus loss/background, playback end, timeline seek and controls, landscape, 2 GB. Existing private secure window unchanged. Local compile/Lint/device tests pending; no CI.
