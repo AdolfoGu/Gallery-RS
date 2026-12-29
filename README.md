@@ -2,7 +2,7 @@
 
 Galería Android ligera, local y de código abierto con núcleo Rust y puente Java/JNI para MediaStore. Sin cuentas, backend, publicidad ni permiso INTERNET. Proyecto independiente de QuickPic, licencia MIT.
 
-**Estado:** v0.4.0 RC2.2 — LUMEN Gallery Resume, rama de validación. Video del usuario muestra recargas al abrir y cambiar de Álbumes a Fotos; RC2.2 reutiliza catálogo y miniaturas únicamente tras verificar acceso actual. Compilación y mediciones locales pendientes. Android 10+, índice incremental Android 11+ con acceso completo; no publicación pública.
+**Estado:** v0.4.0 RC3 — LUMEN Advanced Search, rama de validación. RC2.2 aceptada por el usuario y fusionada a `main`; sin mediciones adjuntas. RC3 pendiente de Docker local y teléfono. Android 10+, índice incremental Android 11+ con acceso completo; no publicación pública.
 
 
 ## Cierre interno v0.3.0 — LUMEN File Management & Privacy
@@ -106,3 +106,7 @@ RC1 follow-up: cold or fully changed collections read metadata in a single query
 
 ## v0.4.0 RC2 — LUMEN Favorites & Startup
 Tercera pestaña Favoritos, acciones de agregar/quitar en visor de foto/video y selección múltiple, indicador de corazón; álbumes fijados por pulsación larga, se ordenan antes de los demás. Preferencias privadas independientes del índice desechable; favoritos identificados por URI y fecha de incorporación MediaStore, sin nombres ni copias de medios, se muestran solo en catálogo actualmente autorizado. Cambio de URI/fecha de incorporación puede perder asociación; no se sincroniza con favoritos del sistema ni bóveda. Se invalida la carga útil del índice una vez para añadir date_added. Tema de lanzamiento con icono LUMEN en Android 10/11 y splash nativo Android 12+; interfaz con estado visible de carga, vacío o error, sin espera artificial ni mostrar caché no autorizada. Logs first_frame_ready_ms (pre-draw, no tiempo total de inicio) y scan/index/query_ms. No se garantiza reducción de latencia sin medir. No añade ocultar álbumes, paginación UI, permisos, dependencias ni CI. Pendiente pruebas locales.
+
+
+## v0.4.0 RC3 — LUMEN Advanced Search
+Desde Filtros y orden > Búsqueda avanzada: combinar nombre/álbum, tipo de medio, fecha (hoy, últimos 7/30 días, este año) y tamaño (menos de 1 MiB, 1–<10 MiB, 10–<100 MiB, 100 MiB o más). Rangos de fecha en zona horaria local, captura o modificación como respaldo; tamaño MediaStore en bytes; valores desconocidos excluidos solo al activar el filtro correspondiente. Los filtros operan sobre Fotos, contenido de álbumes y Favoritos; las tarjetas de álbum mantienen totales globales. Se conserva el filtro al cambiar de sección y rotar, no tras cerrar el proceso; limpieza desde menú. Sin cambios en bóveda, permisos, dependencias o CI. Tres pruebas Rust adicionales; pendiente compilación y validación local.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 RC3 — LUMEN Advanced Search (pending validation)
+
+- Combine local text, media type, date presets and file-size ranges in Rust; apply to public photos, album contents and favorites.
+- Add native advanced filter dialog, active indicator, clear actions and rotation state. Preserve album totals and default catalog fast path for unfiltered views.
+- Add three Rust regression tests for bounds, unknown metadata and combined favorites/album filters. No new permissions, dependencies or CI.
+
 ## 0.4.0 RC2.2 — LUMEN Gallery Resume (pending validation)
 
 - Reuse an in-process catalog snapshot only after a fresh authorized URI/generation census and matching provider epoch. Skip redundant SQLite/JSON/JNI work on unchanged warm re-entry; avoid empty index transactions.

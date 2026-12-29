@@ -27,6 +27,10 @@ pub struct Query {
     #[serde(default)] pub albums_only: bool,
     #[serde(default)] pub favorites_only: bool,
     #[serde(default)] pub favorite_keys: Vec<String>,
+    #[serde(default)] pub date_from_ms: Option<i64>,
+    #[serde(default)] pub date_before_ms: Option<i64>,
+    #[serde(default)] pub size_min: Option<i64>,
+    #[serde(default)] pub size_before: Option<i64>,
 }
 #[derive(Debug, Serialize, PartialEq, Eq)]
 pub struct Album { pub id: String, pub name: String, pub volume: String, pub count: usize, pub cover_uri: String, pub cover_modified: i64 }
@@ -54,6 +58,9 @@ pub fn catalog(input: Vec<Media>, q: Query) -> Catalog {
         if q.kind == "image" && !m.mime.starts_with("image/") { continue; }
         if q.kind == "video" && !m.mime.starts_with("video/") { continue; }
         if !needle.is_empty() && !m.name.to_lowercase().contains(&needle) && !m.album.to_lowercase().contains(&needle) { continue; }
+        let date=media_date(&m);
+        if (q.date_from_ms.is_some()||q.date_before_ms.is_some()) && (date<=0||q.date_from_ms.is_some_and(|x|date<x)||q.date_before_ms.is_some_and(|x|date>=x)) {continue;}
+        if (q.size_min.is_some()||q.size_before.is_some()) && (m.size<0||q.size_min.is_some_and(|x|m.size<x)||q.size_before.is_some_and(|x|m.size>=x)) {continue;}
         items.push(m);
     }
     match q.sort.as_str() {
@@ -192,6 +199,32 @@ mod tests {
         assert!(catalog(vec![a],Query{favorites_only:true,favorite_keys:keys,text:"not matching".into(),..Default::default()}).items.is_empty());
     }
     #[test] fn newest_first() { assert_eq!(catalog(sample(),Query::default()).items[0].name,"Video.mp4"); }
+    #[test] fn advanced_date_bounds_and_unknown(){
+        let mut a=item(1,"a.jpg","A","image/jpeg",2);
+        let mut b=item(2,"b.jpg","A","image/jpeg",3);b.taken=4000;
+        let c=item(3,"c.jpg","A","image/jpeg",0);
+        a.taken=0;
+        let r=catalog(vec![a,b,c],Query{date_from_ms:Some(2000),date_before_ms:Some(4000),..Default::default()});
+        assert_eq!(r.items.len(),1);assert_eq!(r.items[0].name,"a.jpg");
+        assert_eq!(r.albums[0].count,3);
+    }
+    #[test] fn advanced_size_bounds_and_unknown(){
+        let mut a=item(1,"a.jpg","A","image/jpeg",1);a.size=0;
+        let mut b=item(2,"b.jpg","A","image/jpeg",1);b.size=1048576;
+        let c=item(3,"c.jpg","A","image/jpeg",1);
+        let r=catalog(vec![a.clone(),b.clone(),c.clone()],Query{size_min:Some(0),size_before:Some(1048576),..Default::default()});
+        assert_eq!(r.items.len(),1);assert_eq!(r.items[0].name,"a.jpg");
+        let r=catalog(vec![a,b,c],Query{size_min:Some(1048576),..Default::default()});
+        assert_eq!(r.items.len(),1);assert_eq!(r.items[0].name,"b.jpg");
+    }
+    #[test] fn advanced_filters_combine_with_favorites_and_album(){
+        let mut a=indexed(1,1);a.added=100;a.size=50;a.taken=5000;
+        let mut b=a.clone();b.uri="content://media/external_primary/images/media/2".into();b.size=100;
+        let mut c=a.clone();c.uri="content://media/external_primary/images/media/3".into();
+        let keys=vec![format!("{}\n{}",a.uri,a.added),format!("{}\n{}",b.uri,b.added)];
+        let r=catalog(vec![a.clone(),b,c],Query{favorites_only:true,favorite_keys:keys,album:a.album_id.clone(),kind:"image".into(),text:"foto".into(),date_from_ms:Some(4000),size_before:Some(100),..Default::default()});
+        assert_eq!(r.items,vec![a]);
+    }
     #[test] fn filters_kind() { assert_eq!(catalog(sample(),Query{kind:"image".into(),..Default::default()}).items.len(),2); }
     #[test] fn search_case_insensitive() { assert_eq!(catalog(sample(),Query{text:"FOTO".into(),..Default::default()}).items[0].name,"Foto.jpg"); }
     #[test] fn album_filter() { assert_eq!(catalog(sample(),Query{album:"Capturas".into(),..Default::default()}).items.len(),1); }

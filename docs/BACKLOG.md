@@ -75,3 +75,6 @@ Owner: technical/product direction delegated by Adolfo. Priority: P0 mandatory, 
 - GR-013 / 0.4 RC1 Smart Index: Rust-owned reuse plan and existing query engine, platform SQLite adapter in no-backup storage, live URI/generation census on every full-access scan, version/volume/timezone invalidation, bounded metadata batches and paged database reads, transactional changes, fail-safe full-scan fallback. UI pagination and SQL-side filtered queries deferred; measurements and device acceptance pending.
 
 - GR-014 / 0.4 RC2: Favorites tab and single/batch local bookmarks; long-press pin/unpin album, pinned-first order; startup splash and visible loading/empty/error states requested by user. Existing visible catalog remains authority. Hidden-album option deferred. Local Docker/device and performance measurements pending.
+
+- GR-014 / 0.4 RC2.2: user confirmed completion and authorized merge of both fixes to main. Performance timings not supplied; no remote CI.
+- GR-015 / 0.4 RC3: advanced date presets and size bands, combined with existing text/type/album/favorite filters in Rust; native filter controls and three regression tests. Local Docker and device acceptance pending. After validation, close v0.4.0 and proceed to v0.5.0 LUMEN Experience.
