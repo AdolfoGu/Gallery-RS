@@ -1,6 +1,15 @@
 # Changelog
 
-## 0.2.0 RC4 — LUMEN Animated Media (pending validation)
+## 0.2.0 — Media Experience (internal closure; final build pending)
+
+- Chronological LUMEN mosaic inspired by Xperia, five persisted density levels and animated pinch reflow.
+- Immersive photo viewer with read-only metadata, focal zoom, double tap, pan, slide navigation and authorized rotation restore.
+- Direct all/images/videos filter; integrated local Media3 video player with playback controls and paused rotation restore.
+- Native GIF and animated WebP playback, pause/resume and bounded preview dimensions.
+- All seven stages functionally accepted on user's device (RC1 animation issue corrected in RC1.1). Final version metadata only; upgrade/build pending. Main only, no remote CI or public release.
+- Next: 0.3.0 File Management, starting with selection and native sharing.
+
+## 0.2.0 RC4 — LUMEN Animated Media (user accepted 13/13)
 
 - Native GIF and animated WebP decoding, loop and pause/resume in the existing photo viewer.
 - Bounded preview dimensions, read-only metadata, static fallback and stop animation on page change or dismissal.
@@ -35,7 +44,7 @@
 - Live pinch preview and animated tile positions/scales, thumbnail fallback, smooth settling.
 - RC1 user acceptance 11/12; pinch animation resolved in RC1.1. Viewer moved to RC1.2.
 
-## 0.2.0 RC1 — LUMEN Timeline Experience (pending validation)
+## 0.2.0 RC1 — LUMEN Timeline Experience (11/12; corrected in RC1.1)
 
 - Photo timeline with month headings, featured image, mixed-size mosaic, pinch and manual density adjustment.
 - Capture date sorting with modification fallback; album navigation and themes retained.
@@ -50,4 +59,4 @@
 - User acceptance: RC1 12/12, RC2.1 6/6, RC3.1 9/9, RC5 12/12; specific RC4 and broader device/performance validation not fully reported.
 - Known limitations: static image viewer (2048px), external video playback, no timeline groups, favorites, file operations or persistent index.
 
-Next: 0.2.0 Media Experience (viewer, gestures, video, animation).
+Next after 0.1.0: 0.2.0 Media Experience (see above).

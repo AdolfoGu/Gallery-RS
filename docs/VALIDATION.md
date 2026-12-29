@@ -83,3 +83,9 @@ Pending Docker build and phone acceptance. Verify MP4 playback with audio, pause
 
 ## v0.2.0 RC4 — LUMEN Animated Media
 Pending Docker build and phone acceptance. Verify GIF and animated WebP repeat, pause/resume, static WebP/JPEG/PNG unchanged, zoom/pan/double tap, animated-to-static and static-to-animated slide, metadata, rotation, no animations after close/background, offline, invalid file error/static fallback, photo/video regressions. Decode animated preview dimensions at most 1280px and 1MP; native decoder total memory is not explicitly bounded. No new permissions/dependencies or CI. Test actual GIF/WebP fixtures on device; do not claim broad codec or memory validation.
+
+### RC4 user result (2026-12-29)
+13/13 passed: GIF and animated WebP playback, loop, pause/resume, zoom, static/animated slide, details, landscape, animation stops when viewer closes, JPEG/PNG/static WebP, video player, offline and previous functions. Invalid/corrupt media and broader resource measurements were not separately reported.
+
+## v0.2.0 — Media Experience (internal closure)
+Seven stages functionally accepted: RC1 11/12 (pinch-animation issue resolved and verified in RC1.1), RC1.1 8/8, RC1.2 11/11, RC2 13/13, RC2.1 8/8, RC3 13/13, RC4 13/13. Total 77 positive checks across 78 reported checks, with the single original issue corrected; not 77 distinct requirements. Acceptance is based on user's device results, not independent execution or broad device coverage. VersionName 0.2.0 / versionCode 16; only metadata and documentation changed from accepted RC4. Final local Docker build, 17 Rust and 7 Python test logs, Gradle/lint, signature/ABI/permissions, SHA256 and BUILD-INFO, installation over RC4, smoke test of photo/video/GIF and retained themes/permissions remain pending. Main is the sole active development and compilation branch. No remote CI or public release. Next: v0.3 RC1 native sharing and batch selection; destructive operations deliberately deferred.
