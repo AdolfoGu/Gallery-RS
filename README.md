@@ -1,49 +1,32 @@
-# Gallery RS — v0.1.0 RC1 (borrador)
+# Gallery RS
 
-Galería Android local, independiente de QuickPic. Núcleo de catálogo en Rust con JNI; interfaz y acceso a MediaStore en Java nativo. Sin backend, cuentas, SDK de publicidad ni permiso INTERNET.
+Galería Android ligera, local y de código abierto con núcleo Rust y puente Java/JNI para MediaStore. Sin cuentas, backend, publicidad ni permiso INTERNET. Proyecto independiente de QuickPic, licencia MIT.
 
-## Alcance
-- Catálogo de imágenes y videos accesibles por permisos Android.
-- Miniaturas del sistema y caché en memoria, lista de álbumes, búsqueda, filtros y ordenamiento por nombre o fecha de modificación.
-- Visor de imágenes estáticas limitado a 2048 px y reproducción delegada a otra app compatible.
-- Permisos Android 10–12, 13 y acceso parcial de Android 14+.
-- Android 10+ (API 29), compilación API 35, ARM64 y ARMv7.
+**Estado:** v0.1.0 RC1, código inicial publicado; compilación Docker y pruebas en dispositivo pendientes. Android 10+ (API 29), SDK 35, ARM64 y ARMv7.
 
-No incluye aún zoom, video integrado, favoritos, temas configurables, gestión destructiva, animación GIF ni índice SQLite persistente. Álbumes agrupados por ruta relativa; rutas homónimas de distintos volúmenes pueden agruparse en esta RC. El catálogo se reconstruye en memoria, por lo que requiere paginación/índice en bibliotecas grandes antes de producción. No se ha compilado ni probado en Android en el entorno de creación.
+## Compilar APK en Windows con Docker Desktop
 
-## Requisitos de compilación
-Rust estable, JDK 17, Android SDK Platform 35, Android NDK 28.2.13676358, Gradle 8.11.1 y cargo-ndk. Instalar Android Studio y componentes SDK mediante SDK Manager. Configurar ANDROID_HOME y ANDROID_NDK_HOME.
-
-### Windows PowerShell
+1. Abrir Docker Desktop en modo Linux y situarse en la raíz de un commit limpio.
+2. Ejecutar:
 ```powershell
-rustup target add aarch64-linux-android armv7-linux-androideabi
-cargo install cargo-ndk --locked
-$env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
-$env:ANDROID_NDK_HOME = "$env:ANDROID_HOME\ndk\28.2.13676358"
-cargo test --manifest-path core/Cargo.toml
-Push-Location core
-cargo ndk -t arm64-v8a -t armeabi-v7a -o ../android/app/src/main/jniLibs build --release
-Pop-Location
-gradle -p android :app:assembleDebug
+powershell -ExecutionPolicy Bypass -File .\scripts\compilar-android.ps1
 ```
-Si no tienes Gradle en PATH, abre `android/` en Android Studio (JDK 17 y Gradle 8.11.1), sincroniza el proyecto y selecciona Build APK después de compilar el núcleo. No se incluye Gradle Wrapper ni binarios.
+3. La primera preparación solicita aceptación de licencias del SDK. La imagen reutiliza JDK 17, Gradle 8.11.1, Android SDK 35, NDK 28.2.13676358 y cargo-ndk 4.1.2. No requiere instalar Rust ni Android Studio en Windows.
+4. Si todas las comprobaciones pasan, se generan `dist/android/Gallery-RS.apk` y `Gallery-RS.apk.sha256`. APK debug de prueba, no distribución pública. La clave debug persistente permanece en `%LOCALAPPDATA%\Gallery-RS\android-firma`; no subirla a GitHub. La compilación usa git archive HEAD; no incluye cambios locales ni fotos personales.
 
-APK de depuración esperado: `android/app/build/outputs/apk/debug/app-debug.apk`.
+Docker ejecuta pruebas Rust, Gradle assembleDebug y lintDebug, verificación de firma, alineación 16 KB, permisos, ZIP y arquitecturas ELF. No reemplaza pruebas reales. Cargo.lock aún no se ha generado/confirmado; la primera compilación resuelve dependencias y se fijarán antes de aceptar v0.1. CI de GitHub solo valida núcleo y sintaxis; Docker es el proceso de APK local.
 
-## Validación de RC1
-1. `cargo test`: nueve pruebas del núcleo.
-2. Compilar ambas bibliotecas JNI y APK; verificar firma de depuración y ABIs.
-3. Probar en teléfono Android 13 y 14+ (incluyendo permiso parcial, negado y revocado), y Android 10 si está disponible.
-4. Comprobar álbumes, fotos/videos, búsqueda, orden, rotación, apertura y bibliotecas vacías/grandes. Comprobar que la app no tiene permiso INTERNET.
-5. Confirmar que el APK inicia en ARM64 y medir tiempo de carga y memoria.
+## Alcance RC1
+Catálogo MediaStore, miniaturas y caché en memoria, álbumes, búsqueda/filtros/orden, visor estático limitado a 2048 px, video delegado, acceso parcial Android 14+. No incluye todavía zoom, video integrado, GIF animado, favoritos, temas, operaciones destructivas ni SQLite persistente. Álbumes de distintos volúmenes con rutas iguales pueden agruparse; catálogo en memoria necesita pruebas con bibliotecas grandes.
 
-CI está configurada para realizar compilación y pruebas cuando se suba a GitHub; aún no se ha ejecutado. No es una versión lista para distribución.
+## Validación
+- Permisos completos/parciales/negados/revocados, Android 10, 13 y 14+ cuando estén disponibles.
+- Álbumes, fotos/videos, búsqueda, orden, rotación, apertura, bibliotecas vacías y grandes.
+- Instalar en ARM64; registrar tiempos y memoria. No confundir éxito de compilación con validación funcional.
 
-## Roadmap
-- RC2: permisos y compatibilidad reales, visor y rendimiento.
-- v0.2: zoom y gestos, reproducción de video integrada.
-- v0.3: mover, copiar, eliminar y papelera mediante MediaStore/SAF con consentimiento.
-- v0.4: favoritos, álbumes, ajustes, índice persistente.
-- v1.0: accesibilidad, optimización, auditoría y distribución.
+## Dirección de producto
+- [Backlog y criterios de aceptación](docs/BACKLOG.md).
+- [Sistema visual LUMEN](docs/DESIGN.md).
+- RC1–RC4: núcleo, permisos, rendimiento, estabilidad. v0.2 visor; v0.3 gestión segura; v0.4 organización e índice Rust; v0.5 diseño; v0.6–0.8 funciones locales; v0.9 auditoría; v1.0 publicación.
 
-Licencia MIT propuesta para el código original. Sin código ni recursos de QuickPic.
+Licencia MIT para nuestro código original; sin recursos ni código de QuickPic.
