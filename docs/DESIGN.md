@@ -50,3 +50,6 @@ Single delivery: centered scrollable access card with PIN feedback and alternati
 
 ## RC2.5.2 — Vault UI Match
 Use public gallery 52 dp chrome and compact summary, on-demand search, filter/order/density options, native theme, and shared LumenMosaic rules for square/hero/varied rows. Private date grouping uses incorporation timestamps, private density remains independent. Keep secure activity and lock lifecycle.
+
+## RC3 — Selection & Delete
+Shared add-only drag engine, separate private selection IDs cleared on lock; public reversible trash by OS and private irreversible deletion explicitly confirmed; atomic metadata rename and per-file verified recovery batch. No new permission.

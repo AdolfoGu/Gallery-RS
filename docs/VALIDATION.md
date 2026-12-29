@@ -149,3 +149,6 @@ RC2.5.2 local host JVM geometry check: 25,800 combinations passed with exact sha
 
 ## RC2.5.3 — Quick Unlock
 User reports RC2.5.2 works after theme syntax fix, no full acceptance checklist received. Automatic single biometric prompt on fresh vault entry, only for configured vault/system-auth and available strong biometrics with foreground/focus. No auto retry after cancellation, error, manual lock, background resume or configuration recreation; explicit PIN/biometric/phone credential remain. Check fresh open, cancel and PIN fallback, fingerprint success, new vault without auto prompt, unavailable sensor, lock/background, import entry and retained data. Local Docker and device tests pending; no CI.
+
+## RC3 — Selection & Delete
+User reports RC2.5.3 working, no full checklist. Public single/batch trash through Android 11+ system request; private single/batch definitive deletion with explicit confirmation; private rename (including encrypted legacy) and batch recover/move to compatible album, shared drag gesture. Test disposable files only, denial/cancel, exact selection, auto-scroll, lock on background, duplicate name, extension, 2 GB rename/move, mixed types, partial results, legacy entries, public gallery and private quick unlock regression. No Android 10 public trash, no in-app restore yet. Local compilation/Lint/device pending. No CI.

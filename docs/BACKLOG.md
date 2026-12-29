@@ -59,3 +59,5 @@ Owner: technical/product direction delegated by Adolfo. Priority: P0 mandatory, 
 - Excluded: accounts, cloud, ads, analytics, face recognition, proprietary QuickPic code, background network, all-files permission by default. Android TV/Windows not in v1 scope.
 
 - GR-054 / RC2.5.2: match vault and public gallery chrome, shared mosaic geometry and row layout, private date groups, search/filter/order and animated density, themes/landscape. Pending validation.
+
+- RC3: user-requested integrated public trash, private rename, shared drag selection, private batch copy/move/delete. Public restoration/permanent removal UI and private trash deferred. No destructive fallback for Android 10.

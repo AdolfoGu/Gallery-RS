@@ -29,6 +29,10 @@ final class MediaFileOps {
         final String name,mime,path,volume;
         Metadata(String name,String mime,String path,String volume){this.name=name;this.mime=mime;this.path=path;this.volume=volume;}
     }
+    static void verifyIdentity(ContentResolver resolver,Uri uri,String expectedName,String expectedMime)throws OperationException{
+        Metadata m=metadata(resolver,uri);
+        if(!m.name.equals(expectedName)||!m.mime.equals(expectedMime))throw new OperationException("El archivo cambió.");
+    }
     static boolean validName(String value){
         if(value==null||value.isEmpty()||value.startsWith(".")||value.endsWith(".")||!value.equals(value.trim())||value.getBytes(StandardCharsets.UTF_8).length>200)return false;
         for(int i=0;i<value.length();i++){

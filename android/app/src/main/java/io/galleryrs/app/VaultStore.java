@@ -171,7 +171,7 @@ final class VaultStore {
                 continue;
             }
             String id=f.getName().substring(0,f.getName().length()-4);
-            try(DataInputStream in=new DataInputStream(new BufferedInputStream(new FileInputStream(file(id))))){
+            try(DataInputStream in=new DataInputStream(new BufferedInputStream(new android.util.AtomicFile(file(id)).openRead()))){
                 if(in.readInt()!=0x4c565431)throw new IOException("Versión inválida");
                 Entry e=metadata(id,readPart(in,65536),key);
                 result.add(new Entry(e.id,e.name,e.mime,e.size,false,f.lastModified()));
@@ -180,7 +180,7 @@ final class VaultStore {
         result.sort(Comparator.comparing(e->e.name,String.CASE_INSENSITIVE_ORDER));return result;
     }
     byte[] read(Entry entry,byte[] key)throws Exception{
-        try(DataInputStream in=new DataInputStream(new BufferedInputStream(new FileInputStream(file(entry.id))))){
+        try(DataInputStream in=new DataInputStream(new BufferedInputStream(new android.util.AtomicFile(file(entry.id)).openRead()))){
             if(in.readInt()!=0x4c565431)throw new IOException("Versión inválida");
             Entry actual=metadata(entry.id,readPart(in,65536),key);
             byte[] encrypted=readPart(in,LIMIT+28);
@@ -202,8 +202,8 @@ final class VaultStore {
     }
     private JSONObject privateInfo(String id)throws Exception{
         File meta=new File(record(id),"meta.json");
-        if(!meta.isFile()||meta.length()>65536)throw new IOException("Registro inválido");
-        try(InputStream in=new FileInputStream(meta)){
+        if(meta.length()>65536)throw new IOException("Registro inválido");
+        try(InputStream in=new android.util.AtomicFile(meta).openRead()){
             byte[] b=readLimited(in,65536,()->true);
             try{return new JSONObject(new String(b,java.nio.charset.StandardCharsets.UTF_8));}
             finally{wipe(b);}
@@ -315,26 +315,79 @@ final class VaultStore {
             }
         }
     }
+    private Entry currentEntry(Entry expected,byte[] key)throws Exception{
+        requireKey(key);Entry actual;
+        if(expected.privateFile)actual=privateMetadata(expected.id);
+        else try(DataInputStream in=new DataInputStream(new BufferedInputStream(new android.util.AtomicFile(file(expected.id)).openRead()))){
+            if(in.readInt()!=0x4c565431)throw new IOException("Registro inválido");
+            actual=metadata(expected.id,readPart(in,65536),key);
+        }
+        if(!actual.name.equals(expected.name)||!actual.mime.equals(expected.mime)||actual.size!=expected.size)throw new IOException("El archivo cambió. Actualiza la bóveda.");
+        return actual;
+    }
+    void rename(Entry entry,byte[] key,String name,BooleanSupplier allowed)throws Exception{
+        requireActive(allowed);currentEntry(entry,key);
+        if(!MediaFileOps.validName(name))throw new IOException("Nombre inválido");
+        for(Entry other:entries(key)){
+            requireActive(allowed);
+            if(!other.id.equals(entry.id)&&other.name.equalsIgnoreCase(name))throw new IOException("Ya existe un archivo con ese nombre.");
+        }
+        if(entry.name.equals(name))return;
+        if(entry.privateFile){
+            JSONObject info=privateInfo(entry.id);info.put("name",name);
+            byte[] bytes=info.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            android.util.AtomicFile atomic=new android.util.AtomicFile(new File(record(entry.id),"meta.json"));
+            FileOutputStream out=null;
+            try{requireActive(allowed);out=atomic.startWrite();out.write(bytes);requireActive(allowed);atomic.finishWrite(out);out=null;}
+            finally{if(out!=null)atomic.failWrite(out);wipe(bytes);}
+        }else{
+            File source=file(entry.id);long timestamp=source.lastModified();
+            byte[] encrypted=null,plain=null;
+            try{
+                try(DataInputStream in=new DataInputStream(new BufferedInputStream(new android.util.AtomicFile(source).openRead()))){
+                    if(in.readInt()!=0x4c565431)throw new IOException("Registro inválido");
+                    byte[] header=readPart(in,65536);plain=unpack(new SecretKeySpec(key,"AES"),header,entry.id+":meta");
+                    encrypted=readPart(in,LIMIT+28);if(in.read()!=-1)throw new IOException("Registro inválido");
+                }
+                JSONObject info=new JSONObject(new String(plain,java.nio.charset.StandardCharsets.UTF_8));info.put("name",name);
+                byte[] meta=info.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                byte[] header;
+                try{header=pack(cipher(Cipher.ENCRYPT_MODE,new SecretKeySpec(key,"AES"),null),meta,entry.id+":meta");}finally{wipe(meta);}
+                android.util.AtomicFile atomic=new android.util.AtomicFile(source);FileOutputStream out=null;
+                try{
+                    requireActive(allowed);out=atomic.startWrite();DataOutputStream data=new DataOutputStream(out);data.writeInt(0x4c565431);data.writeInt(header.length);data.write(header);data.writeInt(encrypted.length);data.write(encrypted);data.flush();
+                    requireActive(allowed);atomic.finishWrite(out);out=null;
+                }finally{if(out!=null)atomic.failWrite(out);}
+                if(timestamp>0)source.setLastModified(timestamp);
+            }finally{wipe(plain);wipe(encrypted);}
+        }
+        Entry renamed=new Entry(entry.id,name,entry.mime,entry.size,entry.privateFile,entry.addedAt);currentEntry(renamed,key);
+    }
+    void delete(Entry entry,byte[] key,BooleanSupplier allowed)throws Exception{
+        currentEntry(entry,key);requireActive(allowed);
+        // Retire only the exact authenticated entry. A crash before payload removal is recoverable.
+        retire(entry,key);
+    }
     private void retire(Entry entry,byte[] key)throws Exception{
         requireKey(key);
         File source=entry.privateFile?record(entry.id):file(entry.id);
         // The destination is already published and verified. Retire atomically from the index first.
         File retired=new File(dir,entry.id+".retired");
-        if(retired.exists()||!source.renameTo(retired))throw new IOException("Copia pública guardada; el archivo privado se conserva.");
+        if(retired.exists()||!source.renameTo(retired))throw new IOException("No se pudo retirar el archivo privado.");
         if(entry.privateFile){
             if(!new File(retired,"media").delete()){
                 retired.renameTo(source);
-                throw new IOException("Copia pública guardada; no se pudo retirar el archivo privado.");
+                throw new IOException("No se pudo retirar el archivo privado.");
             }
             new File(retired,"meta.json").delete();retired.delete();
         }else if(!retired.delete()){
             retired.renameTo(source);
-            throw new IOException("Copia pública guardada; no se pudo retirar el archivo privado.");
+            throw new IOException("No se pudo retirar el archivo privado.");
         }
     }
     void recoverCopy(Entry entry,byte[] key,String path,BooleanSupplier allowed)throws Exception{recover(entry,key,path,false,allowed);}
     void recover(Entry entry,byte[] key,String path,boolean move,BooleanSupplier allowed)throws Exception{
-        requireKey(key);requireActive(allowed);
+        requireKey(key);requireActive(allowed);currentEntry(entry,key);
         if(!MediaFileOps.compatiblePath(path,entry.mime))throw new IOException("Álbum no compatible");
         android.content.ContentResolver resolver=context.getContentResolver();
         Uri collection=entry.mime.startsWith("image/")?MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY):MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);

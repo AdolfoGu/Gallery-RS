@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0 RC3 — LUMEN Selection & Delete (pending validation)
+
+- Public single/batch trash; shared drag engine and private multi-selection.
+- Private rename, batch copy/move outside, single/batch definitive deletion with confirmation. Preserve original extension and verify transfers. Android 11+ public trash; private delete is not a public trash operation. No CI.
+
 ## 0.3.0 RC2.5.3 — LUMEN Quick Unlock (pending validation)
 
 - Automatically request configured strong biometric authentication once per fresh vault entry, after foreground and window focus.
