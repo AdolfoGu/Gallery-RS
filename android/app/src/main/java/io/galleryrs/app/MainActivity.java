@@ -171,6 +171,7 @@ public final class MainActivity extends Activity {
         kind=value;restorePosition=-1;restoreMedia=-1;updateMediaFilter();
         items=new JSONArray();clearTimeline();clearTileImages(grid);
         ((BaseAdapter)grid.getAdapter()).notifyDataSetChanged();
+        if(!access()){status.setText("Sin acceso · Concede permisos para comenzar.");return;}
         status.setText("Actualizando · "+accessLabel());
         renderCatalog(false);
     }
