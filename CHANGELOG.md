@@ -1,6 +1,12 @@
 # Changelog
 
-## 0.2.0 RC3 — LUMEN Video Player (pending validation)
+## 0.2.0 RC4 — LUMEN Animated Media (pending validation)
+
+- Native GIF and animated WebP decoding, loop and pause/resume in the existing photo viewer.
+- Bounded preview dimensions, read-only metadata, static fallback and stop animation on page change or dismissal.
+- RC3 accepted 13/13; no new permissions/dependencies or remote CI.
+
+## 0.2.0 RC3 — LUMEN Video Player (user accepted 13/13)
 
 - Embedded Media3 1.6.1 video playback restricted to local authorized content URIs.
 - Immersive controls, seek, 10-second skips, mute, error states, release on close/background and paused rotation restore.

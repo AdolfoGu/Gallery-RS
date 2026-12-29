@@ -77,3 +77,9 @@ Pending local Docker build and device acceptance on main. Verify outgoing and in
 
 ## v0.2.0 RC3 — LUMEN Video Player
 Pending Docker build and phone acceptance. Verify MP4 playback with audio, pause/resume, scrub, 10-second skips, mute, controls show/hide, portrait/landscape, rotation restores same authorized video and position paused, return to same timeline/album, end/replay, unsupported file error, background release (no audio), airplane mode, revoked permissions, prior photo/filters. Media3 1.6.1, local ContentDataSource only; no INTERNET/ACCESS_NETWORK_STATE, app-private signature receiver permission allowed. Verify APK manifest and existing 17 Rust/7 Python tests. No CI. Device codec compatibility and performance unmeasured.
+
+### RC3 user result
+13/13 passed on main: integrated video, play/pause, audio, 10-second skips, seek, mute, controls, landscape, position after rotation, replay, no audio after close/minimize, offline and previous functions. Unsupported codecs and revocation cases not separately reported.
+
+## v0.2.0 RC4 — LUMEN Animated Media
+Pending Docker build and phone acceptance. Verify GIF and animated WebP repeat, pause/resume, static WebP/JPEG/PNG unchanged, zoom/pan/double tap, animated-to-static and static-to-animated slide, metadata, rotation, no animations after close/background, offline, invalid file error/static fallback, photo/video regressions. Decode animated preview dimensions at most 1280px and 1MP; native decoder total memory is not explicitly bounded. No new permissions/dependencies or CI. Test actual GIF/WebP fixtures on device; do not claim broad codec or memory validation.

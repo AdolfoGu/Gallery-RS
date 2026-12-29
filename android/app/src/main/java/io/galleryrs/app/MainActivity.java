@@ -27,6 +27,9 @@ import android.util.Log;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.ImageDecoder;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.BitmapDrawable;
+import android.graphics.drawable.AnimatedImageDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -865,6 +868,33 @@ public final class MainActivity extends Activity {
         dialog.setOnDismissListener(d->{if(activeViewer==dialog){activeViewer=null;activePhotoUri="";}});
         dialog.show();
     }
+    private void configureImageDecoder(ImageDecoder decoder,ImageDecoder.ImageInfo header,int[] original,boolean animated){
+        int w=header.getSize().getWidth(),h=header.getSize().getHeight();original[0]=w;original[1]=h;
+        if(w<=0||h<=0)throw new IllegalArgumentException("Invalid image size");
+        double maxSide=animated?1280.0:3072.0,maxPixels=animated?1_000_000.0:6_000_000.0;
+        double ratio=Math.min(1.0,Math.min(maxSide/Math.max(w,h),Math.sqrt(maxPixels/((double)w*h))));
+        decoder.setTargetSize(Math.max(1,(int)(w*ratio)),Math.max(1,(int)(h*ratio)));
+    }
+    private Drawable decodeViewerMedia(JSONObject item,Uri uri,int[] original,boolean[] staticFallback)throws java.io.IOException{
+        String mime=item.optString("mime").toLowerCase(Locale.ROOT),name=item.optString("name").toLowerCase(Locale.ROOT);
+        boolean candidate=mime.equals("image/gif")||mime.equals("image/webp")||name.endsWith(".gif")||name.endsWith(".webp");
+        if(candidate){
+            try{
+                Drawable drawable=ImageDecoder.decodeDrawable(ImageDecoder.createSource(getContentResolver(),uri),
+                    (decoder,header,source)->configureImageDecoder(decoder,header,original,header.isAnimated()));
+                if(drawable instanceof AnimatedImageDrawable){
+                    ((AnimatedImageDrawable)drawable).setRepeatCount(AnimatedImageDrawable.REPEAT_INFINITE);
+                }
+                return drawable;
+            }catch(java.io.IOException|RuntimeException ex){
+                if(Thread.currentThread().isInterrupted())throw new java.io.IOException("Decode cancelled",ex);
+                staticFallback[0]=true;
+            }
+        }
+        Bitmap bitmap=ImageDecoder.decodeBitmap(ImageDecoder.createSource(getContentResolver(),uri),
+            (decoder,header,source)->configureImageDecoder(decoder,header,original,false));
+        return new BitmapDrawable(getResources(),bitmap);
+    }
     private void open(JSONObject item){
         if(!foreground||!access()||!publishedScope.equals(accessSnapshot())){scan();return;}
         final int generation=scanGeneration;
@@ -911,6 +941,10 @@ public final class MainActivity extends Activity {
             boolean show=details.getVisibility()!=View.VISIBLE;
             details.setVisibility(show?View.VISIBLE:View.GONE);
         });
+        ImageButton animationButton=viewerButton(R.drawable.ic_lumen_pause,"Pausar animación",()->{});
+        animationButton.setVisibility(View.GONE);
+        animationButton.setOnClickListener(v->{if(!viewerCurrent(dialog,generation)||full.isPageAnimating())return;full.toggleAnimation();animationButton.setImageResource(full.isAnimationRunning()?R.drawable.ic_lumen_pause:R.drawable.ic_lumen_play);animationButton.setContentDescription(full.isAnimationRunning()?"Pausar animación":"Reproducir animación");});
+        toolbar.addView(animationButton,new LinearLayout.LayoutParams(dp(48),dp(48)));
         toolbar.addView(info,new LinearLayout.LayoutParams(dp(48),dp(48)));
         LinearLayout navigation=new LinearLayout(this);navigation.setGravity(Gravity.CENTER_VERTICAL);navigation.setBackgroundColor(0xb8000000);
         ImageButton previous=viewerButton(R.drawable.ic_lumen_back,"Fotografía anterior",()->{});
@@ -964,7 +998,7 @@ public final class MainActivity extends Activity {
             JSONObject current=photos.get(target);
             Uri currentUri=Uri.parse(current.optString("uri"));
             final int serial=++request[0];
-            cancelViewerTask();full.setPageLoading(true);error.setVisibility(View.GONE);
+            cancelViewerTask();full.setPageLoading(true);animationButton.setVisibility(View.GONE);error.setVisibility(View.GONE);
             previous.setEnabled(false);next.setEnabled(false);
             loading.setVisibility(direction==0?View.VISIBLE:View.GONE);
             if(direction!=0)ui.postDelayed(()->{if(viewerCurrent(dialog,generation)&&serial==request[0]&&switching[0])loading.setVisibility(View.VISIBLE);},250);
@@ -980,27 +1014,27 @@ public final class MainActivity extends Activity {
             };
             pendingViewer=viewerWorker.submit(()->{
                 final int[] original={0,0};
+                final boolean[] staticFallback={false};
                 try{
                     if(Thread.currentThread().isInterrupted()||destroyed||!foreground||generation!=scanGeneration)return;
-                    Bitmap bitmap=ImageDecoder.decodeBitmap(ImageDecoder.createSource(getContentResolver(),currentUri),(decoder,header,source)->{
-                        int w=header.getSize().getWidth(),h=header.getSize().getHeight();original[0]=w;original[1]=h;
-                        if(w<=0||h<=0)throw new IllegalArgumentException("Invalid image size");
-                        double ratio=Math.min(1.0,Math.min(3072.0/Math.max(w,h),Math.sqrt(6_000_000.0/((double)w*h))));
-                        decoder.setTargetSize(Math.max(1,(int)(w*ratio)),Math.max(1,(int)(h*ratio)));
-                    });
+                    Drawable decoded=decodeViewerMedia(current,currentUri,original,staticFallback);
                     if(Thread.currentThread().isInterrupted())return;
                     runOnUiThread(()->{
                         if(!viewerCurrent(dialog,generation)||serial!=request[0])return;
-                        loading.setVisibility(View.GONE);publishSelection.run();full.showPhoto(bitmap,direction);
-                        subtitle.setText(original[0]+" × "+original[1]+" px");
-                        infoText.setText(photoDetails(current,original[0],original[1],-1));
+                        loading.setVisibility(View.GONE);publishSelection.run();full.showMedia(decoded,direction);
+                        boolean animated=full.hasAnimation();
+                        animationButton.setVisibility(animated?View.VISIBLE:View.GONE);
+                        animationButton.setImageResource(R.drawable.ic_lumen_pause);animationButton.setContentDescription("Pausar animación");
+                        String mode=animated?"Animación":staticFallback[0]?"Vista estática":"";
+                        subtitle.setText(original[0]+" × "+original[1]+" px"+(mode.isEmpty()?"":" · "+mode));
+                        infoText.setText(photoDetails(current,original[0],original[1],-1)+(mode.isEmpty()?"":"\nVisualización: "+mode));
                     });
                     if(Thread.currentThread().isInterrupted()||destroyed||!foreground||generation!=scanGeneration)return;
                     long bytes=localFileSize(currentUri);
-                    runOnUiThread(()->{if(viewerCurrent(dialog,generation)&&serial==request[0])infoText.setText(photoDetails(current,original[0],original[1],bytes));});
+                    runOnUiThread(()->{if(viewerCurrent(dialog,generation)&&serial==request[0]){String mode=full.hasAnimation()?"Animación":staticFallback[0]?"Vista estática":"";infoText.setText(photoDetails(current,original[0],original[1],bytes)+(mode.isEmpty()?"":"\nVisualización: "+mode));}});
                 }catch(Exception|OutOfMemoryError e){
                     runOnUiThread(()->{if(viewerCurrent(dialog,generation)&&serial==request[0]){
-                        loading.setVisibility(View.GONE);publishSelection.run();full.clearPhoto();error.setText("No se pudo abrir la fotografía.");error.setVisibility(View.VISIBLE);
+                        loading.setVisibility(View.GONE);publishSelection.run();full.clearPhoto();animationButton.setVisibility(View.GONE);error.setText("No se pudo abrir la imagen.");error.setVisibility(View.VISIBLE);
                     }});
                 }
             });

@@ -1,6 +1,6 @@
 # Gallery RS — Product backlog
 
-Owner: technical/product direction delegated by Adolfo. Priority: P0 mandatory, P1 important, P2 optional. Status: RC1 accepted for the tested phone (9/9 Rust tests, Docker APK generated, 12/12 user checks). RC2 Cargo.lock committed; RC2.1 6/6 user acceptance checks passed; RC3.1 accepted on user's device (9/9); RC4 merged; RC5 accepted (12/12) on user's device; v0.2 RC1 11/12 and RC1.1 8/8 accepted, pinch animation issue resolved on user's device; RC1.2 viewer accepted (11/11); RC2 gestures accepted 13/13; RC2.1 slide/filter accepted 8/8; RC3 video player pending local validation on main; v0.1.0 internal closure prepared, final Docker build and upgrade smoke test pending. Specific RC4, other Android versions and measured large-library performance remain unverified. No RC is accepted until build and device gates pass.
+Owner: technical/product direction delegated by Adolfo. Priority: P0 mandatory, P1 important, P2 optional. Status: RC1 accepted for the tested phone (9/9 Rust tests, Docker APK generated, 12/12 user checks). RC2 Cargo.lock committed; RC2.1 6/6 user acceptance checks passed; RC3.1 accepted on user's device (9/9); RC4 merged; RC5 accepted (12/12) on user's device; v0.2 RC1 11/12 and RC1.1 8/8 accepted, pinch animation issue resolved on user's device; RC1.2 viewer accepted (11/11); RC2 gestures accepted 13/13; RC2.1 slide/filter accepted 8/8; RC3 video player accepted 13/13; RC4 animated media pending local validation on main; v0.1.0 internal closure prepared, final Docker build and upgrade smoke test pending. Specific RC4, other Android versions and measured large-library performance remain unverified. No RC is accepted until build and device gates pass.
 
 | ID | Target | Priority | Scope and acceptance |
 |---|---|---|---|
@@ -23,8 +23,8 @@ Owner: technical/product direction delegated by Adolfo. Priority: P0 mandatory, 
 | GR-007 | 0.2 RC1.2 | P0 | LUMEN full-screen photo viewer, tap to hide controls, read-only file details, bounded decode, preserve gallery selection and scroll. User accepted 11/11. |
 | GR-041 | 0.2 RC2 | P0 | Photo navigation within current results, pinch, double-tap, pan and rotation handling; no stale images or permission bypass. |
 | GR-044 | 0.2 RC2.1 | P0 | User requested full-width two-photo slide without blank frame during decode, and direct all/images/videos filter; accepted 8/8 on main. |
-| GR-008 | 0.2 RC3 | P1 | Native integrated local video via pinned Media3 1.6.1; content-only source, play/pause/seek/mute, 10s skips, immersive controls, paused rotation restore, release on dismissal and access invalidation, errors. Device acceptance pending. |
-| GR-009 | 0.2 RC4 | P1 | GIF/animated WebP where supported, metadata and format fallback. |
+| GR-008 | 0.2 RC3 | P1 | Native integrated local video via pinned Media3 1.6.1; content-only source, play/pause/seek/mute, 10s skips, immersive controls, paused rotation restore, release on dismissal and access invalidation, errors. User accepted 13/13 on main. |
+| GR-009 | 0.2 RC4 | P1 | GIF/animated WebP via Android ImageDecoder and AnimatedImageDrawable; repeat, pause/resume, zoom, slide, read-only metadata, bounded dimensions, static fallback and lifecycle stop. Pending device validation. |
 | GR-010 | 0.3 RC1 | P0 | Native share using scoped content URI, batch selection, read-only details. |
 | GR-011 | 0.3 RC2 | P0 | Rename/copy/move via MediaStore or SAF with consent, collisions handled; never delete source before verified copy. |
 | GR-012 | 0.3 RC3 | P0 | Trash/restore and permanent deletion with explicit confirmation; fail safely on denial; test only synthetic fixtures initially. |
