@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0 RC3.4.2 — LUMEN Recycle Bin Settings (pending validation)
+
+- Move public trash toggle inside the trash screen, keeping only one trash entry in the main menu.
+- Preserve saved preference, disabling confirmation and all existing file operations. No CI.
+
 ## 0.3.0 RC3.4.1 — LUMEN Optional Recycle Bin (pending validation)
 
 - Add persistent public trash setting, enabled by default. Disable to permanently delete newly selected files via Android consent and explicit confirmation.

@@ -65,3 +65,5 @@ Owner: technical/product direction delegated by Adolfo. Priority: P0 mandatory, 
 - GR-055 / 0.3 RC3.4: complete public trash management; query only accessible trashed media, expiry, LUMEN grid and shared drag, restore/delete/empty with platform consent and exact snapshot validation. Pending local acceptance. RC4 File Safety remains next. Private deletion remains separate.
 
 - GR-056 / 0.3 RC3.4.1: optional public recycle bin, default enabled, persistent setting, explicit irreversible confirmation when disabled; existing trash accessible; native consent and no private-storage changes. Pending local acceptance.
+
+- GR-057 / 0.3 RC3.4.2: relocate existing public trash preference to a native switch inside TrashActivity, keep main menu clean and previous setting, hide switch in selection mode, confirm disabling. RC4 File Safety remains next.

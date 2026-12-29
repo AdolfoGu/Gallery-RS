@@ -173,3 +173,6 @@ RC3.4 build correction: user's local javac reported missing androidx.annotation.
 
 ## RC3.4.1 — Optional Recycle Bin
 RC3.4 reported working after SDK annotation fix (no full checklist received). New persistent public_trash_enabled setting defaults to true. Both public viewer menus and selection toolbar use existing askTrash/requestTrash pipeline; snapshot selected mode, reject changed preference, use distinct Android trash/delete request codes. Test single and batch in both modes, cancellation of setting and deletion, restart persistence, existing trash retained/restore, permission denial, Android 10 menu hidden, no vault changes. No remote CI; local compilation/Lint/device validation pending.
+
+## RC3.4.2 — Recycle Bin Settings
+RC3.4.1 reported working. Move the existing preference from MainActivity menu to TrashActivity native switch with explanatory text and disable confirmation. Cancel keeps persisted mode; previous preference and trash contents preserved. Test menu entry, switch in empty/nonempty trash and selection mode, cancellation, persistence, direct deletion and reactivation. Local build/device pending; no CI.

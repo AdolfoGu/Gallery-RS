@@ -338,30 +338,6 @@ public final class MainActivity extends Activity {
     }
     // This preference only controls future public-gallery deletions.
     private boolean useTrash(){return getSharedPreferences("lumen_ui",MODE_PRIVATE).getBoolean("public_trash_enabled",true);}
-    private boolean deletionSettingsAvailable(){
-        return Build.VERSION.SDK_INT>=30&&foreground&&!destroyed&&!copying&&!pendingTrash&&pendingRename==null&&pendingMove==null;
-    }
-    private void configureTrash(){
-        if(!deletionSettingsAvailable())return;
-        final boolean enabled=useTrash();
-        new AlertDialog.Builder(this).setTitle("Uso de la papelera")
-            .setMessage(enabled?"Activada: los archivos eliminados se envían a la papelera de Android y pueden restaurarse.":"Desactivada: los archivos nuevos que elimines se borrarán definitivamente, previa confirmación.")
-            .setNegativeButton("Cancelar",null)
-            .setPositiveButton(enabled?"Desactivar":"Activar",(dialog,n)->{
-                if(!deletionSettingsAvailable()||useTrash()!=enabled)return;
-                if(enabled){
-                    new AlertDialog.Builder(this).setTitle("Desactivar papelera")
-                        .setMessage("Las próximas eliminaciones serán definitivas. Los archivos que ya estén en la papelera se conservarán y podrás restaurarlos desde el menú Papelera. La bóveda privada no cambia.")
-                        .setNegativeButton("Cancelar",null).setPositiveButton("Desactivar",(d,w)->setTrashEnabled(false)).show();
-                }else setTrashEnabled(true);
-            }).show();
-    }
-    private void setTrashEnabled(boolean enabled){
-        if(!deletionSettingsAvailable())return;
-        getSharedPreferences("lumen_ui",MODE_PRIVATE).edit().putBoolean("public_trash_enabled",enabled).apply();
-        updateSelectionChrome();
-        Toast.makeText(this,enabled?"Papelera activada.":"Papelera desactivada. Las nuevas eliminaciones serán definitivas.",Toast.LENGTH_LONG).show();
-    }
     private void askTrash(ArrayList<JSONObject> list){
         if(Build.VERSION.SDK_INT<30||list.isEmpty()||list.size()>MAX_SHARE_ITEMS||pendingTrash)return;
         for(JSONObject item:list)if(!fileActionsAvailable(item))return;
@@ -687,11 +663,8 @@ public final class MainActivity extends Activity {
         PopupMenu menu=new PopupMenu(this,anchor);menu.getMenu().add(0,1,0,"Gestionar acceso");menu.getMenu().add(0,2,1,"Actualizar");menu.getMenu().add(0,3,2,"Tema");
         if(Build.VERSION.SDK_INT>=31)menu.getMenu().add(0,4,3,"Gestión multimedia avanzada");
         menu.getMenu().add(0,5,4,"Bóveda privada");
-        if(Build.VERSION.SDK_INT>=30){
-            menu.getMenu().add(0,6,5,"Papelera");
-            menu.getMenu().add(0,7,6,useTrash()?"Uso de papelera: Activado":"Uso de papelera: Desactivado").setEnabled(deletionSettingsAvailable());
-        }
-        menu.setOnMenuItemClickListener(i->{if(i.getItemId()==1)requestAccess();else if(i.getItemId()==2)scan();else if(i.getItemId()==3)chooseTheme();else if(i.getItemId()==4)showAdvancedMediaAccess();else if(i.getItemId()==7)configureTrash();else if(i.getItemId()==6){if(Build.VERSION.SDK_INT>=30&&foreground&&!copying&&!pendingTrash&&pendingRename==null&&pendingMove==null)startActivity(new Intent(this,TrashActivity.class));}else openVault(new ArrayList<>());return true;});menu.show();
+        if(Build.VERSION.SDK_INT>=30)menu.getMenu().add(0,6,5,"Papelera");
+        menu.setOnMenuItemClickListener(i->{if(i.getItemId()==1)requestAccess();else if(i.getItemId()==2)scan();else if(i.getItemId()==3)chooseTheme();else if(i.getItemId()==4)showAdvancedMediaAccess();else if(i.getItemId()==6){if(Build.VERSION.SDK_INT>=30&&foreground&&!copying&&!pendingTrash&&pendingRename==null&&pendingMove==null)startActivity(new Intent(this,TrashActivity.class));}else openVault(new ArrayList<>());return true;});menu.show();
     }
     private void showAdvancedMediaAccess(){
         if(Build.VERSION.SDK_INT<31)return;

@@ -27,7 +27,10 @@ public final class TrashActivity extends Activity{
     private final ArrayList<TrashStore.Entry> entries=new ArrayList<>();
     private final LinkedHashSet<String> selected=new LinkedHashSet<>();
     private TrashStore store;
-    private LinearLayout root,normalBar,selectionBar;
+    private LinearLayout root,normalBar,selectionBar,trashSettings;
+    private Switch trashSwitch;
+    private TextView trashSettingDetail;
+    private boolean syncingTrashSwitch;
     private TextView status,empty,selectionTitle;
     private ImageButton restore,delete,all,more;
     private TrashGrid grid;
@@ -77,6 +80,15 @@ public final class TrashActivity extends Activity{
         restore=icon(R.drawable.ic_lumen_restore,"Restaurar seleccionados",()->confirm(snapshot(),false,false));addIcon(selectionBar,restore);
         delete=icon(R.drawable.ic_lumen_delete,"Eliminar definitivamente",()->confirm(snapshot(),true,false));addIcon(selectionBar,delete);
         root.addView(selectionBar,new LinearLayout.LayoutParams(-1,dp(52)));
+        trashSettings=new LinearLayout(this);trashSettings.setOrientation(LinearLayout.VERTICAL);trashSettings.setPadding(dp(14),dp(6),dp(14),dp(10));trashSettings.setBackgroundColor(PANEL);
+        trashSwitch=new Switch(this);trashSwitch.setText("Usar papelera");trashSwitch.setTextColor(FG);trashSwitch.setTextSize(16);trashSwitch.setMinHeight(dp(48));trashSwitch.setSaveEnabled(false);
+        trashSwitch.setThumbTintList(new ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{ACCENT,SECONDARY}));
+        trashSwitch.setTrackTintList(new ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{light?0xffafc6ed:0xff405777,light?0xffdce2ed:0xff414650}));
+        trashSettings.addView(trashSwitch,new LinearLayout.LayoutParams(-1,-2));
+        trashSettingDetail=text("",12,SECONDARY);trashSettings.addView(trashSettingDetail,new LinearLayout.LayoutParams(-1,-2));
+        LinearLayout.LayoutParams settingParams=new LinearLayout.LayoutParams(-1,-2);settingParams.setMargins(dp(8),dp(4),dp(8),dp(4));root.addView(trashSettings,settingParams);
+        trashSwitch.setOnCheckedChangeListener((button,checked)->{if(!syncingTrashSwitch)changeTrashSetting(checked);});
+        syncTrashSetting();
         status=text("Cargando…",13,SECONDARY);status.setPadding(dp(12),dp(8),dp(12),dp(8));root.addView(status);
         FrameLayout body=new FrameLayout(this);root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
         grid=new TrashGrid();grid.setNumColumns(GridView.AUTO_FIT);grid.setColumnWidth(dp(120));grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);grid.setHorizontalSpacing(dp(3));grid.setVerticalSpacing(dp(8));grid.setPadding(dp(4),0,dp(4),dp(4));grid.setClipToPadding(false);grid.setSaveEnabled(false);
@@ -134,6 +146,31 @@ public final class TrashActivity extends Activity{
         });
     }
     private void showEmpty(String value){empty.setText(value);empty.setVisibility(View.VISIBLE);grid.setVisibility(View.GONE);}
+    private boolean useTrash(){return getSharedPreferences("lumen_ui",MODE_PRIVATE).getBoolean("public_trash_enabled",true);}
+    private boolean canChangeTrashSetting(){return foreground&&!destroyed&&!loading&&!pendingConsent&&selected.isEmpty();}
+    private void syncTrashSetting(){
+        if(trashSwitch==null)return;
+        boolean enabled=useTrash();syncingTrashSwitch=true;
+        try{trashSwitch.setChecked(enabled);}finally{syncingTrashSwitch=false;}
+        trashSwitch.setEnabled(canChangeTrashSetting());
+        trashSettingDetail.setText(enabled?"Los nuevos archivos eliminados podrán restaurarse.":"Las nuevas eliminaciones serán definitivas. Los archivos que ya están aquí se conservan.");
+        trashSettings.setVisibility(selected.isEmpty()?View.VISIBLE:View.GONE);
+    }
+    private void changeTrashSetting(boolean enabled){
+        // Keep the visual switch consistent with the saved preference until confirmed.
+        syncTrashSetting();
+        if(!canChangeTrashSetting()||enabled==useTrash())return;
+        if(enabled){saveTrashSetting(true);return;}
+        showDialog(new AlertDialog.Builder(this).setTitle("Desactivar papelera")
+            .setMessage("Las próximas eliminaciones serán definitivas, sin pasar por la papelera. Los archivos que ya están aquí se conservarán y podrás restaurarlos. La bóveda privada no cambia.")
+            .setNegativeButton("Cancelar",null).setPositiveButton("Desactivar",(d,n)->saveTrashSetting(false)).create());
+    }
+    private void saveTrashSetting(boolean enabled){
+        if(!canChangeTrashSetting())return;
+        getSharedPreferences("lumen_ui",MODE_PRIVATE).edit().putBoolean("public_trash_enabled",enabled).apply();
+        syncTrashSetting();
+        Toast.makeText(this,enabled?"Papelera activada.":"Papelera desactivada.",Toast.LENGTH_SHORT).show();
+    }
     private void menu(){
         if(!foreground||pendingConsent)return;
         PopupMenu p=new PopupMenu(this,more);p.getMenu().add(0,1,0,"Actualizar").setEnabled(!loading);
@@ -207,6 +244,7 @@ public final class TrashActivity extends Activity{
         normalBar.setVisibility(selecting?View.GONE:View.VISIBLE);selectionBar.setVisibility(selecting?View.VISIBLE:View.GONE);selectionTitle.setText(selected.size()+" seleccionados");
         for(ImageButton b:new ImageButton[]{restore,delete,all}){b.setEnabled(enabled);b.setAlpha(enabled?1f:0.4f);}
         all.setColorFilter(selecting&&selected.size()==entries.size()?ACCENT:FG);
+        syncTrashSetting();
         if(grid!=null)for(int i=0;i<grid.getChildCount();i++)for(View v:tiles(grid.getChildAt(i)))if(v instanceof FrameLayout&&v.getTag() instanceof String)decorate((FrameLayout)v,(String)v.getTag());
     }
     private void decorate(FrameLayout tile,String id){
