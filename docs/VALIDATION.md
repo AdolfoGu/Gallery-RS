@@ -152,3 +152,5 @@ User reports RC2.5.2 works after theme syntax fix, no full acceptance checklist 
 
 ## RC3 — Selection & Delete
 User reports RC2.5.3 working, no full checklist. Public single/batch trash through Android 11+ system request; private single/batch definitive deletion with explicit confirmation; private rename (including encrypted legacy) and batch recover/move to compatible album, shared drag gesture. Test disposable files only, denial/cancel, exact selection, auto-scroll, lock on background, duplicate name, extension, 2 GB rename/move, mixed types, partial results, legacy entries, public gallery and private quick unlock regression. No Android 10 public trash, no in-app restore yet. Local compilation/Lint/device pending. No CI.
+
+RC3 follow-up: process-wide synchronization for AtomicFile metadata readers/writers (including legacy entries), exact entry revalidation at retirement, recover surviving interrupted payloads, guarded private menus and public trash result on resume. No Android compilation or device validation in this review.

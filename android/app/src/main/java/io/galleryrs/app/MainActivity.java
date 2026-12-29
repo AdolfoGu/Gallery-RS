@@ -87,6 +87,7 @@ public final class MainActivity extends Activity {
     private boolean renameApproved=false;
     private static final int RENAME_CONSENT=84, MEDIA_METADATA_CONSENT=85, MOVE_CONSENT=86, TRASH_CONSENT=87;
     private boolean pendingTrash=false;
+    private String pendingTrashMessage="";
     private Transfer pendingMove;
     private boolean moveApproved=false;
     private String renameViewerUri="";
@@ -171,7 +172,7 @@ public final class MainActivity extends Activity {
         updateSelectionChrome();
     }
     private boolean selectionAccess(){
-        return !albumScreen&&foreground&&!destroyed&&!scanning&&access()&&publishedScope.equals(accessSnapshot());
+        return !albumScreen&&foreground&&!destroyed&&!scanning&&!pendingTrash&&access()&&publishedScope.equals(accessSnapshot());
     }
     private JSONObject findCurrentMedia(String uri){
         if(uri==null||uri.isEmpty())return null;
@@ -421,7 +422,7 @@ public final class MainActivity extends Activity {
         super.onActivityResult(request,result,data);
         if(request==TRASH_CONSENT){
             pendingTrash=false;
-            if(!destroyed){if(foreground){Toast.makeText(this,result==RESULT_OK?"Archivos enviados a papelera.":"Eliminación cancelada.",Toast.LENGTH_LONG).show();scan();}}
+            if(!destroyed){pendingTrashMessage=result==RESULT_OK?"Archivos enviados a papelera.":"Eliminación cancelada.";if(foreground){Toast.makeText(this,pendingTrashMessage,Toast.LENGTH_LONG).show();pendingTrashMessage="";scan();}}
             return;
         }
         if(request==MOVE_CONSENT){
@@ -807,6 +808,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onResume(){
         super.onResume();foreground=true;
+        if(!pendingTrashMessage.isEmpty()){Toast.makeText(this,pendingTrashMessage,Toast.LENGTH_LONG).show();pendingTrashMessage="";}
         if(sharePending&&!pausedPhotoUri.isEmpty()&&access())restorePhotoUri=pausedPhotoUri;
         sharePending=false;retainingShareFrame=false;pausedPhotoUri="";pausedVideoPosition=0L;
         if(!initialized)return;

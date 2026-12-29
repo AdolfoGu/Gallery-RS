@@ -27,6 +27,8 @@ final class VaultStore {
     private static final int ITER=600000;
     private static final String DEVICE="lumen.vault.device.v1", BIO="lumen.vault.auth.v1";
     private static final SecureRandom RANDOM=new SecureRandom();
+    // AtomicFile readers and writers must not overlap, including another Activity instance.
+    private static final Object RECORD_IO=new Object();
     private final Context context;
     private final SharedPreferences prefs;
     private final File dir;
@@ -161,6 +163,9 @@ final class VaultStore {
         }finally{wipe(plain);}
     }
     List<Entry> entries(byte[] key)throws Exception{
+        synchronized(RECORD_IO){return entriesLocked(key);}
+    }
+    private List<Entry> entriesLocked(byte[] key)throws Exception{
         requireKey(key);
         ArrayList<Entry> result=new ArrayList<>();
         recoverInterruptedRetirements();
@@ -180,6 +185,10 @@ final class VaultStore {
         result.sort(Comparator.comparing(e->e.name,String.CASE_INSENSITIVE_ORDER));return result;
     }
     byte[] read(Entry entry,byte[] key)throws Exception{
+        synchronized(RECORD_IO){return readLocked(entry,key);}
+    }
+    private byte[] readLocked(Entry entry,byte[] key)throws Exception{
+        requireKey(key);
         try(DataInputStream in=new DataInputStream(new BufferedInputStream(new android.util.AtomicFile(file(entry.id)).openRead()))){
             if(in.readInt()!=0x4c565431)throw new IOException("Versión inválida");
             Entry actual=metadata(entry.id,readPart(in,65536),key);
@@ -201,6 +210,9 @@ final class VaultStore {
         return new File(dir,id+".private");
     }
     private JSONObject privateInfo(String id)throws Exception{
+        synchronized(RECORD_IO){return privateInfoLocked(id);}
+    }
+    private JSONObject privateInfoLocked(String id)throws Exception{
         File meta=new File(record(id),"meta.json");
         if(meta.length()>65536)throw new IOException("Registro inválido");
         try(InputStream in=new android.util.AtomicFile(meta).openRead()){
@@ -308,7 +320,8 @@ final class VaultStore {
                 if(data.isFile()&&meta.isFile()){
                     File original=record(id);
                     if(original.exists()||!pending.renameTo(original))throw new IOException("No se pudo recuperar un movimiento interrumpido");
-                }
+                }else if(data.exists())throw new IOException("Registro privado interrumpido; se conserva su contenido");
+                else{new android.util.AtomicFile(meta).delete();pending.delete();}
             }else if(pending.isFile()){
                 File original=file(id);
                 if(original.exists()||!pending.renameTo(original))throw new IOException("No se pudo recuperar un movimiento interrumpido");
@@ -316,6 +329,9 @@ final class VaultStore {
         }
     }
     private Entry currentEntry(Entry expected,byte[] key)throws Exception{
+        synchronized(RECORD_IO){return currentEntryLocked(expected,key);}
+    }
+    private Entry currentEntryLocked(Entry expected,byte[] key)throws Exception{
         requireKey(key);Entry actual;
         if(expected.privateFile)actual=privateMetadata(expected.id);
         else try(DataInputStream in=new DataInputStream(new BufferedInputStream(new android.util.AtomicFile(file(expected.id)).openRead()))){
@@ -326,6 +342,9 @@ final class VaultStore {
         return actual;
     }
     void rename(Entry entry,byte[] key,String name,BooleanSupplier allowed)throws Exception{
+        synchronized(RECORD_IO){renameLocked(entry,key,name,allowed);}
+    }
+    private void renameLocked(Entry entry,byte[] key,String name,BooleanSupplier allowed)throws Exception{
         requireActive(allowed);currentEntry(entry,key);
         if(!MediaFileOps.validName(name))throw new IOException("Nombre inválido");
         for(Entry other:entries(key)){
@@ -364,14 +383,17 @@ final class VaultStore {
         Entry renamed=new Entry(entry.id,name,entry.mime,entry.size,entry.privateFile,entry.addedAt);currentEntry(renamed,key);
     }
     void delete(Entry entry,byte[] key,BooleanSupplier allowed)throws Exception{
-        currentEntry(entry,key);requireActive(allowed);
         // Retire only the exact authenticated entry. A crash before payload removal is recoverable.
-        retire(entry,key);
+        retire(entry,key,allowed);
     }
-    private void retire(Entry entry,byte[] key)throws Exception{
-        requireKey(key);
+    private void retire(Entry entry,byte[] key,BooleanSupplier allowed)throws Exception{
+        synchronized(RECORD_IO){retireLocked(entry,key,allowed);}
+    }
+    private void retireLocked(Entry entry,byte[] key,BooleanSupplier allowed)throws Exception{
+        currentEntryLocked(entry,key);requireActive(allowed);
         File source=entry.privateFile?record(entry.id):file(entry.id);
-        // The destination is already published and verified. Retire atomically from the index first.
+        // Callers either confirmed permanent deletion or verified a public destination.
+        // Retire atomically from the index first.
         File retired=new File(dir,entry.id+".retired");
         if(retired.exists()||!source.renameTo(retired))throw new IOException("No se pudo retirar el archivo privado.");
         if(entry.privateFile){
@@ -379,7 +401,7 @@ final class VaultStore {
                 retired.renameTo(source);
                 throw new IOException("No se pudo retirar el archivo privado.");
             }
-            new File(retired,"meta.json").delete();retired.delete();
+            new android.util.AtomicFile(new File(retired,"meta.json")).delete();retired.delete();
         }else if(!retired.delete()){
             retired.renameTo(source);
             throw new IOException("No se pudo retirar el archivo privado.");
@@ -428,7 +450,7 @@ final class VaultStore {
                 try(InputStream in=resolver.openInputStream(created)){
                     if(stream(in,null,finalCheck,allowed)!=size||!MessageDigest.isEqual(digest,finalCheck.digest()))throw new IOException("Copia publicada; se conserva el archivo privado.");
                 }
-                requireActive(allowed);retire(entry,key);
+                requireActive(allowed);retire(entry,key,allowed);
             }
         }finally{
             wipe(legacy);

@@ -28,7 +28,7 @@ final class LumenSelectionDrag{
             }
         };
         LumenSelectionDrag(AbsListView list,java.util.function.BooleanSupplier active,java.util.function.BooleanSupplier selecting,java.util.function.Function<View,java.util.List<View>> tiles,java.util.function.Consumer<java.util.Collection<String>> add,Runnable cancelMotion){this.list=list;this.active=active;this.selecting=selecting;this.tiles=tiles;this.add=add;this.cancelMotion=cancelMotion;slop=ViewConfiguration.get(list.getContext()).getScaledTouchSlop();}
-        void stop(){armed=false;dragging=false;blocked=false;startUri="";list.removeCallbacks(autoScroll);}
+        void stop(){boolean wasDragging=dragging;armed=false;dragging=false;blocked=false;startUri="";list.removeCallbacks(autoScroll);if(wasDragging&&list.getParent()!=null)list.getParent().requestDisallowInterceptTouchEvent(false);}
         int edgeStep(){
             float edge=Math.min(dp(64),list.getHeight()/4f);
             if(edge<=0)return 0;
@@ -74,7 +74,7 @@ final class LumenSelectionDrag{
                 return false;
             }
             if(swallow){
-                if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_CANCEL){swallow=false;stop();list.getParent().requestDisallowInterceptTouchEvent(false);}
+                if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_CANCEL){swallow=false;stop();if(list.getParent()!=null)list.getParent().requestDisallowInterceptTouchEvent(false);}
                 return true;
             }
             if(event.getPointerCount()>1){
@@ -83,7 +83,7 @@ final class LumenSelectionDrag{
                 return false;
             }
             if(action==MotionEvent.ACTION_CANCEL||action==MotionEvent.ACTION_UP){
-                boolean consumed=dragging;stop();if(consumed)list.getParent().requestDisallowInterceptTouchEvent(false);return consumed;
+                boolean consumed=dragging;stop();if(consumed)if(list.getParent()!=null)list.getParent().requestDisallowInterceptTouchEvent(false);return consumed;
             }
             if(action!=MotionEvent.ACTION_MOVE||blocked||!armed||!selecting.getAsBoolean()||!active.getAsBoolean())return false;
             float x=event.getX(),y=event.getY();

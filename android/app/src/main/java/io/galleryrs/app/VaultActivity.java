@@ -788,14 +788,17 @@ public final class VaultActivity extends Activity {
     private void privateBatchActions(){
         ArrayList<VaultStore.Entry> list=selectedPrivate();if(!privateBatchAvailable(list))return;
         if(list.size()==1){entryActions(list.get(0));return;}
+        final int token=epoch;
         showActionDialog(new AlertDialog.Builder(this).setTitle(list.size()+" archivos seleccionados").setItems(new String[]{"Copiar a álbum","Mover fuera de la bóveda","Eliminar definitivamente"},(d,n)->{
+            if(token!=epoch||!privateAuthorized()||busy)return;
             if(n==2)askPrivateDelete(list);else chooseRecovery(list,n==1);
         }).setNegativeButton("Cancelar",null).create());
     }
     private void entryActions(VaultStore.Entry entry){
         if(key==null||busy||!resumed)return;
-        ArrayList<VaultStore.Entry> one=new ArrayList<>();one.add(entry);
+        ArrayList<VaultStore.Entry> one=new ArrayList<>();one.add(entry);final int token=epoch;
         showActionDialog(new AlertDialog.Builder(this).setTitle(entry.name).setItems(new String[]{"Renombrar","Copiar a álbum","Mover fuera de la bóveda","Eliminar definitivamente","Información"},(d,n)->{
+            if(token!=epoch||!privateAuthorized()||busy)return;
             if(n==0)askPrivateRename(entry);
             else if(n==4)showActionDialog(new AlertDialog.Builder(this).setTitle("Información").setMessage(entry.name+"\n"+entry.mime+"\n"+android.text.format.Formatter.formatFileSize(this,entry.size)).setPositiveButton("Cerrar",null).create());
             else if(n==3)askPrivateDelete(one);
@@ -888,7 +891,7 @@ public final class VaultActivity extends Activity {
         if(!privateBatchAvailable(list))return;
         closePreview();busy=true;final int token=epoch;
         worker.submit(()->{
-            List<String> choices=null;try{choices=store.recoveryDestinations(list.get(0),()->token==epoch&&resumed);choices.removeIf(path->!compatibleRecovery(list,path));}catch(Exception ignored){}
+            List<String> choices=null;try{choices=store.recoveryDestinations(list.get(0),()->token==epoch&&resumed);choices.removeIf(path->!compatibleRecovery(list,path));}catch(Exception ignored){choices=null;}
             List<String> result=choices;
             ui.post(()->{
                 if(token!=epoch||!privateAuthorized())return;busy=false;
