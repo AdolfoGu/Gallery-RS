@@ -2,7 +2,7 @@
 
 Galería Android ligera, local y de código abierto con núcleo Rust y puente Java/JNI para MediaStore. Sin cuentas, backend, publicidad ni permiso INTERNET. Proyecto independiente de QuickPic, licencia MIT.
 
-**Estado:** v0.4.0 RC3.2 — LUMEN Resume Stability, rama de validación. RC3.1 fusionada a `main` por autorización del usuario; recarga recurrente reportada. RC3.2 pendiente de compilación y medición. Android 10+, índice incremental Android 11+ con acceso completo; no publicación pública.
+**Estado:** v0.4.0 RC4 — LUMEN Catalog Pagination, rama de validación. RC3.2 confirmada por el usuario y fusionada a `main`. RC4 pendiente de Docker local y teléfono.
 
 
 ## Cierre interno v0.3.0 — LUMEN File Management & Privacy
@@ -118,3 +118,7 @@ Añade formato multimedia en Búsqueda avanzada con 17 grupos MIME predefinidos 
 
 ## v0.4.0 RC3.2 — LUMEN Resume Stability
 Mantiene miniaturas públicas en RAM dentro de la instantánea del proceso, no de la Activity. Solo se conectan a la UI después de un censo nuevo con coincidencia exacta de URI/generación y versión del proveedor/volúmenes/zona horaria; acceso parcial y revocado no reutilizan imágenes. Cambios globales del proveedor no invalidan una instantánea si las filas visibles coinciden y la época permanece estable durante el escaneo. Reintenta una vez carreras transitorias sin borrar SQLite; otros errores conservan el fallback. Hasta dos consultas filtradas pequeñas se memorizan por instantánea. Los cierres reales del proceso siguen requiriendo carga inicial. Registra scan_reason, index_memory_hit, index_retry, thumb_cache_bytes y métricas existentes, sin nombres ni rutas. Sin caché de imágenes en disco, permisos nuevos ni CI; paginación pendiente.
+
+
+## v0.4.0 RC4 — LUMEN Catalog Pagination
+Rust conserva el resultado ordenado de cada consulta en una sesión nativa. Java recibe el índice compacto (URI, mes, si es imagen) y los álbumes; solicita fichas completas en páginas de 128 elementos por JNI y conserva hasta 4 páginas decodificadas por resultado. Primera página preparada en el trabajador de catálogo; páginas siguientes solicitadas bajo demanda desde la UI, sin I/O de disco en esa llamada. El visor y Seleccionar todo consultan el índice global, incluso más allá de las páginas cargadas. La sesión nativa se libera mediante referencia fantasma cuando ya no tiene propietarios Java. La caché de catálogo y miniaturas revalidadas se conserva; los permisos siguen siendo autoridad. No es paginación SQL de extremo a extremo: el índice persistente, la entrada JSON y el resultado ordenado completo aún existen en memoria nativa/Java según su función. Se medirán CPU, RAM y latencia en el dispositivo; sin permisos, dependencias ni CI nuevos. Tres pruebas Rust añadidas; compilación y validación pendientes.

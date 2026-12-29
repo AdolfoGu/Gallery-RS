@@ -44,21 +44,20 @@ final class SmartIndex {
         private final Map<String,Live> live;
         final String json;
         final int count;
-        private JSONObject defaultCatalog;
+        private PagedCatalog defaultCatalog;
         private LruCache<String,Bitmap> thumbnails;
-        private final LinkedHashMap<String,JSONObject> recentQueries=new LinkedHashMap<>(4,0.75f,true);
+        private final LinkedHashMap<String,PagedCatalog> recentQueries=new LinkedHashMap<>(4,0.75f,true);
         synchronized LruCache<String,Bitmap> thumbnails(){
             if(thumbnails==null)thumbnails=newThumbnailCache();
             return thumbnails;
         }
         synchronized void dropThumbnails(){if(thumbnails!=null)thumbnails.evictAll();}
-        synchronized JSONObject query(String request)throws Exception{
-            JSONObject result=recentQueries.get(request);
+        synchronized PagedCatalog query(String request)throws Exception{
+            PagedCatalog result=recentQueries.get(request);
             if(result==null){
-                result=new JSONObject(NativeCore.catalog(json,request));
-                JSONArray items=result.optJSONArray("items");
+                result=PagedCatalog.open(json,request);
                 // Bound the number and size of memoized filtered results.
-                if(items!=null&&items.length()<=10000&&request.length()<=65536){
+                if(result.length()<=10000&&request.length()<=65536){
                     recentQueries.put(request,result);
                     while(recentQueries.size()>2)recentQueries.remove(recentQueries.keySet().iterator().next());
                 }
@@ -76,8 +75,8 @@ final class SmartIndex {
             }
             return true;
         }
-        synchronized JSONObject defaultCatalog()throws Exception{
-            if(defaultCatalog==null)defaultCatalog=new JSONObject(NativeCore.catalog(json,"{}"));
+        synchronized PagedCatalog defaultCatalog()throws Exception{
+            if(defaultCatalog==null)defaultCatalog=PagedCatalog.open(json,"{}");
             return defaultCatalog;
         }
     }

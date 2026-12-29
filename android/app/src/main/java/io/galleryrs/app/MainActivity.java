@@ -110,11 +110,11 @@ public final class MainActivity extends Activity {
     private static final int MIN_DENSITY=2,MAX_DENSITY=6;
     private boolean timelineMode(){return !albumScreen&&album.isEmpty();}
     private EditText search;
-    private JSONArray items = new JSONArray();
+    private PagedCatalog items=PagedCatalog.empty();
     private String rawJson="[]";
     private SmartIndex.Snapshot verifiedSnapshot;
     private SmartIndex.Snapshot bitmapSnapshot;
-    private JSONObject defaultCatalog;
+    private PagedCatalog defaultCatalog;
     private int rawCount=0;
     private String publishedScope="";
     private int restorePosition=-1, restoreTop=0;
@@ -192,11 +192,7 @@ public final class MainActivity extends Activity {
     }
     private JSONObject findCurrentMedia(String uri){
         if(uri==null||uri.isEmpty())return null;
-        for(int i=0;i<items.length();i++){
-            JSONObject item=items.optJSONObject(i);
-            if(item!=null&&uri.equals(item.optString("uri")))return item;
-        }
-        return null;
+        return items.find(uri);
     }
     private boolean shareable(JSONObject item){
         if(item==null)return false;
@@ -283,9 +279,7 @@ public final class MainActivity extends Activity {
         if(!selecting||!selectionAccess())return;
         if(selectedUris.size()==items.length()){exitSelection();return;}
         selectedUris.clear();
-        for(int i=0;i<items.length();i++){
-            JSONObject item=items.optJSONObject(i);if(shareable(item))selectedUris.add(item.optString("uri"));
-        }
+        for(int i=0;i<items.length();i++)selectedUris.add(items.uri(i));
         if(selectedUris.isEmpty())selecting=false;
         refreshSelection();
     }
@@ -691,7 +685,7 @@ public final class MainActivity extends Activity {
         exitSelection();
         ++queryGeneration;cancelCatalogTask(pendingQuery);pendingQuery=null;
         albumScreen=showAlbums;favoritesScreen=showFavorites;album=selected;albumTitle=label;restorePosition=-1;restoreTop=0;restoreMedia=-1;
-        items=new JSONArray();albumCards=new JSONArray();destinationAlbums=new JSONArray();clearTimeline();search.removeCallbacks(searchAction);search.setText("");search.removeCallbacks(searchAction);searchVisible=false;hideKeyboard();
+        items=PagedCatalog.empty();albumCards=new JSONArray();destinationAlbums=new JSONArray();clearTimeline();search.removeCallbacks(searchAction);search.setText("");search.removeCallbacks(searchAction);searchVisible=false;hideKeyboard();
         refreshChrome();((BaseAdapter)grid.getAdapter()).notifyDataSetChanged();grid.setSelection(0);
         if(access()&&!scanning){renderCatalog(true);}
     }
@@ -705,7 +699,7 @@ public final class MainActivity extends Activity {
         if(kind.equals(value))return;
         exitSelection();
         kind=value;restorePosition=-1;restoreMedia=-1;updateMediaFilter();
-        items=new JSONArray();clearTimeline();clearTileImages(grid);
+        items=PagedCatalog.empty();clearTimeline();clearTileImages(grid);
         ((BaseAdapter)grid.getAdapter()).notifyDataSetChanged();
         if(!access()){status.setText("Sin acceso · Concede permisos para comenzar.");return;}
         status.setText("Actualizando · "+accessLabel());
@@ -851,7 +845,7 @@ public final class MainActivity extends Activity {
         grid=new SelectionGrid();grid.setNumColumns(GridView.AUTO_FIT);grid.setHorizontalSpacing(dp(3));grid.setVerticalSpacing(dp(3));grid.setPadding(dp(4),0,dp(4),dp(4));grid.setClipToPadding(false);grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);grid.setAdapter(new MediaAdapter());libraryBody.addView(grid,new FrameLayout.LayoutParams(-1,-1));
         grid.setRecyclerListener(v->{if(v instanceof LinearLayout&&((LinearLayout)v).getChildCount()>0&&((LinearLayout)v).getChildAt(0) instanceof FrameLayout){View child=((FrameLayout)((LinearLayout)v).getChildAt(0)).getChildAt(0);if(child instanceof ImageView)cancelThumb((ImageView)child);}});
         grid.setOnItemClickListener((adapter,v,pos,id)->{
-            JSONObject item=(albumScreen?albumCards:items).optJSONObject(pos);if(item==null||!foreground||!publishedScope.equals(accessSnapshot()))return;
+            JSONObject item=albumScreen?albumCards.optJSONObject(pos):items.optJSONObject(pos);if(item==null||!foreground||!publishedScope.equals(accessSnapshot()))return;
             if(albumScreen)switchSection(false,item.optString("id"),albumLabel(item));else if(selecting)toggleSelected(item);else open(item);
         });
         grid.setOnItemLongClickListener((adapter,v,pos,id)->albumScreen?albumActions(v,albumCards.optJSONObject(pos)):toggleSelected(items.optJSONObject(pos)));
@@ -990,7 +984,7 @@ public final class MainActivity extends Activity {
         cancelCatalogTask(pendingQuery);pendingQuery=null;
         cancelViewerTask();
         scanning=false;
-        rawJson="[]";rawCount=0;items=new JSONArray();albumCards=new JSONArray();destinationAlbums=new JSONArray();publishedScope="";
+        rawJson="[]";rawCount=0;items=PagedCatalog.empty();albumCards=new JSONArray();destinationAlbums=new JSONArray();publishedScope="";
         clearTimeline();clearTileImages(grid);
         for(ThumbRequest request:new ArrayList<>(pendingThumbs.values()))request.cancel();
         pendingThumbs.clear();thumbs.getQueue().clear();
@@ -1122,15 +1116,15 @@ public final class MainActivity extends Activity {
             else if(size==3){q.put("size_min",10*MIB);q.put("size_before",100*MIB);}
             else if(size==4){q.put("size_min",100*MIB);}
             if(format!=0)q.put("format_mimes",new JSONArray(Arrays.asList(FORMAT_MIMES[format].split("\\|"))));
-            JSONObject result=canonical?(authorized==null?new JSONObject(NativeCore.catalog(data,"{}")):authorized.defaultCatalog()):(authorized==null?new JSONObject(NativeCore.catalog(data,q.toString())):authorized.query(q.toString()));
+            PagedCatalog result=canonical?(authorized==null?PagedCatalog.open(data,"{}"):authorized.defaultCatalog()):(authorized==null?PagedCatalog.open(data,q.toString()):authorized.query(q.toString()));
             runOnUiThread(()->publishCatalog(result,token,scope,showAlbums,showFavorites,requestedAlbum,text,k,started,canonical));
         }catch(Exception|LinkageError e){runOnUiThread(()->{if(!destroyed&&foreground&&token==queryGeneration){status.setText("Error en el núcleo Rust. Verifica la compilación del APK.");showLibraryState("No se pudo cargar la biblioteca.",false);}});}});
     }
-    private void publishCatalog(JSONObject result,int token,String scope,boolean showAlbums,boolean showFavorites,String requestedAlbum,String text,String k,long started,boolean canonical){
+    private void publishCatalog(PagedCatalog result,int token,String scope,boolean showAlbums,boolean showFavorites,String requestedAlbum,String text,String k,long started,boolean canonical){
                 if(destroyed||!foreground||token!=queryGeneration)return;
                 if(!scope.equals(accessSnapshot())){scan();return;}
                 if(canonical)defaultCatalog=result;
-                JSONArray allAlbums=result.optJSONArray("albums");albumCards=new JSONArray();destinationAlbums=allAlbums==null?new JSONArray():allAlbums;boolean exists=requestedAlbum.isEmpty();ArrayList<JSONObject> unpinned=new ArrayList<>();
+                JSONArray allAlbums=result.albums;albumCards=new JSONArray();destinationAlbums=allAlbums==null?new JSONArray():allAlbums;boolean exists=requestedAlbum.isEmpty();ArrayList<JSONObject> unpinned=new ArrayList<>();
                 if(allAlbums!=null)for(int i=0;i<allAlbums.length();i++){
                     JSONObject obj=allAlbums.optJSONObject(i);if(obj==null)continue;
                     if(obj.optString("id").equals(requestedAlbum)){exists=true;albumTitle=albumLabel(obj);}
@@ -1139,7 +1133,7 @@ public final class MainActivity extends Activity {
                 for(JSONObject card:unpinned)albumCards.put(card);
                 if(!exists&&!showAlbums){restorePhotoUri="";album="";albumTitle="";restorePosition=-1;refreshChrome();renderCatalog(false);return;}
                 exitSelection();
-                items=showAlbums?new JSONArray():result.optJSONArray("items");if(items==null)items=new JSONArray();publishedScope=scope;
+                items=showAlbums?PagedCatalog.empty():result;publishedScope=scope;
                 refreshChrome();((BaseAdapter)grid.getAdapter()).notifyDataSetChanged();
                 if(timelineMode()){timeline.cancelMotion();rebuildTimeline(restoreMedia);restoreMedia=-1;}
                 int count=showAlbums?albumCards.length():items.length();
@@ -1148,12 +1142,11 @@ public final class MainActivity extends Activity {
                 showLibraryState(count>0?null:showFavorites&&text.trim().isEmpty()&&k.isEmpty()&&!advancedActive()?"Aún no tienes favoritos visibles. Agrégalos desde el menú de una foto o video.":rawCount==0?"No hay archivos multimedia disponibles.":"No hay resultados.",false);
                 if(!restorePhotoUri.isEmpty()){
                     String wanted=restorePhotoUri;long videoPosition=restoreVideoPosition;restorePhotoUri="";restoreVideoPosition=0L;
-                    if(!showAlbums&&activeViewer==null)for(int n=0;n<items.length();n++){
-                        JSONObject candidate=items.optJSONObject(n);
-                        if(candidate!=null&&wanted.equals(candidate.optString("uri"))){
+                    if(!showAlbums&&activeViewer==null){
+                        JSONObject candidate=items.find(wanted);
+                        if(candidate!=null){
                             if(candidate.optString("mime").startsWith("video/"))openVideo(candidate,videoPosition,false);
                             else if(candidate.optString("mime").startsWith("image/"))open(candidate);
-                            break;
                         }
                     }
                 }
@@ -1241,14 +1234,14 @@ public final class MainActivity extends Activity {
             return label.substring(0,1).toUpperCase(new Locale("es","MX"))+label.substring(1);
         }catch(Exception e){return "Sin fecha";}
     }
-    private String monthKey(int index){JSONObject o=items.optJSONObject(index);return o==null?"":o.optString("month");}
+    private String monthKey(int index){return items.month(index);}
     private void rebuildTimeline(int anchor){rebuildTimeline(anchor,Float.NaN);}
     private void rebuildTimeline(int anchor,float anchorY){
         clearTileImages(timeline);timelineRows.clear();
         boolean grouped=!"name".equals(sort);
         boolean hero=!favoritesScreen&&grouped&&"newest".equals(sort)&&search.getText().toString().trim().isEmpty()&&kind.isEmpty()&&!advancedActive()&&density<=4&&!landscape;
         timelineRows.addAll(LumenMosaic.build(items.length(),density,landscape,grouped,hero,this::monthKey,this::monthLabel,
-            index->{JSONObject first=items.optJSONObject(index);return first!=null&&first.optString("mime").startsWith("image/");}));
+            items::image));
         ((BaseAdapter)timeline.getAdapter()).notifyDataSetChanged();
         if(anchor>=0){
             for(int i=0;i<timelineRows.size();i++){LumenMosaic.Row row=timelineRows.get(i);
@@ -1319,7 +1312,7 @@ public final class MainActivity extends Activity {
             return bounds;
         }
         private String tileUri(TimelineBlock block,int index){
-            JSONObject obj=items.optJSONObject(block.row.start+index);return obj==null?"":obj.optString("uri");
+            return items.uri(block.row.start+index);
         }
         private void resetTile(View tile){
             tile.animate().cancel();tile.setTranslationX(0);tile.setTranslationY(0);tile.setScaleX(1);tile.setScaleY(1);tile.setAlpha(1);
@@ -1503,8 +1496,8 @@ public final class MainActivity extends Activity {
         }
     }
     private class MediaAdapter extends BaseAdapter{
-        private JSONArray data(){return albumScreen?albumCards:items;}
-        public int getCount(){return data().length();}public Object getItem(int pos){return data().optJSONObject(pos);}public long getItemId(int pos){return pos;}
+        private JSONObject dataItem(int pos){return albumScreen?albumCards.optJSONObject(pos):items.optJSONObject(pos);}
+        public int getCount(){return albumScreen?albumCards.length():items.length();}public Object getItem(int pos){return dataItem(pos);}public long getItemId(int pos){return pos;}
         public View getView(int pos,View recycled,ViewGroup parent){
             LinearLayout cell;FrameLayout photo;ImageView image;TextView badge,name;
             if(recycled==null){
@@ -1513,7 +1506,7 @@ public final class MainActivity extends Activity {
                 badge=new TextView(MainActivity.this);badge.setText("▶");badge.setTextColor(Color.WHITE);badge.setTextSize(13);badge.setGravity(Gravity.CENTER);badge.setBackground(rounded(0xaa000000,8));FrameLayout.LayoutParams bp=new FrameLayout.LayoutParams(dp(28),dp(22),Gravity.BOTTOM|Gravity.END);bp.setMargins(0,0,dp(5),dp(5));photo.addView(badge,bp);
                 cell.addView(photo,new LinearLayout.LayoutParams(-1,-2));name=new TextView(MainActivity.this);name.setTextColor(FG);name.setTextSize(13);name.setMaxLines(2);name.setEllipsize(android.text.TextUtils.TruncateAt.END);name.setPadding(dp(6),dp(4),dp(6),dp(6));cell.addView(name);cell.setLayoutParams(new AbsListView.LayoutParams(-1,-2));
             }else{cell=(LinearLayout)recycled;photo=(FrameLayout)cell.getChildAt(0);image=(ImageView)photo.getChildAt(0);badge=(TextView)photo.getChildAt(1);name=(TextView)cell.getChildAt(1);}
-            cancelThumb(image);JSONObject o=data().optJSONObject(pos);
+            cancelThumb(image);JSONObject o=dataItem(pos);
             if(o==null){name.setVisibility(View.GONE);badge.setVisibility(View.GONE);organizationBadge(photo,false,"","");decorateSelection(photo,"");return cell;}
             final int generation=scanGeneration;String uri=albumScreen?o.optString("cover_uri"):o.optString("uri");
             String key=uri+":"+(albumScreen?o.optLong("cover_modified"):o.optLong("modified"))+":240";
@@ -1618,14 +1611,8 @@ public final class MainActivity extends Activity {
         Uri uri=Uri.parse(item.optString("uri"));String mime=item.optString("mime");
         if(mime.startsWith("video/")){openVideo(item,0L,true);return;}
         if(activeViewer!=null)activeViewer.dismiss();
-        final ArrayList<JSONObject> photos=new ArrayList<>();
-        int selected=-1;
-        for(int n=0;n<items.length();n++){
-            JSONObject candidate=items.optJSONObject(n);
-            if(candidate==null||!candidate.optString("mime").startsWith("image/"))continue;
-            if(uri.toString().equals(candidate.optString("uri")))selected=photos.size();
-            photos.add(candidate);
-        }
+        final List<JSONObject> photos=items.photos();
+        int selected=items.photoOrdinal(uri.toString());
         if(selected<0)return;
         final int[] index={selected},request={0};
         final boolean[] switching={false};
@@ -1665,7 +1652,7 @@ public final class MainActivity extends Activity {
         ImageButton sharePhoto=viewerButton(R.drawable.ic_lumen_share,"Compartir fotografía",()->{
             if(!viewerCurrent(dialog,generation)||switching[0]||full.isPageAnimating())return;
             JSONObject current=photos.get(index[0]);
-            if(findCurrentMedia(current.optString("uri"))==null)return;
+            if(current==null||findCurrentMedia(current.optString("uri"))==null)return;
             ArrayList<JSONObject> one=new ArrayList<>();one.add(current);shareMedia(one);
         });toolbar.addView(sharePhoto,new LinearLayout.LayoutParams(dp(48),dp(48)));
         toolbar.addView(info,new LinearLayout.LayoutParams(dp(48),dp(48)));
@@ -1720,8 +1707,9 @@ public final class MainActivity extends Activity {
             if(!viewerCurrent(dialog,generation)||switching[0]||full.isPageAnimating())return;
             int target=index[0]+direction;
             if(target<0||target>=photos.size())return;
-            switching[0]=true;
             JSONObject current=photos.get(target);
+            if(current==null){Toast.makeText(this,"No se pudo cargar la fotografía.",Toast.LENGTH_SHORT).show();return;}
+            switching[0]=true;
             Uri currentUri=Uri.parse(current.optString("uri"));
             final int serial=++request[0];
             cancelViewerTask();full.setPageLoading(true);animationButton.setVisibility(View.GONE);error.setVisibility(View.GONE);

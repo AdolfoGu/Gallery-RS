@@ -82,3 +82,5 @@ Owner: technical/product direction delegated by Adolfo. Priority: P0 mandatory, 
 - GR-015 / 0.4 RC3: date and size search confirmed working by user; merged to main (787a0f6259c2669a7642d6d0a6e09208dfa2ea3e). RC3.1 adds format filtering and two Rust tests; local validation pending. Real UI catalog pagination (GR-013) remains outstanding before v0.4.0 Final.
 
 - GR-015 / RC3.1: merged to main at 79d7d2bf3bada0ac23f1a2b17156d2a812bcc56b by user request; recurrent gallery reload reported. RC3.2 targets Activity recreation and unnecessary index invalidation; verify on device before continuing real UI pagination (GR-013).
+
+- GR-013 / 0.4 RC4: RC3.2 confirmed ready by user and merged to main (096a6faa2beb2a420f6def0d9396b491ce2c80d1). Demand-driven JNI page retrieval, compact navigation index, bounded decoded page cache and native query lifetime; local build/device validation pending. Full native query results and input metadata still exist; SQL-side paging and measured large-library performance remain limitations.

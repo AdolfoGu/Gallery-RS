@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 RC4 — LUMEN Catalog Pagination (pending validation)
+
+- Keep sorted query results in Rust; transfer compact navigation index and albums, retrieve full media rows in pages of 128 through JNI, with up to four decoded pages per result.
+- Preserve global selection, photo viewer count/navigation, month mosaic, filters and verified snapshot reuse. Release native query handles when the final Java owner is collected.
+- Add three Rust page/header tests. No new permissions, dependencies or CI. SQL-side querying and measured performance remain separate work.
+
 ## 0.4.0 RC3.2 — LUMEN Resume Stability (pending validation)
 
 - Bind bounded public thumbnail cache to the verified in-process snapshot rather than Activity lifetime; never attach it before current authorization and exact live census.

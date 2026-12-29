@@ -74,6 +74,20 @@ pub fn catalog(input: Vec<Media>, q: Query) -> Catalog {
     Catalog { items, albums: counts.into_values().collect() }
 }
 
+const MAX_CATALOG_PAGE:usize=128;
+fn catalog_page(c:&Catalog,offset:usize,limit:usize)->Option<&[Media]> {
+    if limit==0||limit>MAX_CATALOG_PAGE||offset>c.items.len(){return None;}
+    Some(&c.items[offset..offset.saturating_add(limit).min(c.items.len())])
+}
+#[derive(Serialize)]
+struct CatalogHeader<'a> {
+    albums:&'a [Album],
+    index:Vec<(&'a str,&'a str,bool)>,
+}
+fn catalog_header(c:&Catalog)->CatalogHeader<'_> {
+    CatalogHeader{albums:&c.albums,index:c.items.iter().map(|m|(m.uri.as_str(),m.month.as_str(),m.mime.starts_with("image/"))).collect()}
+}
+
 /// MediaStore is the authority. The database can only contribute a row for an
 /// exact, currently visible URI and generation, in the same provider epoch.
 #[derive(Debug, Deserialize)]
@@ -107,7 +121,47 @@ pub fn index_missing(live:Vec<IndexKey>, cached:Vec<Media>)->Result<Vec<String>,
 #[cfg(target_os = "android")]
 mod android {
     use super::*;
-    use jni::{objects::{JClass, JString}, sys::jstring, JNIEnv};
+    use jni::{objects::{JClass, JString}, sys::{jstring,jlong,jint}, JNIEnv};
+    use std::sync::{Arc,Mutex,OnceLock};
+    use std::sync::atomic::{AtomicI64,Ordering};
+    static NEXT:AtomicI64=AtomicI64::new(1);
+    static CATALOGS:OnceLock<Mutex<HashMap<i64,Arc<Catalog>>>>=OnceLock::new();
+    fn catalogs()->&'static Mutex<HashMap<i64,Arc<Catalog>>>{CATALOGS.get_or_init(||Mutex::new(HashMap::new()))}
+    fn lookup(handle:jlong)->Option<Arc<Catalog>>{catalogs().lock().ok()?.get(&handle).cloned()}
+    fn java_json(env:&mut JNIEnv,result:Option<String>)->jstring {
+        match result {
+            Some(json)=>match env.new_string(json){Ok(s)=>s.into_raw(),Err(_)=>std::ptr::null_mut()},
+            None=>{let _=env.throw_new("java/lang/IllegalStateException","Invalid catalog page or handle");std::ptr::null_mut()}
+        }
+    }
+    #[no_mangle]
+    pub extern "system" fn Java_io_galleryrs_app_NativeCore_openCatalog(mut env:JNIEnv,_:JClass,input:JString,query:JString)->jlong {
+        let result=(||->Result<Catalog,Box<dyn std::error::Error>>{
+            let input:String=env.get_string(&input)?.into();
+            let query:String=env.get_string(&query)?.into();
+            Ok(catalog(serde_json::from_str(&input)?,serde_json::from_str(&query)?))
+        })();
+        if let Ok(c)=result {
+            if let Ok(mut store)=catalogs().lock(){
+                let id=NEXT.fetch_add(1,Ordering::Relaxed);
+                store.insert(id,Arc::new(c));return id;
+            }
+        }
+        let _=env.throw_new("java/lang/IllegalArgumentException","Invalid paged catalog");0
+    }
+    #[no_mangle]
+    pub extern "system" fn Java_io_galleryrs_app_NativeCore_catalogHeader(mut env:JNIEnv,_:JClass,handle:jlong)->jstring {
+        java_json(&mut env,lookup(handle).and_then(|c|serde_json::to_string(&catalog_header(&c)).ok()))
+    }
+    #[no_mangle]
+    pub extern "system" fn Java_io_galleryrs_app_NativeCore_catalogPage(mut env:JNIEnv,_:JClass,handle:jlong,offset:jint,limit:jint)->jstring {
+        let result=lookup(handle).and_then(|c|catalog_page(&c,usize::try_from(offset).ok()?,usize::try_from(limit).ok()?).and_then(|p|serde_json::to_string(p).ok()));
+        java_json(&mut env,result)
+    }
+    #[no_mangle]
+    pub extern "system" fn Java_io_galleryrs_app_NativeCore_closeCatalog(_env:JNIEnv,_:JClass,handle:jlong){
+        if let Ok(mut store)=catalogs().lock(){store.remove(&handle);}
+    }
     #[no_mangle]
     pub extern "system" fn Java_io_galleryrs_app_NativeCore_indexMissing(mut env: JNIEnv, _: JClass, live: JString, cached: JString) -> jstring {
         let result = (|| -> Result<String, Box<dyn std::error::Error>> {
@@ -243,6 +297,32 @@ mod tests {
         let keys=vec![format!("{}\n{}",a.uri,a.added),format!("{}\n{}",b.uri,b.added)];
         let r=catalog(vec![a.clone(),b],Query{format_mimes:vec!["image/jpeg".into()],favorites_only:true,favorite_keys:keys,album:a.album_id.clone(),kind:"image".into(),text:"foto".into(),date_from_ms:Some(4000),size_before:Some(100),..Default::default()});
         assert_eq!(r.items,vec![a]);
+    }
+    #[test] fn paged_catalog_preserves_order_and_exact_boundaries(){
+        let input=(0..301).map(|n|{
+            let mut m=item(1,"Foto.jpg","A","image/jpeg",n);
+            m.uri=format!("content://media/external/images/media/{}",n+1);m
+        }).collect();
+        let c=catalog(input,Query::default());
+        let mut joined=Vec::new();
+        for offset in (0..c.items.len()).step_by(MAX_CATALOG_PAGE){joined.extend_from_slice(catalog_page(&c,offset,MAX_CATALOG_PAGE).unwrap());}
+        assert_eq!(joined,c.items);
+        assert_eq!(catalog_page(&c,256,128).unwrap().len(),45);
+        assert!(catalog_page(&c,301,128).unwrap().is_empty());
+        assert!(catalog_page(&c,302,128).is_none());
+        assert!(catalog_page(&c,0,129).is_none());
+        assert!(catalog_page(&c,0,0).is_none());
+    }
+    #[test] fn paged_header_matches_filtered_items_and_global_albums(){
+        let c=catalog(sample(),Query{kind:"video".into(),..Default::default()});
+        let h=catalog_header(&c);
+        assert_eq!(h.index.len(),1);assert_eq!(h.index[0].0,c.items[0].uri.as_str());assert!(!h.index[0].2);
+        assert_eq!(h.albums.iter().map(|a|a.count).sum::<usize>(),3);
+        assert_eq!(catalog_page(&c,0,128).unwrap(),c.items.as_slice());
+    }
+    #[test] fn paged_empty_catalog_is_valid(){
+        let c=catalog(Vec::new(),Query::default());
+        assert!(catalog_header(&c).index.is_empty());assert!(catalog_page(&c,0,128).unwrap().is_empty());
     }
     #[test] fn filters_kind() { assert_eq!(catalog(sample(),Query{kind:"image".into(),..Default::default()}).items.len(),2); }
     #[test] fn search_case_insensitive() { assert_eq!(catalog(sample(),Query{text:"FOTO".into(),..Default::default()}).items[0].name,"Foto.jpg"); }
