@@ -99,7 +99,7 @@ public final class MainActivity extends Activity {
     private ImageButton backButton, filterButton;
     private SelectionGrid grid;
     private TimelineList timeline;
-    private final ArrayList<TimelineRow> timelineRows=new ArrayList<>();
+    private final ArrayList<LumenMosaic.Row> timelineRows=new ArrayList<>();
     private int density=4,restoreMedia=-1;
     private static final int MIN_DENSITY=2,MAX_DENSITY=6;
     private boolean timelineMode(){return !albumScreen&&album.isEmpty();}
@@ -997,12 +997,6 @@ public final class MainActivity extends Activity {
     private void clearTimeline(){
         if(timeline!=null){timeline.cancelMotion();clearTileImages(timeline);timelineRows.clear();((BaseAdapter)timeline.getAdapter()).notifyDataSetChanged();}
     }
-    private static final class TimelineRow {
-        final String label;final int start,count,columns;final boolean mosaic,hero;
-        TimelineRow(String label,int start,int count,int columns,boolean mosaic,boolean hero){
-            this.label=label;this.start=start;this.count=count;this.columns=columns;this.mosaic=mosaic;this.hero=hero;
-        }
-    }
     private String monthLabel(String key){
         if(key.isEmpty())return "Sin fecha";
         try{String label=YearMonth.parse(key).format(DateTimeFormatter.ofPattern("MMMM yyyy",new Locale("es","MX")));
@@ -1013,37 +1007,13 @@ public final class MainActivity extends Activity {
     private void rebuildTimeline(int anchor){rebuildTimeline(anchor,Float.NaN);}
     private void rebuildTimeline(int anchor,float anchorY){
         clearTileImages(timeline);timelineRows.clear();
-        int columns=Math.min(8,density+(landscape?2:0));
         boolean grouped=!"name".equals(sort);
         boolean hero=grouped&&"newest".equals(sort)&&search.getText().toString().trim().isEmpty()&&kind.isEmpty()&&density<=4&&!landscape;
-        for(int start=0;start<items.length();){
-            String month=monthKey(start);int end=start+1;
-            if(grouped){while(end<items.length()&&month.equals(monthKey(end)))end++;}
-            else end=items.length();
-            int cursor=start;
-            if(start==0&&hero&&end-start>=columns+1){
-                JSONObject first=items.optJSONObject(start);
-                if(first!=null&&first.optString("mime").startsWith("image/")){
-                    timelineRows.add(new TimelineRow(null,cursor++,1,columns,false,true));
-                }
-            }
-            if(grouped)timelineRows.add(new TimelineRow(monthLabel(month),cursor,0,columns,false,false));
-            int block=1+2*(columns-2);
-            if(columns>=3&&density<=5&&end-cursor>=block+columns){
-                timelineRows.add(new TimelineRow(null,cursor,block,columns,true,false));cursor+=block;
-            }
-            while(cursor<end){
-                int remaining=end-cursor;
-                // Periodically vary the mosaic without inserting empty cells in full blocks.
-                boolean varied=columns>=3&&density<=5&&remaining>=block+columns&&((cursor-start)/columns)%4==2;
-                int count=varied?block:Math.min(columns,remaining);
-                timelineRows.add(new TimelineRow(null,cursor,count,columns,varied,false));cursor+=count;
-            }
-            start=end;
-        }
+        timelineRows.addAll(LumenMosaic.build(items.length(),density,landscape,grouped,hero,this::monthKey,this::monthLabel,
+            index->{JSONObject first=items.optJSONObject(index);return first!=null&&first.optString("mime").startsWith("image/");}));
         ((BaseAdapter)timeline.getAdapter()).notifyDataSetChanged();
         if(anchor>=0){
-            for(int i=0;i<timelineRows.size();i++){TimelineRow row=timelineRows.get(i);
+            for(int i=0;i<timelineRows.size();i++){LumenMosaic.Row row=timelineRows.get(i);
                 if(row.count>0&&anchor>=row.start&&anchor<row.start+row.count){
                     int offset=0;
                     if(!Float.isNaN(anchorY)){
@@ -1057,15 +1027,8 @@ public final class MainActivity extends Activity {
         }
         timeline.setSelectionFromTop(0,0);
     }
-    private int[] tileBounds(TimelineRow row,int i,int width){
-        int gap=dp(3);
-        if(row.hero)return new int[]{0,0,width,Math.min(dp(220),Math.round(width*0.52f))};
-        int unit=Math.round((width+gap)/(float)row.columns),x,y,span;
-        if(row.mosaic&&i==0){x=0;y=0;span=2;}
-        else if(row.mosaic){int n=i-1;x=2+n%(row.columns-2);y=n/(row.columns-2);span=1;}
-        else{x=i;y=0;span=1;}
-        return new int[]{Math.round(x*(width+gap)/(float)row.columns),y*unit,
-            Math.round((x+span)*(width+gap)/(float)row.columns)-gap,(y+span)*unit-gap};
+    private int[] tileBounds(LumenMosaic.Row row,int i,int width){
+        return LumenMosaic.bounds(row,i,width,dp(3),dp(220));
     }
     private final class TimelineList extends ListView{
         private final SelectionDrag drag=new SelectionDrag(this);
@@ -1324,7 +1287,7 @@ public final class MainActivity extends Activity {
         public int getViewTypeCount(){return 2;}
         public int getItemViewType(int pos){return timelineRows.get(pos).count==0?0:1;}
         public View getView(int pos,View recycled,ViewGroup parent){
-            TimelineRow row=timelineRows.get(pos);
+            LumenMosaic.Row row=timelineRows.get(pos);
             if(row.count==0){
                 TextView header=recycled instanceof TextView?(TextView)recycled:new TextView(MainActivity.this);
                 header.setText(row.label);header.setTextSize(19);header.setTextColor(FG);header.setBackgroundColor(BG);header.setPadding(dp(12),dp(14),dp(8),dp(12));header.setAccessibilityHeading(true);
@@ -1335,10 +1298,10 @@ public final class MainActivity extends Activity {
         }
     }
     private final class TimelineBlock extends ViewGroup{
-        private TimelineRow row;
+        private LumenMosaic.Row row;
         private int heightPx;
         TimelineBlock(){super(MainActivity.this);setClipChildren(false);setClipToPadding(false);setLayoutParams(new AbsListView.LayoutParams(-1,-2));}
-        void bind(TimelineRow next){
+        void bind(LumenMosaic.Row next){
             for(int i=0;i<getChildCount();i++)timeline.resetTile(getChildAt(i));
             clearTileImages(this);removeAllViews();row=next;
             for(int i=0;i<row.count;i++){

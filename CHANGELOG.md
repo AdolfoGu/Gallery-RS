@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0 RC2.5.2 — LUMEN Vault UI Match (pending validation)
+
+- Match public gallery header, summary, search and filter; shared variable-size mosaic and monthly grouping by private incorporation date.
+- Private focal pinch animation, independent density, sorting, light/dark/AMOLED and landscape. Preserve access screen, previews and file operations. No CI.
+
 ## 0.3.0 RC2.5.1 — LUMEN Vault UX Polish (pending validation)
 
 - Redesigned responsive lock screen, inline PIN feedback and authentication options.

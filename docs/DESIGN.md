@@ -47,3 +47,6 @@ LUMEN-themed private mosaic with search and type filter, local thumbnail memory 
 
 ## 0.3 RC2.5.1 — Vault UX Polish
 Single delivery: centered scrollable access card with PIN feedback and alternative authentication, theme-aware header/lock/search/filter chips, square thumbnails with sparse labels and badges, separate persistent density, visible empty/error/loading states, photo immersion and private video controls with accent play. Retain authentication and data operations. Monthly timeline, drag multi-select and legacy video thumbnails remain separate work.
+
+## RC2.5.2 — Vault UI Match
+Use public gallery 52 dp chrome and compact summary, on-demand search, filter/order/density options, native theme, and shared LumenMosaic rules for square/hero/varied rows. Private date grouping uses incorporation timestamps, private density remains independent. Keep secure activity and lock lifecycle.

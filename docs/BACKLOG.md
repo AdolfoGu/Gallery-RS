@@ -57,3 +57,5 @@ Owner: technical/product direction delegated by Adolfo. Priority: P0 mandatory, 
 - Release: no known data loss, no critical/high unmitigated issues; signing and distribution decision explicit.
 - Performance targets (provisional, not measured): usable first screen within 2 seconds for indexed 10k library on a documented midrange phone; smooth scroll targeting 60fps; bounded memory and no ANR. Cold first scan measured separately, not guaranteed.
 - Excluded: accounts, cloud, ads, analytics, face recognition, proprietary QuickPic code, background network, all-files permission by default. Android TV/Windows not in v1 scope.
+
+- GR-054 / RC2.5.2: match vault and public gallery chrome, shared mosaic geometry and row layout, private date groups, search/filter/order and animated density, themes/landscape. Pending validation.

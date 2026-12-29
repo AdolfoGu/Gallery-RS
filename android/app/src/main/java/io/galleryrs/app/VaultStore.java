@@ -128,9 +128,10 @@ final class VaultStore {
         if(master.length!=32){wipe(master);throw new IOException("Clave inválida");}return master;
     }
     static final class Entry {
-        final String id,name,mime;final long size;final boolean privateFile;
+        final String id,name,mime;final long size,addedAt;final boolean privateFile;
         Entry(String id,String name,String mime,long size){this(id,name,mime,size,false);}
-        Entry(String id,String name,String mime,long size,boolean privateFile){this.id=id;this.name=name;this.mime=mime;this.size=size;this.privateFile=privateFile;}
+        Entry(String id,String name,String mime,long size,boolean privateFile){this(id,name,mime,size,privateFile,0L);}
+        Entry(String id,String name,String mime,long size,boolean privateFile,long addedAt){this.id=id;this.name=name;this.mime=mime;this.size=size;this.privateFile=privateFile;this.addedAt=addedAt;}
     }
     private static byte[] readLimited(InputStream in,int max,BooleanSupplier allowed)throws Exception{
         class WipeableBuffer extends ByteArrayOutputStream { void erase(){VaultStore.wipe(buf);reset();} }
@@ -172,7 +173,8 @@ final class VaultStore {
             String id=f.getName().substring(0,f.getName().length()-4);
             try(DataInputStream in=new DataInputStream(new BufferedInputStream(new FileInputStream(file(id))))){
                 if(in.readInt()!=0x4c565431)throw new IOException("Versión inválida");
-                result.add(metadata(id,readPart(in,65536),key));
+                Entry e=metadata(id,readPart(in,65536),key);
+                result.add(new Entry(e.id,e.name,e.mime,e.size,false,f.lastModified()));
             }
         }
         result.sort(Comparator.comparing(e->e.name,String.CASE_INSENSITIVE_ORDER));return result;
@@ -212,7 +214,7 @@ final class VaultStore {
         String mime=o.getString("mime");long size=o.getLong("size");
         File data=new File(record(id),"media");
         if(size<=0||!data.isFile()||data.length()!=size||!(mime.startsWith("image/")||mime.startsWith("video/")))throw new IOException("Archivo privado inválido");
-        return new Entry(id,o.getString("name"),mime,size,true);
+        return new Entry(id,o.getString("name"),mime,size,true,data.lastModified());
     }
     File privateMedia(Entry entry,byte[] key)throws Exception{
         requireKey(key);
