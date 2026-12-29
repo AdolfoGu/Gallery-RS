@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0 RC3.4.1 — LUMEN Optional Recycle Bin (pending validation)
+
+- Add persistent public trash setting, enabled by default. Disable to permanently delete newly selected files via Android consent and explicit confirmation.
+- Keep previously trashed files accessible, no automatic emptying or vault changes. Android 11+; no new dependencies, permissions or CI.
+
 ## 0.3.0 RC3.4 — LUMEN Recycle Bin Management (pending validation)
 
 - Add public system trash view, expiration details, individual and batch restoration and permanent deletion, empty visible trash, shared drag selection.

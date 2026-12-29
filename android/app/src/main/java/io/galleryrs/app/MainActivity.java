@@ -85,7 +85,7 @@ public final class MainActivity extends Activity {
     private AlertDialog copyDialog;
     private MediaFileOps.Rename pendingRename;
     private boolean renameApproved=false;
-    private static final int RENAME_CONSENT=84, MEDIA_METADATA_CONSENT=85, MOVE_CONSENT=86, TRASH_CONSENT=87;
+    private static final int RENAME_CONSENT=84, MEDIA_METADATA_CONSENT=85, MOVE_CONSENT=86, TRASH_CONSENT=87, DIRECT_DELETE_CONSENT=88;
     private boolean pendingTrash=false;
     private String pendingTrashMessage="";
     private Transfer pendingMove;
@@ -199,6 +199,7 @@ public final class MainActivity extends Activity {
         selectionActions.setEnabled(canMutate);
         selectionDelete.setEnabled(canMutate&&selectionAccess()&&Build.VERSION.SDK_INT>=30);
         selectionDelete.setAlpha(selectionDelete.isEnabled()?1f:0.4f);
+        selectionDelete.setContentDescription(useTrash()?"Mover seleccionados a papelera":"Eliminar seleccionados definitivamente");
         boolean all=items.length()>0&&selectedUris.size()==items.length();
         selectionAll.setContentDescription(all?"Deseleccionar todo":"Seleccionar todo");
         selectionAll.setSelected(all);selectionAll.setColorFilter(all?ACCENT:FG);
@@ -290,7 +291,7 @@ public final class MainActivity extends Activity {
         if(Build.VERSION.SDK_INT>=30)menu.getMenu().add(0,3,2,"Mover a álbum");
         menu.getMenu().add(0,4,3,"Guardar copia en bóveda");
         if(Build.VERSION.SDK_INT>=30)menu.getMenu().add(0,5,4,"Mover a bóveda");
-        if(Build.VERSION.SDK_INT>=30)menu.getMenu().add(0,6,5,"Eliminar");
+        if(Build.VERSION.SDK_INT>=30)menu.getMenu().add(0,6,5,useTrash()?"Eliminar":"Eliminar definitivamente");
         menu.setOnMenuItemClickListener(item->{
             if(item.getItemId()==1){ArrayList<JSONObject> list=selectedMediaSnapshot();if(list.size()==1)askRename(list.get(0));}
             else if(selectedUris.size()>MAX_SHARE_ITEMS)Toast.makeText(this,"Selecciona hasta 100 archivos por operación.",Toast.LENGTH_LONG).show();
@@ -322,7 +323,7 @@ public final class MainActivity extends Activity {
         if(Build.VERSION.SDK_INT>=30)menu.getMenu().add(0,3,2,"Mover a álbum");
         menu.getMenu().add(0,4,3,"Guardar copia en bóveda");
         if(Build.VERSION.SDK_INT>=30)menu.getMenu().add(0,5,4,"Mover a bóveda");
-        if(Build.VERSION.SDK_INT>=30)menu.getMenu().add(0,6,5,"Eliminar");
+        if(Build.VERSION.SDK_INT>=30)menu.getMenu().add(0,6,5,useTrash()?"Eliminar":"Eliminar definitivamente");
         menu.setOnMenuItemClickListener(choice->{
             if(!fileActionsAvailable(item))return true;
             if(choice.getItemId()==1)askRename(item);
@@ -335,16 +336,45 @@ public final class MainActivity extends Activity {
         if(selectedUris.size()>MAX_SHARE_ITEMS){Toast.makeText(this,"Selecciona hasta 100 archivos por operación.",Toast.LENGTH_LONG).show();return;}
         askTrash(selectedMediaSnapshot());
     }
+    // This preference only controls future public-gallery deletions.
+    private boolean useTrash(){return getSharedPreferences("lumen_ui",MODE_PRIVATE).getBoolean("public_trash_enabled",true);}
+    private boolean deletionSettingsAvailable(){
+        return Build.VERSION.SDK_INT>=30&&foreground&&!destroyed&&!copying&&!pendingTrash&&pendingRename==null&&pendingMove==null;
+    }
+    private void configureTrash(){
+        if(!deletionSettingsAvailable())return;
+        final boolean enabled=useTrash();
+        new AlertDialog.Builder(this).setTitle("Uso de la papelera")
+            .setMessage(enabled?"Activada: los archivos eliminados se envían a la papelera de Android y pueden restaurarse.":"Desactivada: los archivos nuevos que elimines se borrarán definitivamente, previa confirmación.")
+            .setNegativeButton("Cancelar",null)
+            .setPositiveButton(enabled?"Desactivar":"Activar",(dialog,n)->{
+                if(!deletionSettingsAvailable()||useTrash()!=enabled)return;
+                if(enabled){
+                    new AlertDialog.Builder(this).setTitle("Desactivar papelera")
+                        .setMessage("Las próximas eliminaciones serán definitivas. Los archivos que ya estén en la papelera se conservarán y podrás restaurarlos desde el menú Papelera. La bóveda privada no cambia.")
+                        .setNegativeButton("Cancelar",null).setPositiveButton("Desactivar",(d,w)->setTrashEnabled(false)).show();
+                }else setTrashEnabled(true);
+            }).show();
+    }
+    private void setTrashEnabled(boolean enabled){
+        if(!deletionSettingsAvailable())return;
+        getSharedPreferences("lumen_ui",MODE_PRIVATE).edit().putBoolean("public_trash_enabled",enabled).apply();
+        updateSelectionChrome();
+        Toast.makeText(this,enabled?"Papelera activada.":"Papelera desactivada. Las nuevas eliminaciones serán definitivas.",Toast.LENGTH_LONG).show();
+    }
     private void askTrash(ArrayList<JSONObject> list){
         if(Build.VERSION.SDK_INT<30||list.isEmpty()||list.size()>MAX_SHARE_ITEMS||pendingTrash)return;
         for(JSONObject item:list)if(!fileActionsAvailable(item))return;
         final String scope=accessSnapshot();
-        new AlertDialog.Builder(this).setTitle(list.size()==1?"Eliminar archivo":"Eliminar "+list.size()+" archivos")
-            .setMessage("Se enviarán a la papelera de Android. No se eliminarán definitivamente desde Gallery RS. Android gestiona el plazo de recuperación.")
-            .setNegativeButton("Cancelar",null).setPositiveButton("Mover a papelera",(d,n)->requestTrash(list,scope)).show();
+        final boolean trash=useTrash();
+        final int count=list.size();
+        new AlertDialog.Builder(this).setTitle(trash?(count==1?"Eliminar archivo":"Eliminar "+count+" archivos"):(count==1?"Eliminar definitivamente":"Eliminar definitivamente "+count+" archivos"))
+            .setMessage(trash?"Se enviarán a la papelera de Android. Android gestiona el plazo de recuperación.":"La papelera está desactivada. "+(count==1?"Este archivo se borrará":"Estos "+count+" archivos se borrarán")+" definitivamente, sin pasar por la papelera. No se podrán restaurar desde Gallery RS.")
+            .setNegativeButton("Cancelar",null).setPositiveButton(trash?"Mover a papelera":"Eliminar definitivamente",(d,n)->requestTrash(list,scope,trash)).show();
     }
-    private void requestTrash(ArrayList<JSONObject> list,String scope){
-        if(Build.VERSION.SDK_INT<30||pendingTrash||!scope.equals(accessSnapshot()))return;
+    private void requestTrash(ArrayList<JSONObject> list,String scope,boolean trash){
+        if(Build.VERSION.SDK_INT<30||pendingTrash||!scope.equals(accessSnapshot())||list.isEmpty()||list.size()>MAX_SHARE_ITEMS)return;
+        if(trash!=useTrash()){Toast.makeText(this,"Cambió la configuración de la papelera. Confirma la eliminación nuevamente.",Toast.LENGTH_LONG).show();return;}
         ArrayList<Uri> uris=new ArrayList<>();
         try{
             for(JSONObject item:list){
@@ -354,10 +384,10 @@ public final class MainActivity extends Activity {
                 uris.add(uri);
             }
             if(uris.isEmpty())return;
-            android.app.PendingIntent consent=MediaStore.createTrashRequest(getContentResolver(),uris,true);
+            android.app.PendingIntent consent=trash?MediaStore.createTrashRequest(getContentResolver(),uris,true):MediaStore.createDeleteRequest(getContentResolver(),uris);
             pendingTrash=true;updateSelectionChrome();
-            startIntentSenderForResult(consent.getIntentSender(),TRASH_CONSENT,null,0,0,0);
-        }catch(Exception e){pendingTrash=false;updateSelectionChrome();Toast.makeText(this,"No se pudo solicitar la papelera. No se retiró ningún archivo desde Gallery RS.",Toast.LENGTH_LONG).show();}
+            startIntentSenderForResult(consent.getIntentSender(),trash?TRASH_CONSENT:DIRECT_DELETE_CONSENT,null,0,0,0);
+        }catch(Exception e){pendingTrash=false;updateSelectionChrome();Toast.makeText(this,"No se pudo solicitar la eliminación a Android.",Toast.LENGTH_LONG).show();}
     }
     private void askRename(JSONObject item){
         if(!fileActionsAvailable(item))return;
@@ -428,9 +458,9 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
-        if(request==TRASH_CONSENT){
+        if(request==TRASH_CONSENT||request==DIRECT_DELETE_CONSENT){
             pendingTrash=false;
-            if(!destroyed){pendingTrashMessage=result==RESULT_OK?"Archivos enviados a papelera.":"Eliminación cancelada.";if(foreground){Toast.makeText(this,pendingTrashMessage,Toast.LENGTH_LONG).show();pendingTrashMessage="";scan();}}
+            if(!destroyed){pendingTrashMessage=result==RESULT_OK?(request==TRASH_CONSENT?"Archivos enviados a papelera.":"Android confirmó la eliminación definitiva."):"Eliminación cancelada.";if(foreground){Toast.makeText(this,pendingTrashMessage,Toast.LENGTH_LONG).show();pendingTrashMessage="";scan();}}
             return;
         }
         if(request==MOVE_CONSENT){
@@ -657,8 +687,11 @@ public final class MainActivity extends Activity {
         PopupMenu menu=new PopupMenu(this,anchor);menu.getMenu().add(0,1,0,"Gestionar acceso");menu.getMenu().add(0,2,1,"Actualizar");menu.getMenu().add(0,3,2,"Tema");
         if(Build.VERSION.SDK_INT>=31)menu.getMenu().add(0,4,3,"Gestión multimedia avanzada");
         menu.getMenu().add(0,5,4,"Bóveda privada");
-        if(Build.VERSION.SDK_INT>=30)menu.getMenu().add(0,6,5,"Papelera");
-        menu.setOnMenuItemClickListener(i->{if(i.getItemId()==1)requestAccess();else if(i.getItemId()==2)scan();else if(i.getItemId()==3)chooseTheme();else if(i.getItemId()==4)showAdvancedMediaAccess();else if(i.getItemId()==6){if(Build.VERSION.SDK_INT>=30&&foreground&&!copying&&!pendingTrash&&pendingRename==null&&pendingMove==null)startActivity(new Intent(this,TrashActivity.class));}else openVault(new ArrayList<>());return true;});menu.show();
+        if(Build.VERSION.SDK_INT>=30){
+            menu.getMenu().add(0,6,5,"Papelera");
+            menu.getMenu().add(0,7,6,useTrash()?"Uso de papelera: Activado":"Uso de papelera: Desactivado").setEnabled(deletionSettingsAvailable());
+        }
+        menu.setOnMenuItemClickListener(i->{if(i.getItemId()==1)requestAccess();else if(i.getItemId()==2)scan();else if(i.getItemId()==3)chooseTheme();else if(i.getItemId()==4)showAdvancedMediaAccess();else if(i.getItemId()==7)configureTrash();else if(i.getItemId()==6){if(Build.VERSION.SDK_INT>=30&&foreground&&!copying&&!pendingTrash&&pendingRename==null&&pendingMove==null)startActivity(new Intent(this,TrashActivity.class));}else openVault(new ArrayList<>());return true;});menu.show();
     }
     private void showAdvancedMediaAccess(){
         if(Build.VERSION.SDK_INT<31)return;

@@ -63,3 +63,5 @@ Owner: technical/product direction delegated by Adolfo. Priority: P0 mandatory, 
 - RC3: user-requested integrated public trash, private rename, shared drag selection, private batch copy/move/delete. Public restoration/permanent removal UI and private trash deferred. No destructive fallback for Android 10.
 
 - GR-055 / 0.3 RC3.4: complete public trash management; query only accessible trashed media, expiry, LUMEN grid and shared drag, restore/delete/empty with platform consent and exact snapshot validation. Pending local acceptance. RC4 File Safety remains next. Private deletion remains separate.
+
+- GR-056 / 0.3 RC3.4.1: optional public recycle bin, default enabled, persistent setting, explicit irreversible confirmation when disabled; existing trash accessible; native consent and no private-storage changes. Pending local acceptance.
