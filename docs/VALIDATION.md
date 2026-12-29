@@ -59,3 +59,9 @@ Pending Docker and phone tests: live pinch response, smooth reflow both directio
 
 ## v0.2.0 RC1.2 — LUMEN Photo Viewer
 Pending local Docker build and phone acceptance. Verify photos open full-screen without distortion, controls toggle with tap, details show available original dimensions/size/name/album/date/MIME, back preserves gallery position and filters, portrait and landscape, loading/error states, repeated open/close, permissions and offline, external video fallback and timeline pinch regression. Rotation or background closes viewer deliberately in this RC; restoring photo and gestures are RC2. No file edits, no remote CI.
+
+### RC1.2 user result
+11/11 passed: full-screen, proportions, hide/show controls, metadata, landscape, gallery position, repeated photo open/close, timeline pinch animation, offline and previous functions. Device-specific errors and rotation restoration were not part of that acceptance.
+
+## v0.2.0 RC2 — LUMEN Gesture Experience
+Pending local Docker build and device acceptance. Verify focal pinch 1x–5x, double-tap 2.5x and reset, pan within bounds, no page navigation during zoom/pinch, swipe left/right at fit, previous/next controls and boundaries, photo-only navigation within selected album/filter/order, rapid swipes without stale images/metadata, rotate and reopen same authorized URI at fit, back preserves gallery position, offline and mosaic gesture regression. Background invalidation closes viewer; recreation only restores authorized items. No new permissions/dependencies or remote CI.
