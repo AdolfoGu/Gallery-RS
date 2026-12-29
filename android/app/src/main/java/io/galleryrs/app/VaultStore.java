@@ -160,6 +160,7 @@ final class VaultStore {
         }finally{wipe(plain);}
     }
     List<Entry> entries(byte[] key)throws Exception{
+        requireKey(key);
         ArrayList<Entry> result=new ArrayList<>();
         File[] files=dir.listFiles((d,n)->n.endsWith(".vlt")||n.endsWith(".private"));if(files==null)return result;
         for(File f:files){

@@ -36,6 +36,7 @@ public final class VaultActivity extends Activity {
     private String pendingAuthMessage;
     private CancellationSignal authSignal;
     private Dialog preview;
+    private AlertDialog actionDialog;
     private ExoPlayer player;
     private PlayerView playerView;
     private ImageView previewImage;
@@ -128,7 +129,15 @@ public final class VaultActivity extends Activity {
         VaultStore.wipe(videoBytes);videoBytes=null;
         if(preview!=null){Dialog d=preview;preview=null;d.setOnDismissListener(null);d.dismiss();}
     }
+    private void showActionDialog(AlertDialog dialog){
+        if(actionDialog!=null)actionDialog.dismiss();
+        actionDialog=dialog;
+        dialog.setOnDismissListener(d->{if(actionDialog==dialog)actionDialog=null;});
+        if(dialog.getWindow()!=null)dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        dialog.show();
+    }
     private void lock(){
+        if(actionDialog!=null){AlertDialog old=actionDialog;actionDialog=null;old.dismiss();}
         ++epoch;busy=false;closePreview();VaultStore.wipe(key);key=null;VaultStore.wipe(pendingUnlock);pendingUnlock=null;pendingAuthMessage=null;
         if(!isFinishing()&&store!=null)lockedScreen();
     }
@@ -209,8 +218,8 @@ public final class VaultActivity extends Activity {
     }
     private void confirmImport(){
         if(key==null||busy||imports.isEmpty())return;
-        new AlertDialog.Builder(this).setTitle("Guardar copias privadas").setMessage("Los archivos nuevos no tendrán cifrado adicional. Los originales NO se ocultarán ni se borrarán todavía. Usa archivos de prueba. La bóveda es local y no tiene respaldo.")
-            .setNegativeButton("Cancelar",null).setPositiveButton("Guardar",(d,w)->importFiles()).show();
+        showActionDialog(new AlertDialog.Builder(this).setTitle("Guardar copias privadas").setMessage("Los archivos nuevos no tendrán cifrado adicional. Los originales NO se ocultarán ni se borrarán todavía. Usa archivos de prueba. La bóveda es local y no tiene respaldo.")
+            .setNegativeButton("Cancelar",null).setPositiveButton("Guardar",(d,w)->importFiles()).create());
     }
     private void importFiles(){
         if(key==null||busy||!resumed)return;
@@ -233,10 +242,10 @@ public final class VaultActivity extends Activity {
                 if(token!=epoch||key==null||!resumed)return;busy=false;
                 if(result==null){notice("No se pudieron consultar los álbumes.");return;}
                 ArrayList<String> labels=new ArrayList<>();labels.add("+ Crear álbum nuevo");labels.addAll(result);
-                new AlertDialog.Builder(this).setTitle("Recuperar copia a álbum").setItems(labels.toArray(new String[0]),(d,n)->{
+                showActionDialog(new AlertDialog.Builder(this).setTitle("Recuperar copia a álbum").setItems(labels.toArray(new String[0]),(d,n)->{
                     if(token!=epoch||key==null||!resumed)return;
                     if(n==0)askRecoveryAlbum(entry);else confirmRecovery(entry,result.get(n-1));
-                }).setNegativeButton("Cancelar",null).show();
+                }).setNegativeButton("Cancelar",null).create());
             });
         });
     }
@@ -250,12 +259,12 @@ public final class VaultActivity extends Activity {
             String name=field.getText().toString().trim();
             if(!MediaFileOps.validName(name)){field.setError("Nombre inválido");return;}
             dialog.dismiss();confirmRecovery(entry,(entry.mime.startsWith("image/")?"Pictures/":"Movies/")+name+"/");
-        }));dialog.show();
+        }));showActionDialog(dialog);
     }
     private void confirmRecovery(VaultStore.Entry entry,String path){
         if(key==null||busy||!resumed)return;final int token=epoch;
-        new AlertDialog.Builder(this).setTitle("Recuperar copia").setMessage("Se publicará una copia en "+path+" del almacenamiento interno. Será visible en otras galerías. La copia privada se conserva.")
-            .setNegativeButton("Cancelar",null).setPositiveButton("Recuperar",(d,n)->{if(token==epoch)recover(entry,path);}).show();
+        showActionDialog(new AlertDialog.Builder(this).setTitle("Recuperar copia").setMessage("Se publicará una copia en "+path+" del almacenamiento interno. Será visible en otras galerías. La copia privada se conserva.")
+            .setNegativeButton("Cancelar",null).setPositiveButton("Recuperar",(d,n)->{if(token==epoch)recover(entry,path);}).create());
     }
     private void recover(VaultStore.Entry entry,String path){
         if(key==null||busy||!resumed)return;
