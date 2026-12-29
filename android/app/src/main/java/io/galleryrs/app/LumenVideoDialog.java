@@ -40,6 +40,7 @@ final class LumenVideoDialog extends Dialog {
     private final long initialPosition;
     private final boolean autoplay;
     private final BooleanSupplier authorized;
+    private final java.util.function.Consumer<View> fileActions;
     private final Handler handler=new Handler(Looper.getMainLooper());
     private ExoPlayer player;
     private PlayerView picture;
@@ -58,9 +59,9 @@ final class LumenVideoDialog extends Dialog {
             handler.postDelayed(this,250L);
         }
     };
-    LumenVideoDialog(Context context,Uri uri,String name,long position,boolean autoplay,BooleanSupplier authorized){
+    LumenVideoDialog(Context context,Uri uri,String name,long position,boolean autoplay,BooleanSupplier authorized,java.util.function.Consumer<View> fileActions){
         super(context,android.R.style.Theme_Material_NoActionBar_Fullscreen);
-        this.uri=uri;this.name=name;this.initialPosition=Math.max(0L,position);this.autoplay=autoplay;this.authorized=authorized;
+        this.uri=uri;this.name=name;this.initialPosition=Math.max(0L,position);this.autoplay=autoplay;this.authorized=authorized;this.fileActions=fileActions;
         lastPosition=this.initialPosition;
     }
     private int dp(float n){return Math.round(n*getContext().getResources().getDisplayMetrics().density);}
@@ -90,7 +91,10 @@ final class LumenVideoDialog extends Dialog {
         header=new LinearLayout(c);header.setGravity(Gravity.CENTER_VERTICAL);header.setBackgroundColor(0xcc000000);
         addButton(header,button(R.drawable.ic_lumen_back,"Volver a la galería",this::dismiss));
         TextView title=text(name,16);title.setSingleLine(true);title.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        header.addView(title,new LinearLayout.LayoutParams(0,dp(48),1));root.addView(header,new FrameLayout.LayoutParams(-1,-2,Gravity.TOP));
+        header.addView(title,new LinearLayout.LayoutParams(0,dp(48),1));
+        ImageButton fileMenu=button(R.drawable.ic_lumen_more,"Operaciones del archivo",()->{});
+        fileMenu.setOnClickListener(w->{if(authorized.getAsBoolean()){if(player!=null)player.pause();fileActions.accept(w);}});addButton(header,fileMenu);
+        root.addView(header,new FrameLayout.LayoutParams(-1,-2,Gravity.TOP));
         controls=new LinearLayout(c);controls.setOrientation(LinearLayout.VERTICAL);controls.setBackgroundColor(0xcc000000);
         LinearLayout time=new LinearLayout(c);time.setGravity(Gravity.CENTER_VERTICAL);time.setPadding(dp(12),0,dp(12),0);
         elapsed=text("00:00",12);total=text("--:--",12);time.addView(elapsed,new LinearLayout.LayoutParams(-2,-2));

@@ -85,7 +85,11 @@ public final class MainActivity extends Activity {
     private AlertDialog copyDialog;
     private MediaFileOps.Rename pendingRename;
     private boolean renameApproved=false;
-    private static final int RENAME_CONSENT=84, MEDIA_METADATA_CONSENT=85;
+    private static final int RENAME_CONSENT=84, MEDIA_METADATA_CONSENT=85, MOVE_CONSENT=86;
+    private Transfer pendingMove;
+    private boolean moveApproved=false;
+    private String renameViewerUri="";
+    private long renameViewerPosition;
     private final LinkedHashSet<String> selectedUris=new LinkedHashSet<>();
     private boolean selecting=false;
     private boolean sharePending=false,retainingShareFrame=false;
@@ -189,7 +193,7 @@ public final class MainActivity extends Activity {
         mediaFilter.setVisibility(!selecting&&!albumScreen?View.VISIBLE:View.GONE);
         selectionTitle.setText(selectedUris.size()+" seleccionados");
         selectionShare.setEnabled(!selectedUris.isEmpty());selectionShare.setAlpha(selectedUris.isEmpty()?0.4f:1f);
-        selectionActions.setEnabled(!selectedUris.isEmpty()&&!copying&&pendingRename==null);
+        selectionActions.setEnabled(!selectedUris.isEmpty()&&!copying&&pendingRename==null&&pendingMove==null);
         boolean all=items.length()>0&&selectedUris.size()==items.length();
         selectionAll.setContentDescription(all?"Deseleccionar todo":"Seleccionar todo");
         selectionAll.setSelected(all);selectionAll.setColorFilter(all?ACCENT:FG);
@@ -274,20 +278,36 @@ public final class MainActivity extends Activity {
         return list;
     }
     private void openFileActions(View anchor){
-        if(!selectionAccess()||!selecting||selectedUris.isEmpty()||copying||pendingRename!=null)return;
+        if(!selectionAccess()||!selecting||selectedUris.isEmpty()||copying||pendingRename!=null||pendingMove!=null)return;
         PopupMenu menu=new PopupMenu(this,anchor);
         menu.getMenu().add(0,1,0,"Renombrar").setEnabled(selectedUris.size()==1);
         menu.getMenu().add(0,2,1,"Copiar a álbum");
+        if(Build.VERSION.SDK_INT>=30)menu.getMenu().add(0,3,2,"Mover a álbum");
         menu.setOnMenuItemClickListener(item->{
-            if(item.getItemId()==1)askRename();
-            else askCopy();
+            if(item.getItemId()==1){ArrayList<JSONObject> list=selectedMediaSnapshot();if(list.size()==1)askRename(list.get(0));}
+            else if(selectedUris.size()>MAX_SHARE_ITEMS)Toast.makeText(this,"Selecciona hasta 100 archivos por operación.",Toast.LENGTH_LONG).show();
+            else chooseDestination(selectedMediaSnapshot(),item.getItemId()==3);
             return true;
         });menu.show();
     }
-    private void askRename(){
-        ArrayList<JSONObject> list=selectedMediaSnapshot();
-        if(list.size()!=1||copying||pendingRename!=null)return;
-        JSONObject item=list.get(0);
+    private boolean fileActionsAvailable(JSONObject item){
+        return selectionAccess()&&!copying&&pendingRename==null&&pendingMove==null&&shareable(item)&&findCurrentMedia(item.optString("uri"))!=null;
+    }
+    private void openViewerFileActions(View anchor,JSONObject item){
+        if(!fileActionsAvailable(item))return;
+        PopupMenu menu=new PopupMenu(this,anchor);
+        menu.getMenu().add(0,1,0,"Renombrar");
+        menu.getMenu().add(0,2,1,"Copiar a álbum");
+        if(Build.VERSION.SDK_INT>=30)menu.getMenu().add(0,3,2,"Mover a álbum");
+        menu.setOnMenuItemClickListener(choice->{
+            if(!fileActionsAvailable(item))return true;
+            if(choice.getItemId()==1)askRename(item);
+            else{ArrayList<JSONObject> one=new ArrayList<>();one.add(item);chooseDestination(one,choice.getItemId()==3);}
+            return true;
+        });menu.show();
+    }
+    private void askRename(JSONObject item){
+        if(!fileActionsAvailable(item))return;
         String oldName=item.optString("name");
         int dot=oldName.lastIndexOf('.');
         String extension=dot>0?oldName.substring(dot):"";
@@ -300,14 +320,15 @@ public final class MainActivity extends Activity {
             String newName=stem+extension;
             if(!MediaFileOps.validName(stem)||!MediaFileOps.validName(newName)){input.setError("Escribe un nombre válido, sin barras ni caracteres reservados.");return;}
             if(newName.equals(oldName)){dialog.dismiss();return;}
-            if(!selectionAccess()||findCurrentMedia(item.optString("uri"))==null){dialog.dismiss();return;}
+            if(!fileActionsAvailable(item)){dialog.dismiss();return;}
             dialog.dismiss();
             MediaFileOps.Rename operation=new MediaFileOps.Rename(Uri.parse(item.optString("uri")),oldName,item.optString("mime"),newName,accessSnapshot());
             beginRename(operation);
         }));dialog.show();
     }
     private void beginRename(MediaFileOps.Rename operation){
-        if(!selectionAccess()||copying||pendingRename!=null||!operation.scope.equals(accessSnapshot())||findCurrentMedia(operation.uri.toString())==null)return;
+        if(!selectionAccess()||copying||pendingRename!=null||pendingMove!=null||!operation.scope.equals(accessSnapshot())||findCurrentMedia(operation.uri.toString())==null)return;
+        renameViewerUri=activePhotoUri;renameViewerPosition=activeViewer instanceof LumenVideoDialog?((LumenVideoDialog)activeViewer).position():0L;
         pendingRename=operation;renameApproved=false;updateSelectionChrome();
         // Already writable (own media or existing URI grant): no permission activity.
         // Otherwise ask Android through its supported per-item write request.
@@ -343,61 +364,139 @@ public final class MainActivity extends Activity {
     }
     private void finishRename(String message,boolean changed){
         pendingRename=null;renameApproved=false;
-        if(!destroyed&&foreground){Toast.makeText(this,message,Toast.LENGTH_LONG).show();if(changed)scan();else updateSelectionChrome();}
+        if(!destroyed&&foreground){
+            Toast.makeText(this,message,Toast.LENGTH_LONG).show();
+            if(changed||activeViewer==null&&!renameViewerUri.isEmpty()){
+                if(!renameViewerUri.isEmpty()){restorePhotoUri=renameViewerUri;restoreVideoPosition=renameViewerPosition;}
+                scan();
+            }else updateSelectionChrome();
+        }else if(!destroyed&&!renameViewerUri.isEmpty()){restorePhotoUri=renameViewerUri;restoreVideoPosition=renameViewerPosition;}
+        renameViewerUri="";renameViewerPosition=0L;
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
+        if(request==MOVE_CONSENT){
+            if(pendingMove==null)return;
+            if(result==RESULT_OK){moveApproved=true;if(foreground)executeApprovedMove();}
+            else{pendingMove=null;moveApproved=false;if(foreground){updateSelectionChrome();Toast.makeText(this,"Movimiento cancelado.",Toast.LENGTH_SHORT).show();}}
+            return;
+        }
         if(request!=RENAME_CONSENT||pendingRename==null)return;
         if(result==RESULT_OK){renameApproved=true;if(foreground){renameApproved=false;performRename(true);}}
         else finishRename("Cambio de nombre cancelado.",false);
     }
-    private void askCopy(){
-        if(!selecting||!selectionAccess()||copying||pendingRename!=null)return;
-        if(selectedUris.size()>MAX_SHARE_ITEMS){new AlertDialog.Builder(this).setTitle("Selecciona menos archivos").setMessage("Puedes copiar hasta 100 archivos por operación.").setPositiveButton("Aceptar",null).show();return;}
-        ArrayList<JSONObject> list=selectedMediaSnapshot();
-        if(list.isEmpty())return;
+    private static final class Transfer{
+        final ArrayList<JSONObject> items;final String path,volume,scope,viewerUri;final boolean move;final long viewerPosition;
+        Transfer(ArrayList<JSONObject> items,String path,String volume,String scope,boolean move,String viewerUri,long viewerPosition){
+            this.items=new ArrayList<>(items);this.path=path;this.volume=volume;this.scope=scope;this.move=move;this.viewerUri=viewerUri;this.viewerPosition=viewerPosition;
+        }
+    }
+    private boolean destinationCompatible(ArrayList<JSONObject> list,String path,String volume,boolean move){
+        if(!MediaStore.getExternalVolumeNames(this).contains(volume))return false;
+        for(JSONObject item:list){
+            if(!MediaFileOps.compatiblePath(path,item.optString("mime")))return false;
+            if(move&&(!volume.equals(item.optString("volume"))||path.equals(item.optString("album"))))return false;
+        }
+        return true;
+    }
+    private void chooseDestination(ArrayList<JSONObject> list,boolean move){
+        if(list.isEmpty()||list.size()>MAX_SHARE_ITEMS||copying||pendingRename!=null||pendingMove!=null)return;
+        for(JSONObject item:list)if(!fileActionsAvailable(item))return;
+        if(move&&Build.VERSION.SDK_INT<30)return;
         String scope=accessSnapshot();
-        boolean images=false,videos=false;
-        for(JSONObject item:list){images|=item.optString("mime").startsWith("image/");videos|=item.optString("mime").startsWith("video/");}
-        final String description=images&&videos?"Pictures/ y Movies/":images?"Pictures/":"Movies/";
-        EditText input=new EditText(this);input.setSingleLine(true);input.setText("Gallery RS");input.setSelectAllOnFocus(true);
+        ArrayList<JSONObject> choices=new ArrayList<>();
+        for(int i=0;i<albumCards.length();i++){
+            JSONObject card=albumCards.optJSONObject(i);
+            if(card!=null&&destinationCompatible(list,card.optString("name"),card.optString("volume"),move))choices.add(card);
+        }
+        choices.sort(Comparator.comparing(card->card.optString("name").toLowerCase(Locale.ROOT)));
+        ArrayList<String> labels=new ArrayList<>();labels.add("+ Crear álbum nuevo");
+        for(JSONObject card:choices)labels.add(albumLabel(card)+" · "+card.optString("name"));
+        new AlertDialog.Builder(this).setTitle(move?"Mover a álbum":"Copiar a álbum")
+            .setItems(labels.toArray(new String[0]),(d,which)->{
+                if(which==0)askNewAlbum(list,scope,move);
+                else{
+                    JSONObject card=choices.get(which-1);
+                    confirmTransfer(list,card.optString("name"),card.optString("volume"),scope,move);
+                }
+            }).setNegativeButton("Cancelar",null).show();
+    }
+    private void askNewAlbum(ArrayList<JSONObject> list,String scope,boolean move){
+        String volume=move?list.get(0).optString("volume"):MediaStore.VOLUME_EXTERNAL_PRIMARY;
+        boolean hasImage=false;
+        for(JSONObject item:list){
+            hasImage|=item.optString("mime").startsWith("image/");
+            if(move&&!volume.equals(item.optString("volume"))){Toast.makeText(this,"Elige archivos del mismo almacenamiento para moverlos.",Toast.LENGTH_LONG).show();return;}
+        }
+        final String root=hasImage?"Pictures/":"Movies/";
+        EditText input=new EditText(this);input.setSingleLine(true);input.setHint("Nombre del álbum");input.setText("Gallery RS");input.setSelectAllOnFocus(true);
         LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(dp(20),dp(8),dp(20),0);
-        TextView note=new TextView(this);note.setText("Se crearán "+list.size()+" copias en el almacenamiento interno, en "+description+" seguido del nombre del álbum. Los originales se conservan.");note.setTextColor(FG);box.addView(note);box.addView(input);
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Copiar a álbum").setView(box).setNegativeButton("Cancelar",null).setPositiveButton("Copiar",null).create();
-        dialog.setOnShowListener(d->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+        TextView note=new TextView(this);note.setText("Destino: "+root+" · "+(MediaStore.VOLUME_EXTERNAL_PRIMARY.equals(volume)?"Almacenamiento interno":volume));note.setTextColor(FG);box.addView(note);box.addView(input);
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Crear álbum").setView(box).setNegativeButton("Cancelar",null).setPositiveButton("Continuar",null).create();
+        dialog.setOnShowListener(d->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(w->{
             String folder=input.getText().toString().trim();
             if(!MediaFileOps.validName(folder)){input.setError("Escribe un nombre de álbum válido.");return;}
-            if(!selectionAccess()||!scope.equals(accessSnapshot())){dialog.dismiss();return;}
-            for(JSONObject item:list)if(findCurrentMedia(item.optString("uri"))==null){dialog.dismiss();return;}
-            dialog.dismiss();startCopy(list,folder,scope);
+            dialog.dismiss();confirmTransfer(list,root+folder+"/",volume,scope,move);
         }));dialog.show();
     }
-    private void startCopy(ArrayList<JSONObject> list,String folder,String scope){
-        if(copying||pendingRename!=null||!selectionAccess()||!scope.equals(accessSnapshot()))return;
+    private void confirmTransfer(ArrayList<JSONObject> list,String path,String volume,String scope,boolean move){
+        if(!scope.equals(accessSnapshot())||!destinationCompatible(list,path,volume,move)){Toast.makeText(this,"El destino no es compatible con todos los archivos.",Toast.LENGTH_LONG).show();return;}
+        for(JSONObject item:list)if(!fileActionsAvailable(item))return;
+        new AlertDialog.Builder(this).setTitle(move?"Confirmar movimiento":"Confirmar copia")
+            .setMessage(list.size()+" archivos → "+path+"\n"+(move?"Los archivos cambiarán de álbum. No se crearán copias.":"Los originales se conservarán."))
+            .setNegativeButton("Cancelar",null).setPositiveButton(move?"Mover":"Copiar",(d,w)->{
+                if(!scope.equals(accessSnapshot())||!destinationCompatible(list,path,volume,move))return;
+                for(JSONObject item:list)if(!fileActionsAvailable(item))return;
+                Transfer plan=new Transfer(list,path,volume,scope,move,activePhotoUri,activeViewer instanceof LumenVideoDialog?((LumenVideoDialog)activeViewer).position():0L);
+                if(move)requestMove(plan);else startTransfer(plan);
+            }).show();
+    }
+    private void requestMove(Transfer plan){
+        if(Build.VERSION.SDK_INT<30||pendingMove!=null||copying)return;
+        ArrayList<Uri> uris=new ArrayList<>();
+        for(JSONObject item:plan.items)uris.add(Uri.parse(item.optString("uri")));
+        pendingMove=plan;moveApproved=false;updateSelectionChrome();
+        try{
+            android.app.PendingIntent consent=MediaStore.createWriteRequest(getContentResolver(),uris);
+            startIntentSenderForResult(consent.getIntentSender(),MOVE_CONSENT,null,0,0,0);
+        }catch(Exception e){pendingMove=null;moveApproved=false;updateSelectionChrome();Toast.makeText(this,"No se pudo solicitar autorización.",Toast.LENGTH_LONG).show();}
+    }
+    private void executeApprovedMove(){
+        if(!foreground||!moveApproved||pendingMove==null)return;
+        Transfer plan=pendingMove;pendingMove=null;moveApproved=false;
+        if(!access()||!plan.scope.equals(accessSnapshot())){updateSelectionChrome();Toast.makeText(this,"El acceso cambió. No se movió ningún archivo.",Toast.LENGTH_LONG).show();return;}
+        startTransfer(plan);
+    }
+    private void startTransfer(Transfer plan){
+        if(copying||pendingRename!=null||pendingMove!=null||!foreground||!access()||!plan.scope.equals(accessSnapshot()))return;
+        if(!destinationCompatible(plan.items,plan.path,plan.volume,plan.move)){updateSelectionChrome();Toast.makeText(this,"El destino ya no está disponible.",Toast.LENGTH_LONG).show();return;}
         copying=true;copyCancelled=false;updateSelectionChrome();
-        copyDialog=new AlertDialog.Builder(this).setTitle("Copiando archivos").setMessage("Verificando 0 de "+list.size()+"…")
-            .setCancelable(false).setNegativeButton("Cancelar",null).create();
-        copyDialog.setOnShowListener(d->copyDialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(v->{copyCancelled=true;copyDialog.setMessage("Cancelando de forma segura…");copyDialog.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(false);}));
+        if(activeViewer!=null)activeViewer.dismiss();
+        copyDialog=new AlertDialog.Builder(this).setTitle(plan.move?"Moviendo archivos":"Copiando archivos")
+            .setMessage("0 de "+plan.items.size()+"…").setCancelable(false).setNegativeButton("Cancelar",null).create();
+        copyDialog.setOnShowListener(d->copyDialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(w->{copyCancelled=true;copyDialog.setMessage("Cancelando de forma segura…");copyDialog.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(false);}));
         copyDialog.show();
         fileWorker.submit(()->{
             int done=0;String failure="";
             try{
-                for(JSONObject item:list){
-                    if(copyCancelled||destroyed||!foreground||!scope.equals(accessSnapshot()))throw new MediaFileOps.OperationException("Operación cancelada.");
-                    MediaFileOps.copy(getContentResolver(),Uri.parse(item.optString("uri")),item.optString("name"),item.optString("mime"),folder,
-                        ()->!copyCancelled&&!destroyed&&foreground&&scope.equals(accessSnapshot()));
+                for(JSONObject item:plan.items){
+                    java.util.function.BooleanSupplier allowed=()->!copyCancelled&&!destroyed&&foreground&&plan.scope.equals(accessSnapshot());
+                    if(!allowed.getAsBoolean())throw new MediaFileOps.OperationException("Operación cancelada.");
+                    Uri uri=Uri.parse(item.optString("uri"));
+                    if(plan.move)MediaFileOps.move(getContentResolver(),uri,item.optString("name"),item.optString("mime"),item.optString("album"),plan.volume,plan.path,allowed);
+                    else MediaFileOps.copy(getContentResolver(),uri,item.optString("name"),item.optString("mime"),plan.path,plan.volume,allowed);
                     done++;
                     final int progress=done;
-                    ui.post(()->{if(!destroyed&&copyDialog!=null&&copyDialog.isShowing()&&!copyCancelled)copyDialog.setMessage("Verificadas "+progress+" de "+list.size()+" copias.");});
+                    ui.post(()->{if(!destroyed&&copyDialog!=null&&copyDialog.isShowing()&&!copyCancelled)copyDialog.setMessage(progress+" de "+plan.items.size()+" archivos "+(plan.move?"movidos.":"copiados y verificados."));});
                 }
-            }catch(Exception e){failure=e instanceof MediaFileOps.OperationException?e.getMessage():"No se pudo completar la copia. Los originales se conservan.";}
+            }catch(Exception e){failure=e instanceof MediaFileOps.OperationException?e.getMessage():"No se pudo completar la operación. Revisa los álbumes.";}
             final int completed=done;final String error=failure;
             ui.post(()->{
                 copying=false;
                 if(copyDialog!=null){copyDialog.dismiss();copyDialog=null;}
                 if(destroyed||!foreground)return;
-                String message=completed+" de "+list.size()+" copias verificadas."+(error.isEmpty()?"":"\n"+error);
-                new AlertDialog.Builder(this).setTitle(completed==list.size()?"Copia completada":"Copia interrumpida").setMessage(message).setPositiveButton("Aceptar",null).show();
+                String message=completed+" de "+plan.items.size()+" archivos "+(plan.move?"movidos.":"copiados y verificados.")+(error.isEmpty()?"":"\n"+error);
+                new AlertDialog.Builder(this).setTitle(completed==plan.items.size()?"Operación completada":"Operación interrumpida").setMessage(message).setPositiveButton("Aceptar",null).show();
                 scan();
             });
         });
@@ -666,6 +765,7 @@ public final class MainActivity extends Activity {
         }catch(RuntimeException ignored){/* Manual refresh and onResume remain available. */}
         scan();
         if(renameApproved&&pendingRename!=null){renameApproved=false;performRename(true);}
+        if(moveApproved&&pendingMove!=null)executeApprovedMove();
         requestInitialAccessIfNeeded();
     }
     @Override protected void onPause(){
@@ -1348,7 +1448,8 @@ public final class MainActivity extends Activity {
         final int generation=scanGeneration;
         if(activeViewer!=null)activeViewer.dismiss();
         LumenVideoDialog dialog=new LumenVideoDialog(this,uri,item.optString("name","Video"),startPosition,autoplay,
-            ()->!destroyed&&foreground&&generation==scanGeneration&&publishedScope.equals(accessSnapshot())&&access());
+            ()->!destroyed&&foreground&&generation==scanGeneration&&publishedScope.equals(accessSnapshot())&&access(),
+            anchor->{if(!destroyed&&foreground&&generation==scanGeneration)openViewerFileActions(anchor,item);});
         activeViewer=dialog;activePhotoUri=uri.toString();
         dialog.setOnDismissListener(d->{if(activeViewer==dialog){activeViewer=null;activePhotoUri="";}});
         dialog.show();
@@ -1437,6 +1538,9 @@ public final class MainActivity extends Activity {
             ArrayList<JSONObject> one=new ArrayList<>();one.add(current);shareMedia(one);
         });toolbar.addView(sharePhoto,new LinearLayout.LayoutParams(dp(48),dp(48)));
         toolbar.addView(info,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        ImageButton fileActions=viewerButton(R.drawable.ic_lumen_more,"Operaciones del archivo",()->{});
+        fileActions.setOnClickListener(w->{if(viewerCurrent(dialog,generation)&&!switching[0]&&!full.isPageAnimating())openViewerFileActions(w,photos.get(index[0]));});
+        toolbar.addView(fileActions,new LinearLayout.LayoutParams(dp(48),dp(48)));
         LinearLayout navigation=new LinearLayout(this);navigation.setGravity(Gravity.CENTER_VERTICAL);navigation.setBackgroundColor(0xb8000000);
         ImageButton previous=viewerButton(R.drawable.ic_lumen_back,"Fotografía anterior",()->{});
         ImageButton next=viewerButton(R.drawable.ic_lumen_back,"Siguiente fotografía",()->{});next.setRotation(180f);
@@ -1534,5 +1638,5 @@ public final class MainActivity extends Activity {
         full.setPageListener(loadPhoto::accept);
         loadPhoto.accept(0);
     }
-    @Override protected void onDestroy(){destroyed=true;copyCancelled=true;pendingRename=null;fileWorker.shutdownNow();if(copyDialog!=null){copyDialog.dismiss();copyDialog=null;}if(activeViewer!=null){activeViewer.dismiss();activeViewer=null;}if(timeline!=null)timeline.cancelMotion();ui.removeCallbacks(mediaChanged);if(scanSignal!=null)scanSignal.cancel();cancelCatalogTask(pendingScan);cancelCatalogTask(pendingQuery);cancelViewerTask();for(ThumbRequest request:new ArrayList<>(pendingThumbs.values()))request.cancel();pendingThumbs.clear();search.removeCallbacks(searchAction);catalogWorker.shutdownNow();viewerWorker.shutdownNow();thumbs.shutdownNow();cache.evictAll();super.onDestroy();}
+    @Override protected void onDestroy(){destroyed=true;copyCancelled=true;pendingRename=null;pendingMove=null;fileWorker.shutdownNow();if(copyDialog!=null){copyDialog.dismiss();copyDialog=null;}if(activeViewer!=null){activeViewer.dismiss();activeViewer=null;}if(timeline!=null)timeline.cancelMotion();ui.removeCallbacks(mediaChanged);if(scanSignal!=null)scanSignal.cancel();cancelCatalogTask(pendingScan);cancelCatalogTask(pendingQuery);cancelViewerTask();for(ThumbRequest request:new ArrayList<>(pendingThumbs.values()))request.cancel();pendingThumbs.clear();search.removeCallbacks(searchAction);catalogWorker.shutdownNow();viewerWorker.shutdownNow();thumbs.shutdownNow();cache.evictAll();super.onDestroy();}
 }

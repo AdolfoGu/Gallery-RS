@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 RC2.2 — LUMEN File Management (pending validation)
+
+- Rename, copy and move from photo/video viewer and selection.
+- Existing compatible album picker or new album; same-volume moves via MediaStore path update, batch authorization, no source deletion.
+- Copy verification retained, progress and partial results. Android 10 retains copy/rename. RC2.1 acceptance pending. Main only, no CI.
+
 ## 0.3.0 RC2.1 — LUMEN Media Access (pending validation)
 
 - Optional Android 12+ advanced media management setup, with explicit embedded metadata permission and system special-access settings.

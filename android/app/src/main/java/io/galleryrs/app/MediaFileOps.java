@@ -10,6 +10,7 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.Arrays;
+import java.util.Locale;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
 
@@ -70,16 +71,41 @@ final class MediaFileOps {
         if(resolver.update(request.uri,values,null,null)!=1)throw new OperationException("No se pudo confirmar el cambio de nombre.");
         return metadata(resolver,request.uri).name;
     }
+    static boolean compatiblePath(String path,String mime){
+        if(path==null||!path.endsWith("/")||path.startsWith("/")||path.indexOf('\\')>=0)return false;
+        String[] parts=path.substring(0,path.length()-1).split("/",-1);
+        for(String part:parts)if(!validName(part))return false;
+        String root=parts[0].toLowerCase(Locale.ROOT);
+        return root.equals("dcim")||root.equals("pictures")||(mime.startsWith("video/")&&root.equals("movies"));
+    }
+    static void move(ContentResolver resolver,Uri uri,String name,String mime,String expectedPath,String volume,String destination,BooleanSupplier allowed)throws Exception{
+        requireRunning(allowed);
+        Metadata source=checked(resolver,uri,name,mime);
+        if(!source.volume.equals(volume)||!java.util.Objects.equals(source.path,expectedPath))throw new OperationException("El archivo cambió de álbum.");
+        if(!compatiblePath(destination,mime)||source.path.equals(destination))throw new OperationException("Destino no compatible o igual al origen.");
+        try(Cursor c=resolver.query(collection(source),new String[]{MediaStore.MediaColumns._ID},
+            MediaStore.MediaColumns.RELATIVE_PATH+"=? AND "+MediaStore.MediaColumns.DISPLAY_NAME+"=? COLLATE NOCASE",
+            new String[]{destination,source.name},null)){
+            if(c==null)throw new OperationException("No se pudo comprobar el destino.");
+            if(c.moveToFirst())throw new OperationException("Ya existe un archivo con ese nombre en el álbum de destino.");
+        }
+        requireRunning(allowed);
+        ContentValues values=new ContentValues();values.put(MediaStore.MediaColumns.RELATIVE_PATH,destination);
+        if(resolver.update(uri,values,null,null)!=1)throw new OperationException("No se pudo confirmar el movimiento. Revisa ambos álbumes.");
+        Metadata result=metadata(resolver,uri);
+        if(!destination.equals(result.path)||!source.volume.equals(result.volume)||!source.mime.equals(result.mime))throw new OperationException("No se pudo verificar el destino final. Revisa ambos álbumes.");
+        // MediaStore owns the relocation and resolves non-visible filename conflicts.
+        // No source deletion, copying, or direct file-system writes.
+    }
     private static void requireRunning(BooleanSupplier allowed)throws OperationException{
         if(Thread.currentThread().isInterrupted()||!allowed.getAsBoolean())throw new OperationException("Operación cancelada.");
     }
-    static void copy(ContentResolver resolver,Uri sourceUri,String name,String mime,String folder,BooleanSupplier allowed)throws Exception{
-        if(!validName(folder))throw new OperationException("Nombre de álbum inválido.");
+    static void copy(ContentResolver resolver,Uri sourceUri,String name,String mime,String destination,String volume,BooleanSupplier allowed)throws Exception{
+        if(!compatiblePath(destination,mime))throw new OperationException("Álbum de destino no compatible.");
         requireRunning(allowed);
         Metadata source=checked(resolver,sourceUri,name,mime);
         boolean image=source.mime.startsWith("image/");
-        String destination=(image?"Pictures/":"Movies/")+folder+"/";
-        Uri collection=image?MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY):MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
+        Uri collection=image?MediaStore.Images.Media.getContentUri(volume):MediaStore.Video.Media.getContentUri(volume);
         int dot=source.name.lastIndexOf('.');
         String stem=dot>0?source.name.substring(0,dot):source.name,extension=dot>0?source.name.substring(dot):"";
         String proposed=stem+" - copia "+UUID.randomUUID().toString().substring(0,8)+extension;

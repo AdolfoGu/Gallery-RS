@@ -32,3 +32,6 @@ Contextual overflow exposes rename for a single item and copy to named album for
 
 ## Delivery
 LUMEN baseline accepted in RC5 (12/12 user checks). Future media features follow this design system; v0.5 remains the complete polish and accessibility milestone. Localized Spanish/English; no marketing text in media views. Dark/AMOLED modes must set system bar contrast. No external assets required. UI native Android bridge; Rust owns domain rules and indexing rather than duplicating them in UI.
+
+## 0.3 RC2.2 — Album destinations and viewer file actions
+Photo/video toolbar overflow shares rename/copy/move actions with selection. Destination dialog lists compatible existing MediaStore albums with full relative path, or create new. Mixed media new album under Pictures. Move uses same-volume MediaStore path update and batch system consent on API 30+, with cancellation and partial completion. No manual source deletion.
