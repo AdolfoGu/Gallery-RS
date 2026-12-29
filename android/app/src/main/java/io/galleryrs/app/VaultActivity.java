@@ -70,10 +70,13 @@ public final class VaultActivity extends Activity {
         if(light){background=0xfff8f9fc;foregroundColor=0xff171b24;surface=0xffffffff;accent=0xff345da8;mutedColor=0xff596579;outline=0xffdce2ed;onAccent=Color.WHITE;}
         else if("amoled".equals(theme)){background=Color.BLACK;surface=0xff101114;}
         columns=Math.max(2,Math.min(6,getSharedPreferences("lumen_ui",MODE_PRIVATE).getInt("vault_density",getSharedPreferences("lumen_ui",MODE_PRIVATE).getInt("timeline_density",4))));
-        getWindow().setStatusBarColor(background);getWindow().setNavigationBarColor(background);
-        if(Build.VERSION.SDK_INT>=30){WindowInsetsController controller=getWindow().getInsetsController();if(controller!=null){int mask=WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;controller.setSystemBarsAppearance(light?mask:0,mask);}}
-        else getWindow().getDecorView().setSystemUiVisibility(light?View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR:0);
-        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        // Window appearance is optional; never block the authentication screen for it.
+        try{
+            getWindow().setStatusBarColor(background);getWindow().setNavigationBarColor(background);
+            if(Build.VERSION.SDK_INT>=30){WindowInsetsController controller=getWindow().getInsetsController();if(controller!=null){int mask=WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;controller.setSystemBarsAppearance(light?mask:0,mask);}}
+            else getWindow().getDecorView().setSystemUiVisibility(light?View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR:0);
+            getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        }catch(RuntimeException e){logUiFailure("window appearance",e);}
         ArrayList<String> requested=getIntent().getStringArrayListExtra("import_uris");
         if(state==null&&requested!=null&&requested.size()<=VaultStore.MAX_BATCH)imports=new ArrayList<>(requested);
         // Do not replay an import or removal request when the Activity is recreated.
@@ -128,7 +131,7 @@ public final class VaultActivity extends Activity {
         e.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_VARIATION_PASSWORD);
         e.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(12)});
         e.setSingleLine(true);e.setSaveEnabled(false);e.setLongClickable(false);e.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
-        e.setTextSize(19);e.setGravity(Gravity.CENTER);e.setLetterSpacing(.12f);e.setPadding(dp(12),dp(12),dp(12),dp(12));e.setMinHeight(dp(56));e.setBackground(shape(background,14,outline));
+        e.setTextSize(19);e.setGravity(Gravity.CENTER);e.setPadding(dp(12),dp(12),dp(12),dp(12));e.setMinHeight(dp(56));e.setBackground(shape(background,14,outline));
         return e;
     }
     private void hideKeyboard(){
@@ -153,16 +156,34 @@ public final class VaultActivity extends Activity {
         if(resumed){if(key==null){lockedScreen();authFeedback(message,false);}else notice(message);}
         else pendingAuthMessage=message;
     }
+    private boolean useBasicLock=false;
+    private void logUiFailure(String stage,RuntimeException error){
+        // Do not log exception messages, PINs, file names or URI contents.
+        StringBuilder trace=new StringBuilder(error.getClass().getName());
+        StackTraceElement[] frames=error.getStackTrace();
+        for(int i=0;i<Math.min(frames.length,12);i++)trace.append("\n").append(frames[i].toString());
+        android.util.Log.e("GalleryRSVault",stage+": "+trace);
+    }
     private void lockedScreen(){
+        if(key!=null)throw new IllegalStateException("Lock screen requires locked session");
+        if(!useBasicLock){
+            try{polishedLockScreen();return;}
+            catch(RuntimeException e){logUiFailure("lock UI",e);useBasicLock=true;}
+        }
+        basicLockScreen();
+    }
+    private void polishedLockScreen(){
         page("");
         LinearLayout top=new LinearLayout(this);top.setGravity(Gravity.CENTER_VERTICAL);
         top.addView(glyph(R.drawable.ic_lumen_back,"Volver a Gallery RS",this::finish,false),new LinearLayout.LayoutParams(dp(48),dp(48)));
         top.addView(label("LUMEN  /  PRIVADO",12,mutedColor,true),new LinearLayout.LayoutParams(0,-2,1));root.addView(top);
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setVerticalScrollBarEnabled(false);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        FrameLayout center=new FrameLayout(this);scroll.addView(center,new ScrollView.LayoutParams(-1,-2));
+        FrameLayout center=new FrameLayout(this);scroll.addView(center,new FrameLayout.LayoutParams(-1,-2));
         LinearLayout column=vertical();column.setGravity(Gravity.CENTER_HORIZONTAL);
-        int width=Math.min(dp(420),Math.max(dp(180),getResources().getDisplayMetrics().widthPixels-dp(48)));
-        FrameLayout.LayoutParams cp=new FrameLayout.LayoutParams(width,-2,Gravity.CENTER);cp.topMargin=dp(20);cp.bottomMargin=dp(20);center.addView(column,cp);
+        // Let the ScrollView measure the available width, including system insets.
+        FrameLayout.LayoutParams cp=new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER);cp.topMargin=dp(20);cp.bottomMargin=dp(20);center.addView(column,cp);
+        int extra=Math.max(0,(getResources().getDisplayMetrics().widthPixels-dp(452))/2);
+        column.setPadding(extra,0,extra,0);
         ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.ic_lumen_vault);mark.setColorFilter(accent);mark.setPadding(dp(20),dp(20),dp(20),dp(20));mark.setBackground(shape(surface,28,outline));mark.setContentDescription("Bóveda privada");column.addView(mark,new LinearLayout.LayoutParams(dp(80),dp(80)));
         TextView headline=label("Bóveda privada",28,foregroundColor,true);headline.setGravity(Gravity.CENTER);addSpaced(column,headline,18);
         TextView subtitle=label("Tu espacio personal, solo en este dispositivo.",14,mutedColor,false);subtitle.setGravity(Gravity.CENTER);addSpaced(column,subtitle,8);
@@ -203,7 +224,49 @@ public final class VaultActivity extends Activity {
         TextView foot=label(create?"No hay respaldo automático. Desinstalar Gallery RS o borrar sus datos elimina la bóveda.":"Acceso privado · Sin conexión · Bloqueo automático",12,mutedColor,false);foot.setGravity(Gravity.CENTER);addSpaced(column,foot,20);
         if(resumed)animateEntrance(card);
     }
-    private void acceptKey(byte[] master){hideKeyboard();authStatusLabel=null;VaultStore.wipe(key);key=master;showContents();}
+    private Button basicButton(String title,Runnable run){
+        Button b=new Button(this);b.setAllCaps(false);b.setText(title);b.setOnClickListener(w->run.run());return b;
+    }
+    private EditText basicPinField(String hint){
+        EditText e=new EditText(this);e.setTextColor(foregroundColor);e.setHintTextColor(mutedColor);e.setHint(hint);
+        e.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_VARIATION_PASSWORD);
+        e.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(12)});
+        e.setSingleLine(true);e.setSaveEnabled(false);e.setLongClickable(false);e.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);return e;
+    }
+    private void basicLockScreen(){
+        page("Bóveda privada");root.addView(text("Modo de acceso compatible · Archivos privados",14));
+        authStatusLabel=text("",13);authStatusLabel.setVisibility(View.GONE);root.addView(authStatusLabel);
+        boolean create=!store.configured();
+        if(create&&store.hasRecords()){root.addView(text("No se encontró la configuración de la bóveda. No se crearán claves nuevas ni se eliminarán archivos.",15));root.addView(basicButton("Volver",this::finish));return;}
+        if(create)root.addView(text("Crea un PIN de 6 a 12 dígitos. Si pierdes el PIN y el acceso del teléfono, no podremos recuperar las copias. Desinstalar o borrar datos elimina la bóveda.",14));
+        EditText pin=basicPinField(create?"Nuevo PIN":"PIN de la bóveda");root.addView(pin);
+        EditText repeat=create?basicPinField("Repite el PIN"):null;if(repeat!=null)root.addView(repeat);
+        root.addView(basicButton(create?"Crear bóveda":"Desbloquear",()->{
+            if(busy||authenticating||!resumed)return;
+            if(!create&&store.waitMillis()>0){notice("Espera "+((store.waitMillis()+999)/1000)+" segundos antes de volver a intentar.");return;}
+            char[] value=pin.getText().toString().toCharArray();char[] confirmation=repeat==null?null:repeat.getText().toString().toCharArray();
+            pin.setText("");if(repeat!=null)repeat.setText("");
+            boolean valid=VaultStore.validPin(value)&&(confirmation==null||Arrays.equals(value,confirmation));
+            if(confirmation!=null)Arrays.fill(confirmation,'\0');
+            if(!valid){Arrays.fill(value,'\0');notice("Comprueba el PIN de 6 a 12 dígitos.");return;}
+            busy=true;final int token=epoch;
+            worker.submit(()->{
+                byte[] unlocked=null;try{unlocked=create?store.setup(value):store.unlock(value);}catch(Exception ignored){}finally{Arrays.fill(value,'\0');}
+                byte[] result=unlocked;
+                ui.post(()->{if(token!=epoch||!resumed){VaultStore.wipe(result);return;}busy=false;if(result==null)notice("PIN incorrecto o acceso no disponible.");else acceptKey(result);});
+            });
+        }));
+        if(!create&&store.bioConfigured()){
+            if(fingerprintAvailable())root.addView(basicButton("Desbloquear con huella",()->authenticate(false,true)));
+            if(credentialAvailable())root.addView(basicButton("Usar bloqueo del teléfono",()->authenticate(false,false)));
+        }
+        root.addView(basicButton("Volver",this::finish));
+    }
+    private void acceptKey(byte[] master){
+        hideKeyboard();authStatusLabel=null;VaultStore.wipe(key);key=master;
+        try{showContents();}
+        catch(RuntimeException e){logUiFailure("gallery UI",e);lock();authFeedback("No se pudo abrir el mosaico. Tus archivos se conservan.",true);}
+    }
     private void notice(String message){if(resumed&&!isFinishing())Toast.makeText(this,message,Toast.LENGTH_LONG).show();}
     private void closePreview(){
         if(privateZoom!=null){privateZoom.clearPhoto();privateZoom=null;}
