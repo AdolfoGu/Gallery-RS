@@ -1,6 +1,12 @@
 # Changelog
 
-## 0.3.0 RC2.4 — LUMEN Private Album & Recovery (pending validation)
+## 0.3.0 RC2.5 — LUMEN Private Experience (pending validation)
+
+- Verified move to and from private album; original-byte checks and Android consent before public source removal.
+- Private LUMEN mosaic, search, filters, theme, density, zoom/swipe and animation; reuse video player and controls.
+- RC2.4 accepted 13/13 including 2 GB media. Legacy entries preserved, no new permissions or CI.
+
+## 0.3.0 RC2.4 — LUMEN Private Album & Recovery (user accepted 13/13)
 
 - New app-private media without additional content encryption, legacy encrypted records preserved.
 - Streaming import and recovery with SHA-256, no artificial 24 MiB cap on new media, private file video playback. 2 GB target pending device test.

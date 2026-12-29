@@ -231,9 +231,11 @@ final class VaultStore {
             requireActive(allowed);return total;
         }finally{wipe(buffer);}
     }
-    void importCopy(Uri uri,byte[] key,BooleanSupplier allowed)throws Exception{
+    void importCopy(Uri uri,byte[] key,BooleanSupplier allowed)throws Exception{importRecord(uri,key,false,allowed);}
+    Entry importRecord(Uri uri,byte[] key,boolean original,BooleanSupplier allowed)throws Exception{
         requireKey(key);requireActive(allowed);
         if(!"content".equals(uri.getScheme())||!"media".equals(uri.getAuthority()))throw new IOException("Origen inválido");
+        Uri readable=original?MediaStore.setRequireOriginal(uri):uri;
         String mime=context.getContentResolver().getType(uri);
         if(mime==null||!(mime.startsWith("image/")||mime.startsWith("video/")))throw new IOException("Formato no compatible");
         String name="Archivo";long expected=-1;
@@ -248,10 +250,10 @@ final class VaultStore {
         File data=new File(tmp,"media"),meta=new File(tmp,"meta.json");
         try{
             MessageDigest digest=MessageDigest.getInstance("SHA-256");long size;
-            try(InputStream in=context.getContentResolver().openInputStream(uri);FileOutputStream out=new FileOutputStream(data)){
+            try(InputStream in=context.getContentResolver().openInputStream(readable);FileOutputStream out=new FileOutputStream(data)){
                 size=stream(in,out,digest,allowed);out.flush();out.getFD().sync();
             }
-            if(size<=0)throw new IOException("Archivo vacío");
+            if(size<=0||(original&&expected>=0&&expected!=size))throw new IOException("El tamaño del original no coincide");
             byte[] sourceHash=digest.digest();MessageDigest check=MessageDigest.getInstance("SHA-256");
             try(InputStream in=new FileInputStream(data)){
                 if(stream(in,null,check,allowed)!=size||!MessageDigest.isEqual(sourceHash,check.digest()))throw new IOException("Verificación fallida");
@@ -260,9 +262,22 @@ final class VaultStore {
             try(FileOutputStream out=new FileOutputStream(meta)){out.write(o.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));out.flush();out.getFD().sync();}
             requireActive(allowed);
             if(target.exists()||!tmp.renameTo(target))throw new IOException("No se pudo publicar la copia");
+            return privateMetadata(id);
         }finally{
             // Only staging data belonging to this attempted import. Never remove source or committed records.
             if(tmp.exists()){data.delete();meta.delete();tmp.delete();}
+        }
+    }
+    void verifyOriginal(Uri uri,Entry entry,byte[] key,BooleanSupplier allowed)throws Exception{
+        requireActive(allowed);File media=privateMedia(entry,key);
+        byte[] expected=un64(privateInfo(entry.id).getString("sha256"));
+        MessageDigest privateHash=MessageDigest.getInstance("SHA-256");
+        try(InputStream in=new FileInputStream(media)){
+            if(stream(in,null,privateHash,allowed)!=entry.size||!MessageDigest.isEqual(expected,privateHash.digest()))throw new IOException("La copia privada no coincide");
+        }
+        MessageDigest originalHash=MessageDigest.getInstance("SHA-256");
+        try(InputStream in=context.getContentResolver().openInputStream(MediaStore.setRequireOriginal(uri))){
+            if(stream(in,null,originalHash,allowed)!=entry.size||!MessageDigest.isEqual(expected,originalHash.digest()))throw new IOException("El original cambió. No se retirará.");
         }
     }
     List<String> recoveryDestinations(Entry entry,BooleanSupplier allowed)throws Exception{
@@ -279,7 +294,17 @@ final class VaultStore {
         }
         return new ArrayList<>(paths);
     }
-    void recoverCopy(Entry entry,byte[] key,String path,BooleanSupplier allowed)throws Exception{
+    private void retire(Entry entry,byte[] key)throws Exception{
+        requireKey(key);
+        File source=entry.privateFile?record(entry.id):file(entry.id);
+        // The destination is already published and verified. Retire atomically from the index first.
+        File retired=new File(dir,entry.id+".retired");
+        if(retired.exists()||!source.renameTo(retired))throw new IOException("Copia pública guardada; el archivo privado se conserva.");
+        if(entry.privateFile){new File(retired,"media").delete();new File(retired,"meta.json").delete();}
+        retired.delete();
+    }
+    void recoverCopy(Entry entry,byte[] key,String path,BooleanSupplier allowed)throws Exception{recover(entry,key,path,false,allowed);}
+    void recover(Entry entry,byte[] key,String path,boolean move,BooleanSupplier allowed)throws Exception{
         requireKey(key);requireActive(allowed);
         if(!MediaFileOps.compatiblePath(path,entry.mime))throw new IOException("Álbum no compatible");
         android.content.ContentResolver resolver=context.getContentResolver();
@@ -315,6 +340,14 @@ final class VaultStore {
             requireActive(allowed);ContentValues ready=new ContentValues();ready.put(MediaStore.MediaColumns.IS_PENDING,0);
             if(resolver.update(created,ready,null,null)!=1)throw new IOException("No se pudo publicar la recuperación");
             published=true;
+            if(move){
+                // Reopen the public row after publication before retiring the private source.
+                MessageDigest finalCheck=MessageDigest.getInstance("SHA-256");
+                try(InputStream in=resolver.openInputStream(created)){
+                    if(stream(in,null,finalCheck,allowed)!=size||!MessageDigest.isEqual(digest,finalCheck.digest()))throw new IOException("Copia publicada; se conserva el archivo privado.");
+                }
+                requireActive(allowed);retire(entry,key);
+            }
         }finally{
             wipe(legacy);
             if(created!=null&&!published)try{resolver.delete(created,null,null);}catch(RuntimeException ignored){}

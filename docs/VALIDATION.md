@@ -128,3 +128,9 @@ User reports compilation fixed by explicit API 30 guard, PIN works but fingerpri
 
 ## RC2.4 — LUMEN Private Album & Recovery
 User requests 2 GB files and access security only, no additional content encryption. New app-private unencrypted records, old encrypted format retained. Import and recovery 128 KiB streaming with long byte counters, SHA-256 readback, pending destination publication, no source removal. FileDataSource for new private videos. Test disposable 2+ GB media, seek, cancel, disk full, restart, original unchanged, legacy preview/recovery, PIN/phone auth and lock, private data not indexed by MediaStore, existing/new recovery album, destination collision and failed recovery. Debug APK/root can access app private files outside UI gate; no backup. Device build/acceptance pending. No CI. True move deferred to RC2.5.
+
+### RC2.4 user result
+13/13 passed, including 2 GB import, video playback/seek, recovery existing/new album, cancellation, legacy entries, authentication and lock. No independent byte hashes or crash stress logs.
+
+## RC2.5 — LUMEN Private Experience
+Pending Docker/device checks on disposable media. Test true move after byte-identical source/private readback and Android consent, denial keeps both, original metadata access denial, 2 GB move, recovery move after verified public readback, cancellation, insufficient space, duplicate names, legacy entries, grid thumbnails and themes/search/filter/density, private zoom/swipe/animation, shared video controls, secure windows, lock during transfer/viewer/dialog and previous features. No new permission or remote CI. No claim of atomicity with concurrent external modification; Android performs source deletion after consent. Monthly timeline and private multiselect not implemented in this RC.

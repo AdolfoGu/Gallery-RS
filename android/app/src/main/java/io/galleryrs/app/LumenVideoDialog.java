@@ -25,6 +25,7 @@ import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.datasource.ContentDataSource;
+import androidx.media3.datasource.DataSource;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.source.ProgressiveMediaSource;
 import androidx.media3.ui.AspectRatioFrameLayout;
@@ -36,6 +37,8 @@ import java.util.function.BooleanSupplier;
 @OptIn(markerClass=UnstableApi.class)
 final class LumenVideoDialog extends Dialog {
     private final Uri uri;
+    private final DataSource.Factory localFactory;
+    private final boolean privatePlayback;
     private final String name;
     private final long initialPosition;
     private final boolean autoplay;
@@ -60,7 +63,12 @@ final class LumenVideoDialog extends Dialog {
         }
     };
     LumenVideoDialog(Context context,Uri uri,String name,long position,boolean autoplay,BooleanSupplier authorized,java.util.function.Consumer<View> fileActions){
+        this(context,uri,name,position,autoplay,authorized,fileActions,()->new ContentDataSource(context),false);
+    }
+    LumenVideoDialog(Context context,Uri uri,String name,long position,boolean autoplay,BooleanSupplier authorized,java.util.function.Consumer<View> fileActions,DataSource.Factory localFactory,boolean privatePlayback){
         super(context,android.R.style.Theme_Material_NoActionBar_Fullscreen);
+        this.localFactory=localFactory;this.privatePlayback=privatePlayback;
+        if(privatePlayback&&getWindow()!=null)getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         this.uri=uri;this.name=name;this.initialPosition=Math.max(0L,position);this.autoplay=autoplay;this.authorized=authorized;this.fileActions=fileActions;
         lastPosition=this.initialPosition;
     }
@@ -89,7 +97,7 @@ final class LumenVideoDialog extends Dialog {
         loading=new ProgressBar(c);loading.setContentDescription("Cargando video");root.addView(loading,new FrameLayout.LayoutParams(dp(36),dp(36),Gravity.CENTER));
         error=text("",16);error.setGravity(Gravity.CENTER);error.setPadding(dp(24),dp(12),dp(24),dp(12));error.setVisibility(View.GONE);root.addView(error,new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER));
         header=new LinearLayout(c);header.setGravity(Gravity.CENTER_VERTICAL);header.setBackgroundColor(0xcc000000);
-        addButton(header,button(R.drawable.ic_lumen_back,"Volver a la galería",this::dismiss));
+        addButton(header,button(R.drawable.ic_lumen_back,privatePlayback?"Volver a la bóveda":"Volver a la galería",this::dismiss));
         TextView title=text(name,16);title.setSingleLine(true);title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         header.addView(title,new LinearLayout.LayoutParams(0,dp(48),1));
         ImageButton fileMenu=button(R.drawable.ic_lumen_more,"Operaciones del archivo",()->{});
@@ -138,10 +146,10 @@ final class LumenVideoDialog extends Dialog {
         super.onStart();
         Window w=getWindow();if(w!=null){w.setLayout(-1,-1);w.setBackgroundDrawableResource(android.R.color.black);immersive();}
         if(released||player!=null)return;
-        if(!authorized.getAsBoolean()||!"content".equals(uri.getScheme())){dismiss();return;}
+        if(!authorized.getAsBoolean()||(!privatePlayback&&!"content".equals(uri.getScheme()))){dismiss();return;}
         try{
             // Use only ContentDataSource even if a container contains an external reference.
-            ProgressiveMediaSource.Factory source=new ProgressiveMediaSource.Factory(()->new ContentDataSource(getContext()));
+            ProgressiveMediaSource.Factory source=new ProgressiveMediaSource.Factory(localFactory);
             player=new ExoPlayer.Builder(getContext()).build();
             player.setAudioAttributes(new AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(),true);
             player.setHandleAudioBecomingNoisy(true);

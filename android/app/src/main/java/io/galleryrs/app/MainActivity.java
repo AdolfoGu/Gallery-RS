@@ -284,21 +284,24 @@ public final class MainActivity extends Activity {
         menu.getMenu().add(0,2,1,"Copiar a álbum");
         if(Build.VERSION.SDK_INT>=30)menu.getMenu().add(0,3,2,"Mover a álbum");
         menu.getMenu().add(0,4,3,"Guardar copia en bóveda");
+        if(Build.VERSION.SDK_INT>=30)menu.getMenu().add(0,5,4,"Mover a bóveda");
         menu.setOnMenuItemClickListener(item->{
             if(item.getItemId()==1){ArrayList<JSONObject> list=selectedMediaSnapshot();if(list.size()==1)askRename(list.get(0));}
             else if(selectedUris.size()>MAX_SHARE_ITEMS)Toast.makeText(this,"Selecciona hasta 100 archivos por operación.",Toast.LENGTH_LONG).show();
-            else if(item.getItemId()==4)openVault(selectedMediaSnapshot());
+            else if(item.getItemId()==4||item.getItemId()==5)openVault(selectedMediaSnapshot(),item.getItemId()==5);
             else chooseDestination(selectedMediaSnapshot(),item.getItemId()==3);
             return true;
         });menu.show();
     }
-    private void openVault(ArrayList<JSONObject> list){
+    private void openVault(ArrayList<JSONObject> list){openVault(list,false);}
+    private void openVault(ArrayList<JSONObject> list,boolean move){
         if(!foreground||destroyed||copying||pendingRename!=null||pendingMove!=null)return;
         if(list.size()>20){Toast.makeText(this,"Selecciona hasta 20 archivos para la bóveda.",Toast.LENGTH_LONG).show();return;}
         ArrayList<String> uris=new ArrayList<>();
         for(JSONObject item:list){if(!fileActionsAvailable(item))return;uris.add(item.optString("uri"));}
         Intent intent=new Intent(this,VaultActivity.class);
         intent.putStringArrayListExtra("import_uris",uris);
+        intent.putExtra("move_into_vault",move);
         startActivity(intent);
     }
     private boolean fileActionsAvailable(JSONObject item){
@@ -311,10 +314,11 @@ public final class MainActivity extends Activity {
         menu.getMenu().add(0,2,1,"Copiar a álbum");
         if(Build.VERSION.SDK_INT>=30)menu.getMenu().add(0,3,2,"Mover a álbum");
         menu.getMenu().add(0,4,3,"Guardar copia en bóveda");
+        if(Build.VERSION.SDK_INT>=30)menu.getMenu().add(0,5,4,"Mover a bóveda");
         menu.setOnMenuItemClickListener(choice->{
             if(!fileActionsAvailable(item))return true;
             if(choice.getItemId()==1)askRename(item);
-            else{ArrayList<JSONObject> one=new ArrayList<>();one.add(item);if(choice.getItemId()==4)openVault(one);else chooseDestination(one,choice.getItemId()==3);}
+            else{ArrayList<JSONObject> one=new ArrayList<>();one.add(item);if(choice.getItemId()==4||choice.getItemId()==5)openVault(one,choice.getItemId()==5);else chooseDestination(one,choice.getItemId()==3);}
             return true;
         });menu.show();
     }

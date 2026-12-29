@@ -41,3 +41,6 @@ Private activity with secure window, separate lock screen, PIN plus optional sys
 
 ## 0.3 RC2.4 — Private album & recovery
 New media is app-private but not additionally encrypted, per user request. Authentication and secure window retained. Legacy encrypted entries stay readable. Stream 128 KiB transfers, long byte counts, SHA-256 verification, file-based video playback, recovery copy to compatible existing/new primary-storage album. Actual hiding by removing originals deferred to RC2.5 after acceptance. No public file provider or backup.
+
+## RC2.5 — Private Experience
+LUMEN-themed private mosaic with search and type filter, local thumbnail memory cache, density control. Reuse ZoomPhotoView and LumenVideoDialog with private-only local datasource and FLAG_SECURE. Verified source move via system delete request and verified public recovery before retiring private source. Session lock clears UI and previews. Legacy encrypted records supported.
