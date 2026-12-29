@@ -65,3 +65,9 @@ Pending local Docker build and phone acceptance. Verify photos open full-screen 
 
 ## v0.2.0 RC2 — LUMEN Gesture Experience
 Pending local Docker build and device acceptance. Verify focal pinch 1x–5x, double-tap 2.5x and reset, pan within bounds, no page navigation during zoom/pinch, swipe left/right at fit, previous/next controls and boundaries, photo-only navigation within selected album/filter/order, rapid swipes without stale images/metadata, rotate and reopen same authorized URI at fit, back preserves gallery position, offline and mosaic gesture regression. Background invalidation closes viewer; recreation only restores authorized items. No new permissions/dependencies or remote CI.
+
+### RC2 user result
+13/13 passed on main: focal zoom, double tap, pan, previous/next swipe, transitions, counter, album/filter navigation, same photo after rotation, no accidental page changes during zoom, mosaic position and regressions. User requested enhanced photo-switch animation and visible media filter before RC3.
+
+## v0.2.0 RC2.1 — LUMEN Slide & Filter
+Pending local Docker build and device acceptance on main. Verify outgoing and incoming image slide in correct direction, no blank flash while next image loads, buttons/swipes, boundaries, metadata and counter sync, rapid swipes during transition, zoom isolation, rotation and back, reduced motion, visible filter Todo/Solo imágenes/Solo videos in photo timeline and album contents, search/sort and previous functionality. Video playback remains delegated until RC3. No CI.

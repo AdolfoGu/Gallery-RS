@@ -5,6 +5,10 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Matrix;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.BitmapDrawable;
+import android.view.View;
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
 import android.view.GestureDetector;
 import android.view.MotionEvent;
 import android.view.ScaleGestureDetector;
@@ -23,7 +27,9 @@ final class ZoomPhotoView extends ImageView {
     private final PathInterpolator easing=new PathInterpolator(0.2f,0f,0f,1f);
     private float fit=1f,zoom=1f,x=0f,y=0f,downX,downY;
     private boolean multi,startedZoomed,doubleTap;
-    private ValueAnimator zoomAnimator;
+    private ValueAnimator zoomAnimator,pageAnimator;
+    private ImageView outgoing;
+    private boolean pageLoading;
     private PageListener pageListener;
     ZoomPhotoView(Context context){
         super(context);
@@ -50,20 +56,47 @@ final class ZoomPhotoView extends ImageView {
         });
     }
     void setPageListener(PageListener listener){pageListener=listener;}
+    void setOutgoingView(ImageView view){outgoing=view;}
+    void setPageLoading(boolean value){pageLoading=value;}
+    boolean isPageAnimating(){return pageAnimator!=null&&pageAnimator.isRunning();}
     @Override public boolean performClick(){super.performClick();return true;}
     private void cancelZoom(){if(zoomAnimator!=null){zoomAnimator.cancel();zoomAnimator=null;}}
+    private void finishPage(){
+        setTranslationX(0f);setAlpha(1f);
+        if(outgoing!=null){outgoing.setTranslationX(0f);outgoing.setVisibility(View.GONE);outgoing.setImageDrawable(null);}
+    }
+    private void cancelPage(){
+        if(pageAnimator!=null){ValueAnimator old=pageAnimator;pageAnimator=null;old.cancel();}
+        finishPage();
+    }
     void clearPhoto(){
-        cancelZoom();animate().cancel();setAlpha(1f);setTranslationX(0f);setImageDrawable(null);
+        cancelZoom();cancelPage();animate().cancel();setImageDrawable(null);pageLoading=false;
         zoom=1f;fit=1f;x=0f;y=0f;matrix.reset();setImageMatrix(matrix);
     }
     void showPhoto(Bitmap bitmap,int direction){
-        clearPhoto();setImageBitmap(bitmap);resetFit();
-        if(direction!=0&&ValueAnimator.areAnimatorsEnabled()){
-            setAlpha(0.35f);setTranslationX(direction*getWidth()*0.10f);
-            animate().alpha(1f).translationX(0f).setDuration(180).setInterpolator(easing).start();
+        cancelZoom();cancelPage();animate().cancel();
+        Drawable old=getDrawable();
+        boolean slide=direction!=0&&outgoing!=null&&old instanceof BitmapDrawable&&getWidth()>0&&ValueAnimator.areAnimatorsEnabled();
+        if(slide){
+            // Retain only the previous decoded bitmap, not a screen capture.
+            Bitmap previous=((BitmapDrawable)old).getBitmap();
+            outgoing.setImageDrawable(new BitmapDrawable(getResources(),previous));
+            outgoing.setImageMatrix(new Matrix(getImageMatrix()));
+            outgoing.setVisibility(View.VISIBLE);
         }
+        setImageBitmap(bitmap);resetFit();
+        if(!slide)return;
+        float distance=getWidth()*direction;
+        setTranslationX(distance);outgoing.setTranslationX(0f);
+        ValueAnimator motion=ValueAnimator.ofFloat(0f,1f);pageAnimator=motion;
+        motion.setDuration(260);motion.setInterpolator(easing);
+        motion.addUpdateListener(a->{float progress=(float)a.getAnimatedValue();setTranslationX(distance*(1f-progress));outgoing.setTranslationX(-distance*progress);});
+        motion.addListener(new AnimatorListenerAdapter(){
+            @Override public void onAnimationEnd(Animator animation){if(pageAnimator==motion){pageAnimator=null;finishPage();}}
+        });
+        motion.start();
     }
-    @Override protected void onSizeChanged(int w,int h,int oldw,int oldh){super.onSizeChanged(w,h,oldw,oldh);resetFit();}
+    @Override protected void onSizeChanged(int w,int h,int oldw,int oldh){super.onSizeChanged(w,h,oldw,oldh);cancelPage();resetFit();}
     private void resetFit(){
         cancelZoom();Drawable d=getDrawable();
         if(d==null||getWidth()<=0||getHeight()<=0)return;
@@ -89,6 +122,7 @@ final class ZoomPhotoView extends ImageView {
         zoomAnimator.addUpdateListener(a->scaleTo((float)a.getAnimatedValue(),fx,fy));zoomAnimator.start();
     }
     @Override public boolean onTouchEvent(MotionEvent e){
+        if(pageLoading||isPageAnimating())return true;
         int action=e.getActionMasked();
         if(action==MotionEvent.ACTION_DOWN){
             multi=false;doubleTap=false;cancelZoom();downX=e.getX();downY=e.getY();startedZoomed=zoom>1.001f;
@@ -105,5 +139,5 @@ final class ZoomPhotoView extends ImageView {
         }
         return true;
     }
-    @Override protected void onDetachedFromWindow(){cancelZoom();animate().cancel();super.onDetachedFromWindow();}
+    @Override protected void onDetachedFromWindow(){cancelZoom();cancelPage();animate().cancel();super.onDetachedFromWindow();}
 }

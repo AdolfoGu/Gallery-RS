@@ -70,7 +70,7 @@ public final class MainActivity extends Activity {
     private int BG=0xff111318, FG=0xffeef1f8, PANEL=0xff1b1f27, ACCENT=0xffa9c7ff, SECONDARY=0xffb9c2d0, SELECTED=0xff28436a;
     private boolean landscape, light, albumScreen=false, searchVisible=false;
     private LinearLayout root, searchRow;
-    private TextView status, title, photosTab, albumsTab;
+    private TextView status, title, photosTab, albumsTab, mediaFilter;
     private ImageButton backButton, filterButton;
     private GridView grid;
     private TimelineList timeline;
@@ -130,6 +130,7 @@ public final class MainActivity extends Activity {
         title.setText(albumScreen?"Álbumes":album.isEmpty()?"Gallery RS":albumTitle);
         backButton.setVisibility(!albumScreen&&!album.isEmpty()?View.VISIBLE:View.GONE);
         filterButton.setVisibility(albumScreen?View.GONE:View.VISIBLE);
+        mediaFilter.setVisibility(albumScreen?View.GONE:View.VISIBLE);updateMediaFilter();
         search.setHint(albumScreen?"Buscar álbumes":"Buscar fotos y videos");
         searchRow.setVisibility(searchVisible?View.VISIBLE:View.GONE);
         for(TextView tab:new TextView[]{photosTab,albumsTab}){
@@ -159,13 +160,33 @@ public final class MainActivity extends Activity {
         refreshChrome();((BaseAdapter)grid.getAdapter()).notifyDataSetChanged();grid.setSelection(0);
         if(access()&&!scanning)renderCatalog(true);
     }
+    private void updateMediaFilter(){
+        String label="image".equals(kind)?"Fotos":"video".equals(kind)?"Videos":"Todo";
+        mediaFilter.setText(label+"  ▾");mediaFilter.setContentDescription("Filtrar archivos: "+label);
+        mediaFilter.setTextColor(kind.isEmpty()?FG:ACCENT);
+        mediaFilter.setBackground(ripple(kind.isEmpty()?PANEL:SELECTED,16));
+    }
+    private void selectMediaKind(String value){
+        if(kind.equals(value))return;
+        kind=value;restorePosition=-1;restoreMedia=-1;updateMediaFilter();
+        items=new JSONArray();clearTimeline();clearTileImages(grid);
+        ((BaseAdapter)grid.getAdapter()).notifyDataSetChanged();
+        status.setText("Actualizando · "+accessLabel());
+        renderCatalog(false);
+    }
+    private void chooseMediaKind(){
+        new AlertDialog.Builder(this).setTitle("Mostrar archivos")
+            .setSingleChoiceItems(new String[]{"Todo","Solo imágenes","Solo videos"},"image".equals(kind)?1:"video".equals(kind)?2:0,
+                (d,pos)->{selectMediaKind(new String[]{"","image","video"}[pos]);d.dismiss();})
+            .setNegativeButton("Cancelar",null).show();
+    }
     private void openFilters(View anchor){
         PopupMenu menu=new PopupMenu(this,anchor);
         menu.getMenu().add(0,1,0,"Tipo de archivo");
         menu.getMenu().add(0,2,1,"Ordenar por");
         if(timelineMode())menu.getMenu().add(0,3,2,"Tamaño del mosaico");
         menu.setOnMenuItemClickListener(i->{
-            if(i.getItemId()==1)new AlertDialog.Builder(this).setTitle("Tipo de archivo").setSingleChoiceItems(new String[]{"Todo","Fotos","Videos"},"image".equals(kind)?1:"video".equals(kind)?2:0,(d,pos)->{kind=new String[]{"","image","video"}[pos];restorePosition=-1;restoreMedia=-1;renderCatalog(false);d.dismiss();}).setNegativeButton("Cancelar",null).show();
+            if(i.getItemId()==1)chooseMediaKind();
             else if(i.getItemId()==2)new AlertDialog.Builder(this).setTitle("Ordenar por").setSingleChoiceItems(new String[]{"Recientes","Antiguos","Nombre"},"oldest".equals(sort)?1:"name".equals(sort)?2:0,(d,pos)->{sort=new String[]{"newest","oldest","name"}[pos];restorePosition=-1;restoreMedia=-1;renderCatalog(false);d.dismiss();}).setNegativeButton("Cancelar",null).show();
             else chooseDensity();
             return true;
@@ -220,7 +241,10 @@ public final class MainActivity extends Activity {
         search=new EditText(this);search.setSingleLine(true);search.setTextSize(16);search.setTextColor(FG);search.setHintTextColor(SECONDARY);search.setBackground(rounded(PANEL,16));search.setPadding(dp(14),0,dp(14),0);
         searchRow.addView(search,new LinearLayout.LayoutParams(-1,dp(48)));content.addView(searchRow,new LinearLayout.LayoutParams(-1,-2));
         search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int before,int count){search.removeCallbacks(searchAction);search.postDelayed(searchAction,250);}public void afterTextChanged(Editable e){}});
-        status=new TextView(this);status.setTextColor(SECONDARY);status.setTextSize(12);status.setPadding(dp(12),dp(3),dp(12),dp(5));content.addView(status,new LinearLayout.LayoutParams(-1,-2));status.setOnClickListener(v->{if(!access())requestAccess();});
+        LinearLayout summary=new LinearLayout(this);summary.setGravity(Gravity.CENTER_VERTICAL);summary.setPadding(dp(8),0,dp(8),0);
+        status=new TextView(this);status.setTextColor(SECONDARY);status.setTextSize(12);status.setPadding(dp(4),dp(3),dp(8),dp(5));summary.addView(status,new LinearLayout.LayoutParams(0,-2,1));status.setOnClickListener(v->{if(!access())requestAccess();});
+        mediaFilter=new TextView(this);mediaFilter.setTextSize(13);mediaFilter.setGravity(Gravity.CENTER);mediaFilter.setPadding(dp(12),0,dp(12),0);mediaFilter.setMinWidth(dp(84));mediaFilter.setClickable(true);mediaFilter.setFocusable(true);mediaFilter.setOnClickListener(v->chooseMediaKind());
+        summary.addView(mediaFilter,new LinearLayout.LayoutParams(-2,dp(48)));content.addView(summary,new LinearLayout.LayoutParams(-1,-2));
         grid=new GridView(this);grid.setNumColumns(GridView.AUTO_FIT);grid.setHorizontalSpacing(dp(3));grid.setVerticalSpacing(dp(3));grid.setPadding(dp(4),0,dp(4),dp(4));grid.setClipToPadding(false);grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);grid.setAdapter(new MediaAdapter());content.addView(grid,new LinearLayout.LayoutParams(-1,0,1));
         grid.setRecyclerListener(v->{if(v instanceof LinearLayout&&((LinearLayout)v).getChildCount()>0&&((LinearLayout)v).getChildAt(0) instanceof FrameLayout){View child=((FrameLayout)((LinearLayout)v).getChildAt(0)).getChildAt(0);if(child instanceof ImageView)cancelThumb((ImageView)child);}});
         grid.setOnItemClickListener((adapter,v,pos,id)->{
@@ -838,11 +862,14 @@ public final class MainActivity extends Activity {
         }
         if(selected<0)return;
         final int[] index={selected},request={0};
+        final boolean[] switching={false};
         final String name=item.optString("name","Fotografía");
         Dialog dialog=new Dialog(this,android.R.style.Theme_Material_NoActionBar_Fullscreen);
         FrameLayout body=new FrameLayout(this);body.setBackgroundColor(Color.BLACK);
         ZoomPhotoView full=new ZoomPhotoView(this);full.setContentDescription(name+" · Mostrar u ocultar controles");full.setFocusable(true);
         body.addView(full,new FrameLayout.LayoutParams(-1,-1));
+        ImageView outgoing=new ImageView(this);outgoing.setScaleType(ImageView.ScaleType.MATRIX);outgoing.setBackgroundColor(Color.BLACK);outgoing.setVisibility(View.GONE);outgoing.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);body.addView(outgoing,new FrameLayout.LayoutParams(-1,-1));
+        full.setOutgoingView(outgoing);
         ProgressBar loading=new ProgressBar(this);loading.setContentDescription("Cargando fotografía");
         body.addView(loading,new FrameLayout.LayoutParams(dp(36),dp(36),Gravity.CENTER));
         TextView error=new TextView(this);error.setTextColor(0xffeef1f8);error.setTextSize(16);error.setGravity(Gravity.CENTER);error.setPadding(dp(24),dp(12),dp(24),dp(12));error.setVisibility(View.GONE);
@@ -911,22 +938,27 @@ public final class MainActivity extends Activity {
         if(window!=null){window.setLayout(-1,-1);window.setBackgroundDrawableResource(android.R.color.black);}
         immersiveViewer(window);body.requestApplyInsets();
         final java.util.function.IntConsumer loadPhoto=direction->{
-            if(!viewerCurrent(dialog,generation))return;
+            if(!viewerCurrent(dialog,generation)||switching[0]||full.isPageAnimating())return;
             int target=index[0]+direction;
             if(target<0||target>=photos.size())return;
-            index[0]=target;
+            switching[0]=true;
             JSONObject current=photos.get(target);
             Uri currentUri=Uri.parse(current.optString("uri"));
-            activePhotoUri=currentUri.toString();
             final int serial=++request[0];
-            cancelViewerTask();full.clearPhoto();error.setVisibility(View.GONE);loading.setVisibility(View.VISIBLE);
-            String currentName=current.optString("name","Fotografía");
-            full.setContentDescription(currentName+" · Mostrar u ocultar controles");
-            heading.setText(currentName);subtitle.setText("Fotografía");
-            infoText.setText(photoDetails(current,0,0,-1));details.scrollTo(0,0);
-            counter.setText((target+1)+" / "+photos.size());
-            previous.setEnabled(target>0);previous.setAlpha(target>0?1f:0.35f);
-            next.setEnabled(target+1<photos.size());next.setAlpha(target+1<photos.size()?1f:0.35f);
+            cancelViewerTask();full.setPageLoading(true);error.setVisibility(View.GONE);
+            previous.setEnabled(false);next.setEnabled(false);
+            loading.setVisibility(direction==0?View.VISIBLE:View.GONE);
+            if(direction!=0)ui.postDelayed(()->{if(viewerCurrent(dialog,generation)&&serial==request[0]&&switching[0])loading.setVisibility(View.VISIBLE);},250);
+            Runnable publishSelection=()->{
+                index[0]=target;activePhotoUri=currentUri.toString();switching[0]=false;full.setPageLoading(false);
+                String currentName=current.optString("name","Fotografía");
+                full.setContentDescription(currentName+" · Mostrar u ocultar controles");
+                heading.setText(currentName);subtitle.setText("Fotografía");
+                infoText.setText(photoDetails(current,0,0,-1));details.scrollTo(0,0);
+                counter.setText((target+1)+" / "+photos.size());
+                previous.setEnabled(target>0);previous.setAlpha(target>0?1f:0.35f);
+                next.setEnabled(target+1<photos.size());next.setAlpha(target+1<photos.size()?1f:0.35f);
+            };
             pendingViewer=viewerWorker.submit(()->{
                 final int[] original={0,0};
                 try{
@@ -940,7 +972,7 @@ public final class MainActivity extends Activity {
                     if(Thread.currentThread().isInterrupted())return;
                     runOnUiThread(()->{
                         if(!viewerCurrent(dialog,generation)||serial!=request[0])return;
-                        loading.setVisibility(View.GONE);full.showPhoto(bitmap,direction);
+                        loading.setVisibility(View.GONE);publishSelection.run();full.showPhoto(bitmap,direction);
                         subtitle.setText(original[0]+" × "+original[1]+" px");
                         infoText.setText(photoDetails(current,original[0],original[1],-1));
                     });
@@ -949,7 +981,7 @@ public final class MainActivity extends Activity {
                     runOnUiThread(()->{if(viewerCurrent(dialog,generation)&&serial==request[0])infoText.setText(photoDetails(current,original[0],original[1],bytes));});
                 }catch(Exception|OutOfMemoryError e){
                     runOnUiThread(()->{if(viewerCurrent(dialog,generation)&&serial==request[0]){
-                        loading.setVisibility(View.GONE);error.setText("No se pudo abrir la fotografía.");error.setVisibility(View.VISIBLE);
+                        loading.setVisibility(View.GONE);publishSelection.run();full.clearPhoto();error.setText("No se pudo abrir la fotografía.");error.setVisibility(View.VISIBLE);
                     }});
                 }
             });

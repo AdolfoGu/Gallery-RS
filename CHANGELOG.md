@@ -1,6 +1,12 @@
 # Changelog
 
-## 0.2.0 RC2 — LUMEN Gesture Experience (pending validation)
+## 0.2.0 RC2.1 — LUMEN Slide & Filter (pending validation)
+
+- Animate both previous and next photographs across the viewport; keep current image until decode finishes.
+- Visible media type selector (all/images/videos), shared Rust filter for timeline and album contents.
+- RC2 accepted 13/13; changes integrated directly on main; no remote CI.
+
+## 0.2.0 RC2 — LUMEN Gesture Experience (user accepted 13/13)
 
 - Focal photo zoom, double tap, bounded pan, horizontal photo navigation and position indicator.
 - Restore authorized photo after activity recreation; cancel obsolete decodes and suppress stale results.

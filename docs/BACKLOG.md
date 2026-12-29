@@ -1,6 +1,6 @@
 # Gallery RS — Product backlog
 
-Owner: technical/product direction delegated by Adolfo. Priority: P0 mandatory, P1 important, P2 optional. Status: RC1 accepted for the tested phone (9/9 Rust tests, Docker APK generated, 12/12 user checks). RC2 Cargo.lock committed; RC2.1 6/6 user acceptance checks passed; RC3.1 accepted on user's device (9/9); RC4 merged; RC5 accepted (12/12) on user's device; v0.2 RC1 11/12 and RC1.1 8/8 accepted, pinch animation issue resolved on user's device; RC1.2 viewer accepted (11/11); RC2 gestures implementation pending local validation; v0.1.0 internal closure prepared, final Docker build and upgrade smoke test pending. Specific RC4, other Android versions and measured large-library performance remain unverified. No RC is accepted until build and device gates pass.
+Owner: technical/product direction delegated by Adolfo. Priority: P0 mandatory, P1 important, P2 optional. Status: RC1 accepted for the tested phone (9/9 Rust tests, Docker APK generated, 12/12 user checks). RC2 Cargo.lock committed; RC2.1 6/6 user acceptance checks passed; RC3.1 accepted on user's device (9/9); RC4 merged; RC5 accepted (12/12) on user's device; v0.2 RC1 11/12 and RC1.1 8/8 accepted, pinch animation issue resolved on user's device; RC1.2 viewer accepted (11/11); RC2 gestures accepted 13/13; RC2.1 slide/filter pending local validation on main; v0.1.0 internal closure prepared, final Docker build and upgrade smoke test pending. Specific RC4, other Android versions and measured large-library performance remain unverified. No RC is accepted until build and device gates pass.
 
 | ID | Target | Priority | Scope and acceptance |
 |---|---|---|---|
@@ -22,6 +22,7 @@ Owner: technical/product direction delegated by Adolfo. Priority: P0 mandatory, 
 | GR-043 | 0.2 RC1.1 | P0 | Fluid pinch: live focal scaling, animated reflow of visible tiles, fade entering tiles, approximate focal anchor, respect disabled system animations and cancel on invalidation. User acceptance 8/8; device-specific invalidation scenarios remain to be tested. |
 | GR-007 | 0.2 RC1.2 | P0 | LUMEN full-screen photo viewer, tap to hide controls, read-only file details, bounded decode, preserve gallery selection and scroll. User accepted 11/11. |
 | GR-041 | 0.2 RC2 | P0 | Photo navigation within current results, pinch, double-tap, pan and rotation handling; no stale images or permission bypass. |
+| GR-044 | 0.2 RC2.1 | P0 | User requested full-width two-photo slide without blank frame during decode, and direct all/images/videos filter; validate on main before video player. |
 | GR-008 | 0.2 RC3 | P1 | Native integrated video playback via Android Media3; playback controls, lifecycle, errors, no background autoplay. |
 | GR-009 | 0.2 RC4 | P1 | GIF/animated WebP where supported, metadata and format fallback. |
 | GR-010 | 0.3 RC1 | P0 | Native share using scoped content URI, batch selection, read-only details. |
