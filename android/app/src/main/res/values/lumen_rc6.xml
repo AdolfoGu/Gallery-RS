@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lumen_rc6_gallery_sample">Vista previa de galería</string>
+    <string name="lumen_rc6_vault_sample">Vista previa de bóveda</string>
+    <string name="lumen_rc6_preview_description">Galería: %1$d columnas · Bóveda: %2$d columnas · %3$s</string>
+    <string name="lumen_rc6_side">Navegación lateral</string>
+    <string name="lumen_rc6_bottom">Navegación inferior</string>
+    <string name="lumen_rc6_unsaved">Cambios sin guardar</string>
+    <string name="lumen_rc6_saved">Ajustes guardados</string>
+    <string name="lumen_rc6_preview_note">Simulación visual sin fotografías reales. Los cambios no se aplican hasta guardar.</string>
+    <string name="lumen_rc6_phone">Teléfono</string>
+    <string name="lumen_rc6_wide">Pantalla amplia</string>
+    <string name="lumen_rc6_busy">Hay una operación en curso.</string>
+    <string name="lumen_rc6_discard_message">Si sales ahora, se descartarán los cambios de apariencia sin guardar.</string>
+    <string name="lumen_rc6_discard">Descartar cambios</string>
+    <string name="lumen_rc6_cache_scope">Solo caché pública: las miniaturas en RAM o el índice regenerable. No se eliminan fotos, videos, favoritos, archivos privados ni preferencias.</string>
+    <string name="lumen_rc6_clear_ram">Limpiar miniaturas en RAM</string>
+    <string name="lumen_rc6_rebuild_index">Reconstruir índice público</string>
+    <string name="lumen_rc6_saved_only">El respaldo contiene únicamente los siete ajustes guardados, no el borrador actual.</string>
+    <string name="lumen_rc6_clear_ram_confirm">Se liberarán las miniaturas públicas de la caché compartida en RAM. El índice y los archivos permanecen intactos.</string>
+    <string name="lumen_rc6_amoled">AMOLED</string>
+    <string name="lumen_rc6_import_draft">Al confirmar se reemplazará también el borrador de apariencia sin guardar.</string>
+    <string name="lumen_rc6_no_changes">No hay diferencias respecto a los ajustes guardados.</string>
+</resources>
