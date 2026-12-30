@@ -284,3 +284,5 @@ RC4.2 approved and merged. Run Docker including PhotoAdvancedTest. Verify indepe
 
 ## v0.7.0 RC1 — Gallery Cleaner unified
 Build Docker including CleanerRulesTest. Test identical files with distinct names/paths, same-size different bytes, unknown/changed sizes, revoked access, zero groups, photo/video duplicates, threshold sorting, selected count/bytes across tabs, no initial selection, keep-one rule, 100 limit, cancellation/back/background, changed file before cleanup, retained sibling changed, Android trash on/off and consent cancellation, Android 10 read-only, partial permissions, favorites and vault intact. Validate large collections and total hash duration on representative device. Accessible provider byte hashes may omit redacted metadata. Final APK/device validation pending; no remote CI.
+
+Unified RC1 review refinement: final confirmation lists selected names, sizes and paths across both tabs. Rechecks retained identities after hash verification; system consent still has a non-atomic external-change window. Verify row/checkbox interactions and cancellation with mixed selections.

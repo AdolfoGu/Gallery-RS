@@ -81,7 +81,7 @@ final class LumenCleanerDialog extends Dialog {
         status=label(tr(R.string.lumen_cleaner_ready),13,palette.secondary);status.setPadding(dp(5),dp(4),dp(5),dp(4));root.addView(status);
         progress=new ProgressBar(c,null,android.R.attr.progressBarStyleHorizontal);progress.setIndeterminate(true);progress.setVisibility(View.GONE);root.addView(progress,new LinearLayout.LayoutParams(-1,dp(8)));
         list=new ListView(c);list.setDivider(null);list.setCacheColorHint(android.graphics.Color.TRANSPARENT);list.setChoiceMode(ListView.CHOICE_MODE_NONE);
-        adapter=new RowAdapter();list.setAdapter(adapter);root.addView(list,new LinearLayout.LayoutParams(-1,0,1));
+        adapter=new RowAdapter();list.setAdapter(adapter);list.setOnItemClickListener((parent,view,position,id)->{if(position>=0&&position<rows.size()&&rows.get(position).entry!=null&&Build.VERSION.SDK_INT>=30)toggle(rows.get(position).entry);});root.addView(list,new LinearLayout.LayoutParams(-1,0,1));
         LinearLayout footer=new LinearLayout(c);footer.setOrientation(LinearLayout.VERTICAL);
         selectionText=label("",14,palette.foreground);selectionText.setPadding(dp(4),dp(4),dp(4),dp(4));footer.addView(selectionText);
         LinearLayout buttons=new LinearLayout(c);addWeighted(buttons,button(R.string.lumen_cleaner_clear,()->{if(!busy){selected.clear();refreshSelection();adapter.notifyDataSetChanged();}},false));
@@ -166,8 +166,10 @@ final class LumenCleanerDialog extends Dialog {
         if(busy||selected.isEmpty()||Build.VERSION.SDK_INT<30)return;
         final ArrayList<CleanerScan.Entry> chosen=new ArrayList<>(selected.values());
         long total=0;for(CleanerScan.Entry e:chosen)total=CleanerRules.plus(total,e.identity.size);
-        String message=fmt(trash?R.string.lumen_cleaner_confirm_trash:R.string.lumen_cleaner_confirm_delete,chosen.size(),bytes(total))+"\n\n"+tr(R.string.lumen_cleaner_readable_warning);
-        AlertDialog d=new AlertDialog.Builder(getContext()).setTitle(trash?R.string.lumen_cleaner_trash:R.string.lumen_cleaner_delete).setMessage(message).setNegativeButton(R.string.lumen_text_044,null)
+        StringBuilder message=new StringBuilder(fmt(trash?R.string.lumen_cleaner_confirm_trash:R.string.lumen_cleaner_confirm_delete,chosen.size(),bytes(total)));
+        message.append("\n\n").append(tr(R.string.lumen_cleaner_readable_warning)).append("\n\n");
+        for(CleanerScan.Entry e:chosen)message.append("• ").append(e.identity.name).append(" · ").append(bytes(e.identity.size)).append("\n").append(e.identity.path).append("\n\n");
+        AlertDialog d=new AlertDialog.Builder(getContext()).setTitle(trash?R.string.lumen_cleaner_trash:R.string.lumen_cleaner_delete).setMessage(message.toString()).setNegativeButton(R.string.lumen_text_044,null)
             .setPositiveButton(R.string.lumen_cleaner_review_confirm,(dialog,which)->verifyAndApprove(chosen)).create();
         confirmation=d;d.setOnDismissListener(x->{if(confirmation==d)confirmation=null;});d.show();
     }
@@ -188,7 +190,7 @@ final class LumenCleanerDialog extends Dialog {
         public long getItemId(int position){return position;}
         public int getViewTypeCount(){return 2;}
         public int getItemViewType(int position){return rows.get(position).entry==null?0:1;}
-        public boolean isEnabled(int position){return false;}
+        public boolean isEnabled(int position){return !busy&&rows.get(position).entry!=null&&Build.VERSION.SDK_INT>=30;}
         public View getView(int position,View convert,ViewGroup parent){
             Row row=rows.get(position);
             if(row.entry==null){

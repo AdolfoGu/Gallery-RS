@@ -77,6 +77,7 @@ final class CleanerScan {
         if(selected.isEmpty()||selected.size()>CleanerRules.MAX_SELECTION)throw new IOException("Invalid selection");
         Set<String> removing=new HashSet<>();for(Entry e:selected)if(!removing.add(e.uri()))throw new IOException("Duplicate selection");
         Set<List<Entry>> groups=Collections.newSetFromMap(new IdentityHashMap<>());
+        List<Entry> retained=new ArrayList<>();
         for(Entry e:selected){
             check(cancelled);verify(resolver,e);
             if(!e.group.isEmpty()){
@@ -84,9 +85,11 @@ final class CleanerScan {
                 if(groups.add(e.group)){
                     Entry keep=null;for(Entry other:e.group)if(!removing.contains(other.uri())){keep=other;break;}
                     if(keep==null||!e.hash.equals(hash(resolver,keep,cancelled)))throw new IOException("No verified retained file");
+                    retained.add(keep);
                 }
             }
         }
+        for(Entry e:retained){check(cancelled);verify(resolver,e);}
         for(Entry e:selected){check(cancelled);verify(resolver,e);}
     }
     private CleanerScan(){}
