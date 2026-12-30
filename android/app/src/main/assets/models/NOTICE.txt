@@ -1,10 +1,11 @@
 LUMEN Super Resolution — PRIVATE DEBUG VALIDATION ONLY
+The v1.0.0 public release candidate excludes the model weights; this notice records provenance of the private development feature.
 Model: realesr-general-x4v3 (Real-ESRGAN), Xintao Wang et al., ICCVW 2021.
 ONNX export: https://huggingface.co/SteveShines-0123/realesr-general-x4v3-onnx
 Upstream: https://github.com/xinntao/Real-ESRGAN
 ONNX SHA-256: 7bc44e7f543da864a669e1840e30d82f8ae39ed213507b458415ec472e479aeb
 Checkpoint provenance claimed by exporter: official v0.2.5.0 weights; hash 8dc7edb9ac80ccdc30c3a5dca6616509367f05fbc184ad95b731f05bece96292.
-The upstream source license is BSD-3-Clause; the exporter labels the model BSD-3-Clause. The independent redistribution rights of the original weights have not been established. Do not distribute this debug APK or its weights publicly. This notice is not a license clearance.
+The upstream source license is BSD-3-Clause; the exporter labels the model BSD-3-Clause. The independent redistribution rights of the original weights have not been established. Do not distribute an APK containing these unresolved weights publicly. This notice is not a license clearance.
 ONNX Runtime 1.22.0: https://github.com/microsoft/onnxruntime (MIT; consult dependency/license inventory for notices).
 
 Upstream Real-ESRGAN source license (https://github.com/xinntao/Real-ESRGAN/blob/master/LICENSE):
