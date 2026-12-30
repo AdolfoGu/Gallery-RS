@@ -12,12 +12,12 @@ import android.text.TextUtils;
 import android.util.*;
 import android.view.*;
 import android.widget.*;
-import android.annotation.TargetApi;
+import androidx.annotation.RequiresApi;
 import java.util.*;
 import java.util.concurrent.*;
 
 /** Separate public-trash surface. State never crosses into the authenticated vault. */
-@TargetApi(Build.VERSION_CODES.R)
+@RequiresApi(Build.VERSION_CODES.R)
 public final class TrashActivity extends Activity{
     private final Handler ui=new Handler(Looper.getMainLooper());
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
@@ -154,7 +154,7 @@ public final class TrashActivity extends Activity{
                 if(loaded==null){status.setText(tr(R.string.lumen_text_207));showEmpty(tr(R.string.lumen_text_208));updateSelection();return;}
                 entries.addAll(loaded);scope=expected;adapter.notifyDataSetChanged();
                 long total=0;int photos=0;for(TrashStore.Entry e:entries){total=CleanerRules.plus(total,e.size);if(e.mime.startsWith("image/"))photos++;}
-                status.setText(getString(R.string.lumen_rc5_trash_summary,entries.size(),android.text.format.Formatter.formatFileSize(this,total),photos,entries.size()-photos)+" · "+store.accessLabel()+"\n"+tr(R.string.lumen_rc5_expiry_order));
+                status.setText(getString(R.string.lumen_rc81_trash_status,getString(R.string.lumen_rc5_trash_summary,entries.size(),android.text.format.Formatter.formatFileSize(this,total),photos,entries.size()-photos),store.accessLabel(),tr(R.string.lumen_rc5_expiry_order)));
                 if(entries.isEmpty())showEmpty(tr(R.string.lumen_text_209));else{empty.setVisibility(View.GONE);grid.setVisibility(View.VISIBLE);
                     if(anchorPosition>=0){int pos=Math.min(anchorPosition,entries.size()-1);for(int i=0;i<entries.size();i++)if(entries.get(i).id().equals(anchorId)){pos=i;break;}grid.setSelectionFromTop(pos,anchorTop);}
                 }
