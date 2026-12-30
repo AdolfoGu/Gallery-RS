@@ -1,6 +1,7 @@
 package io.galleryrs.app;
 import android.content.Context;
 import android.graphics.*;
+import android.view.View;
 
 /** Bounded four-channel histogram using the editor's dark media palette. */
 final class LumenHistogramView extends View {
