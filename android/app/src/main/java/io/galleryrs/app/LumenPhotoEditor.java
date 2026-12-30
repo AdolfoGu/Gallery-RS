@@ -22,8 +22,8 @@ final class LumenPhotoEditor extends Dialog {
     private final android.net.Uri source;
     private final MediaIdentity identity;
     private final Runnable onSaved;
-    private final java.util.concurrent.ExecutorService exportWorker=java.util.concurrent.Executors.newSingleThreadExecutor();
-    private final java.util.concurrent.atomic.AtomicBoolean exportCancelled=new java.util.concurrent.atomic.AtomicBoolean();
+    private final Context host;
+    private Runnable exportPoll;
     private android.app.AlertDialog exportDialog;
     private Button saveButton;
     private boolean saving,superResolution;
@@ -81,7 +81,7 @@ final class LumenPhotoEditor extends Dialog {
     private final int[] ratios={R.string.lumen_crop_free,R.string.lumen_crop_original,R.string.lumen_crop_square,R.string.lumen_crop_4_3,R.string.lumen_crop_3_4,R.string.lumen_crop_16_9,R.string.lumen_crop_9_16};
     LumenPhotoEditor(Context context,Bitmap bitmap,MediaIdentity identity,BooleanSupplier authorized,Runnable onSaved){
         super(context,android.R.style.Theme_Material_NoActionBar_Fullscreen);
-        this.bitmap=bitmap;this.identity=identity;this.source=android.net.Uri.parse(identity.uri);this.authorized=authorized;this.onSaved=onSaved;
+        this.host=context;this.bitmap=bitmap;this.identity=identity;this.source=android.net.Uri.parse(identity.uri);this.authorized=authorized;this.onSaved=onSaved;
     }
     private int dp(float n){return LumenUi.dp(getContext(),n);}
     private String tr(int id){return getContext().getString(id);}
@@ -130,7 +130,7 @@ final class LumenPhotoEditor extends Dialog {
         LinearLayout summary=new LinearLayout(c);summary.setGravity(Gravity.CENTER_VERTICAL);
         dimensions=new TextView(c);dimensions.setTextSize(13);dimensions.setTextColor(editorPalette.secondary);
         summary.addView(dimensions,new LinearLayout.LayoutParams(0,-2,1));
-        reset=addAction(summary,R.string.lumen_editor_reset,()->{transform.reset();crop.reset();color.reset();advanced.reset();superResolution=false;syncSuperResolution();comparing=false;croppedPreview=false;preview.showCropped(false);syncAdvanced();syncColorControls();});
+        reset=addAction(summary,R.string.lumen_editor_reset,()->{transform.reset();crop.reset();preview.resetViewport();color.reset();advanced.reset();superResolution=false;syncSuperResolution();comparing=false;croppedPreview=false;preview.showCropped(false);syncAdvanced();syncColorControls();});
         reset.setTextSize(12);
         LinearLayout.LayoutParams resetParams=new LinearLayout.LayoutParams(-2,-2);resetParams.setMargins(dp(4),0,0,0);reset.setLayoutParams(resetParams);
         panel.addView(summary,new LinearLayout.LayoutParams(-1,-2));
@@ -170,6 +170,7 @@ final class LumenPhotoEditor extends Dialog {
         decorateIcon(previewButton,R.drawable.ic_lumen_editor_preview);
         panels[0].addView(cropActions,new LinearLayout.LayoutParams(-1,-2));
         addNote(panels[0],R.string.lumen_editor_crop_help);
+        addNote(panels[0],R.string.lumen_rc43_crop_hint);
 
         LinearLayout rotations=new LinearLayout(c);
         decorateIcon(addAction(rotations,R.string.lumen_editor_left,()->{transform.rotateLeft();crop.rotateLeft();}),R.drawable.ic_lumen_editor_rotate_left);
@@ -464,6 +465,7 @@ final class LumenPhotoEditor extends Dialog {
         }
         content.addView(formats,new LinearLayout.LayoutParams(-1,-2));formats.check(superResolution?png.getId():jpeg.getId());
         if(superResolution)addNote(content,R.string.lumen_sr_png_note);
+        addNote(content,R.string.lumen_rc43_background);
         TextView privacy=addNote(content,R.string.lumen_exif_strip);
         Runnable summary=()->privacy.setText(formats.getCheckedRadioButtonId()==png.getId()?R.string.lumen_export_png_strip:metadataMode==PhotoMetadataPolicy.Mode.STRIP?R.string.lumen_exif_strip:R.string.lumen_exif_keep);
         formats.setOnCheckedChangeListener((group,id)->summary.run());summary.run();
@@ -482,34 +484,45 @@ final class LumenPhotoEditor extends Dialog {
     }
     private void startExport(boolean png){
         if(stopped||saving||!authorized.getAsBoolean())return;
-        final int[] axes=transform.axes();final double[] rect=crop.rect();final float[] colorMatrix=color.matrix();final PhotoAdvanced.Snapshot advancedSnapshot=advanced.snapshot();
-        final int pw=bitmap.getWidth(),ph=bitmap.getHeight();final boolean neural=superResolution;
-        final PhotoMetadataPolicy.Mode mode=png?PhotoMetadataPolicy.Mode.STRIP:metadataMode;
-        final android.content.ContentResolver resolver=getContext().getContentResolver();
-        saving=true;previewSerial++;previewHandler.removeCallbacks(previewRequest);if(previewTask!=null)previewTask.cancel(true);exportCancelled.set(false);saveButton.setEnabled(false);
+        LumenExportService.Job active=LumenExportService.current();
+        if(active!=null&&active.active()){
+            android.widget.Toast.makeText(getContext(),R.string.lumen_rc43_busy,android.widget.Toast.LENGTH_LONG).show();return;
+        }
+        LumenExportService.Job job=new LumenExportService.Job(identity,transform.axes(),crop.rect(),color.matrix(),advanced.snapshot(),
+            bitmap.getWidth(),bitmap.getHeight(),png,superResolution,png?PhotoMetadataPolicy.Mode.STRIP:metadataMode);
+        try{
+            MediaFileOps.verifySnapshot(getContext().getContentResolver(),identity);
+            if(!LumenExportService.submit(host,job)){
+                android.widget.Toast.makeText(getContext(),R.string.lumen_rc43_start_failed,android.widget.Toast.LENGTH_LONG).show();return;
+            }
+        }catch(Exception e){android.widget.Toast.makeText(getContext(),R.string.lumen_rc43_start_failed,android.widget.Toast.LENGTH_LONG).show();return;}
+        saving=true;previewSerial++;previewHandler.removeCallbacks(previewRequest);if(previewTask!=null)previewTask.cancel(true);
+        saveButton.setEnabled(false);syncSuperResolution();
         android.app.ProgressDialog progress=new android.app.ProgressDialog(getContext());
-        progress.setMessage(tr(neural?R.string.lumen_sr_preparing:R.string.lumen_export_progress));progress.setIndeterminate(true);progress.setCancelable(false);
-        progress.setButton(android.content.DialogInterface.BUTTON_NEGATIVE,tr(R.string.lumen_text_044),(d,w)->exportCancelled.set(true));
+        progress.setMessage(LumenExportService.status(getContext(),job)+"\n\n"+tr(R.string.lumen_rc43_background));
+        progress.setIndeterminate(true);progress.setCancelable(false);
+        progress.setButton(android.content.DialogInterface.BUTTON_NEGATIVE,tr(R.string.lumen_text_044),(d,w)->job.cancel());
+        progress.setButton(android.content.DialogInterface.BUTTON_NEUTRAL,tr(R.string.lumen_rc43_hide),(d,w)->dismiss());
         secureDialog(progress);progress.show();styleDialog(progress);exportDialog=progress;
-        exportWorker.submit(()->{
-            int result;
-            try{LumenPhotoExport.save(getContext(),resolver,identity,axes,rect,pw,ph,png,mode,colorMatrix,advancedSnapshot,exportCancelled,neural,p->previewHandler.post(()->{if(!stopped&&saving)progress.setMessage(getContext().getString(R.string.lumen_sr_progress,p));}));result=R.string.lumen_export_success;}
-            catch(LumenPhotoExport.TooLarge|OutOfMemoryError e){result=neural?R.string.lumen_sr_large:R.string.lumen_export_large;}
-            catch(LumenPhotoExport.NeuralPngRequired e){result=R.string.lumen_sr_png_required;}
-            catch(LumenPhotoExport.PublicationUncertain e){result=R.string.lumen_export_uncertain;}
-            catch(LumenSuperResolution.Unsupported e){result=R.string.lumen_sr_unsupported;}
-            catch(LumenSuperResolution.ModelFailure e){result=R.string.lumen_sr_error;}
-            catch(Exception e){result=exportCancelled.get()?R.string.lumen_export_cancelled:R.string.lumen_export_failed;}
-            final int message=result;
-            new android.os.Handler(android.os.Looper.getMainLooper()).post(()->{
+        Button cancel=progress.getButton(android.content.DialogInterface.BUTTON_NEGATIVE);
+        cancel.setOnClickListener(v->{job.cancel();cancel.setEnabled(false);});
+        exportPoll=new Runnable(){
+            @Override public void run(){
                 if(stopped)return;
-                saving=false;if(exportDialog==progress)exportDialog=null;progress.dismiss();
+                if(job.active()){
+                    progress.setMessage(LumenExportService.status(getContext(),job)+"\n\n"+tr(R.string.lumen_rc43_background));
+                    cancel.setEnabled(!job.cancelled.get());
+                    previewHandler.postDelayed(this,500);return;
+                }
+                saving=false;exportPoll=null;if(exportDialog==progress)exportDialog=null;progress.dismiss();
                 if(!authorized.getAsBoolean()){dismiss();return;}
-                saveButton.setEnabled(true);scheduleAdvanced();
-                android.widget.Toast.makeText(getContext(),message,android.widget.Toast.LENGTH_LONG).show();
-                if(message==R.string.lumen_export_success){dismiss();onSaved.run();}
-            });
-        });
+                saveButton.setEnabled(true);syncSuperResolution();scheduleAdvanced();
+                android.widget.Toast.makeText(getContext(),job.result,android.widget.Toast.LENGTH_LONG).show();
+                if(job.result==R.string.lumen_export_success){dismiss();onSaved.run();}
+            }
+        };
+        previewHandler.post(exportPoll);
+        if(host instanceof MainActivity)((MainActivity)host).offerExportNotifications();
     }
     private void chooseRatio(){
         String[] labels=new String[ratios.length];for(int i=0;i<labels.length;i++)labels[i]=tr(ratios[i]);
@@ -579,7 +592,7 @@ final class LumenPhotoEditor extends Dialog {
         comparing=false;syncComparison();updateControls();if(preview!=null)preview.invalidate();scheduleAdvanced();
     }
     @Override protected void onStop(){
-        stopped=true;if(srDialog!=null){srDialog.dismiss();srDialog=null;}previewSerial++;previewHandler.removeCallbacks(previewRequest);if(previewTask!=null)previewTask.cancel(true);previewWorker.shutdownNow();exportCancelled.set(true);exportWorker.shutdownNow();
+        stopped=true;if(srDialog!=null){srDialog.dismiss();srDialog=null;}previewSerial++;previewHandler.removeCallbacks(previewRequest);if(previewTask!=null)previewTask.cancel(true);previewWorker.shutdownNow();if(exportPoll!=null){previewHandler.removeCallbacks(exportPoll);exportPoll=null;}
         if(exportDialog!=null){exportDialog.dismiss();exportDialog=null;}
         if(metadataTask!=null){metadataTask.cancel(true);metadataTask=null;}
         if(metadataDialog!=null){metadataDialog.dismiss();metadataDialog=null;}
