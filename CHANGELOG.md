@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.0 RC1 — LUMEN Local Experience (unified delivery; pending validation)
+
+- Central native settings screen with appearance/navigation, private grid density, public trash policy and Android app permissions shortcut.
+- Fresh authorized public media storage statistics, internal volume availability and disposable public index/reusable thumbnail cache management.
+- Local document-picker JSON export/import of seven saved preferences with strict schema and bounds, review and explicit application. No vault data, favorites, permissions or destructive settings in backup.
+- No additional permission, dependency or remote CI. Local JVM and Android validation pending.
+
 ## 0.7.0 — LUMEN Gallery Cleaner (internal development closure)
 
 - Integrates unified RC1 and RC1.1: readable-byte SHA-256 duplicate detection and grouping, large-file thresholds, explicit manual and bulk selection, favorite protection during bulk selection, retained-member verification and Android trash/delete consent.

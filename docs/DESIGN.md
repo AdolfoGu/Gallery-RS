@@ -126,3 +126,7 @@ Explicit bulk selection in duplicates tab only. Deterministic group order; prese
 
 ## v0.7.0 — internal development closure
 Consolidate the unified cleaner and explicit bulk selection. No change to scan, selection, or deletion algorithms in closure. Full authorized public catalog; SHA-256 of readable bytes; keep-one rule for detected groups; bulk preserves favorites; no automatic deletion or persistent queue. Next Local Experience: central settings, local storage and cache management, portable preferences. Validation remains documented in VALIDATION.md.
+
+
+## v0.8.0 RC1 — Local Experience
+Non-exported native settings activity, themed scrollable sections and explicit save. Existing lumen_ui preferences retained, gallery recreation when appearance changes. Public storage census uses current permission scope and fresh MediaStore reads, cancellable on background/observer; totals known sizes only and separate internal StatFs. Cache clears only regenerable SmartIndex DB/sidecars and warm public thumbnails, no generic directory traversal. Versioned JSON via Android document picker with local-only hint, allowlist seven visual preferences, size/type validation, confirmation before save. Trash setting is managed separately and not portable; permissions, favorites and vault data are excluded.

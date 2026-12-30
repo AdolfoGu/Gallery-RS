@@ -121,3 +121,7 @@ User requested all planned Gallery Cleaner stages in a single deliverable. Dupli
 
 ## v0.7.0 internal closure — 2026-12-29
 User reported RC1 functionality validated, requested bulk selection, then authorized RC1.1 integration and closure. RC1.1 source d458d3382a6b55cd4231dd9b1602a41d345fe31c; closure versionName 0.7.0 / versionCode 63. All planned cleaner functions delivered together, plus bulk selection. Detailed logs, final Docker build, upgrade smoke test, large-library timing and permission/security/device matrix remain pending. No automatic deletion, no private vault scope, no remote CI or public release. Next v0.8.0 Local Experience: RC1 centralized settings, RC2 storage statistics, RC3 cache management, RC4 local preference export/import, final validation. No accounts, backend or mandatory sync.
+
+
+## v0.8.0 unified RC1
+User requested all Local Experience stages together. Central settings, authorized public storage statistics, public index/cache management and versioned portable visual preferences delivered in feature/v0.8.0-rc1-local-experience. Backup excludes identities, media, permissions and deletion settings. No vault traversal. Final closure after local acceptance. Keep private cache management out of public settings. v0.9 performance/security audit next.

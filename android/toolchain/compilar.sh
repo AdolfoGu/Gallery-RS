@@ -30,6 +30,8 @@ javac -d /tmp/gallery-java-tests android/app/src/main/java/io/galleryrs/app/Phot
 java -cp /tmp/gallery-java-tests io.galleryrs.app.PhotoAdvancedTest
 javac -d /tmp/gallery-java-tests android/app/src/main/java/io/galleryrs/app/CleanerRules.java scripts/tests/CleanerRulesTest.java
 java -cp /tmp/gallery-java-tests io.galleryrs.app.CleanerRulesTest
+javac -cp /tmp/gallery-java-tests -d /tmp/gallery-java-tests android/app/src/main/java/io/galleryrs/app/LocalPreferenceRules.java scripts/tests/LocalPreferenceRulesTest.java
+java -cp /tmp/gallery-java-tests io.galleryrs.app.LocalPreferenceRulesTest
 (
   cd /work/core
   test -f Cargo.lock || { echo 'Falta core/Cargo.lock versionado' >&2; exit 1; }

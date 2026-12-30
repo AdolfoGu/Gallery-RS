@@ -296,3 +296,7 @@ User reported remaining RC1 functionality validated, no detailed checklist provi
 - User reported RC1 functionality validated, then authorized RC1.1 merge and closure on 2026-12-29. No full individual checklist, Docker output or device benchmarks supplied; do not infer each test passed.
 - Final 0.7.0 (versionCode 63) build pending local Docker. Install as update using same signing key; verify catalog, media permissions, favorites, vault, trash, photo tools, duplicate groups, large-file thresholds, bulk selection and explicit cleanup/consent. Record BUILD-INFO and SHA256.
 - Outstanding: large-library timing, retained-file external-change window during consent, partial/revoked permissions, accessibility, Android/ABI matrix and device regression. No remote CI or independent device testing.
+
+
+## v0.8.0 RC1 — Local Experience unified
+Build Docker including LocalPreferenceRulesTest. Check all visual settings, language/theme recreation on returning to gallery, vault density preference, trash disable confirmation/cancel, Android permission screen, stats full/partial/denied/unknown size/SD/observer refresh, internal volume availability, index/cache clear and regeneration without original/favorite/vault changes. Export saved preferences via local document picker, inspect JSON allowlist, import valid file and review/cancel/apply, reject invalid schema/types/unknown keys/oversize/trailing content, cancel picker, background/rotation, storage/provider failure, EN/ES and Android 10+. No APK/device validation performed here; no remote CI.

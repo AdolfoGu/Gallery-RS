@@ -2,7 +2,7 @@
 
 Galería Android ligera, local y de código abierto con núcleo Rust y puente Java/JNI para MediaStore. Sin cuentas, backend, publicidad ni permiso INTERNET. Proyecto independiente de QuickPic, licencia MIT.
 
-**Estado:** v0.7.0 — LUMEN Gallery Cleaner, cierre interno de desarrollo en main. RC1 y RC1.1 aceptadas por el usuario para integración; compilación final Docker y prueba de actualización pendientes. Próxima etapa: v0.8.0 — Local Experience.
+**Estado:** v0.8.0 RC1 — LUMEN Local Experience (entrega unificada en rama de validación). Main permanece v0.7.0.
 
 
 ## Cierre interno v0.7.0 — LUMEN Gallery Cleaner
@@ -213,3 +213,7 @@ Acceso desde menú principal. Analiza bajo demanda la biblioteca multimedia púb
 
 ## v0.7.0 RC1.1 — Bulk Duplicate Selection
 User reported remaining RC1 functionality validated, requested easier selection for more than 200 files. Explicit Select copies button marks at most 100 extra copies in a deterministic batch across detected groups. All favorite entries are excluded from bulk selection; when none are favorites, retain earliest MediaStore date_added (not proof of original). Manual review/changes and existing keep-one, hash revalidation, confirmation and Android consent remain. Existing mixed selection replaced only after explicit confirmation. Eligible and later-batch counts shown. After each completed batch, reopen Cleaner, scan again and select next batch from fresh results; no persistent deletion queue or automatic cleanup. Build/device validation pending.
+
+
+## v0.8.0 RC1 — Local Experience (entrega unificada)
+Configuración centralizada LUMEN desde menú principal: idioma, tema, inicio, navegación, densidad pública y de bóveda, foto destacada, papelera con confirmación para desactivar y acceso a permisos Android. Estadísticas de medios públicos visibles por volumen, tamaño conocido y omisiones, espacio interno disponible/total, índice público regenerable y miniaturas RAM reutilizables. La caché pública se limpia por ruta específica de SmartIndex; no se recorre la bóveda ni se borran medios, preferencias o favoritos. Exportación/importación JSON versionada de siete preferencias visuales guardadas, selección explícita por Android SAF con EXTRA_LOCAL_ONLY, validación de tipos/valores/tamaño máximo 16 KiB y confirmación antes de aplicar. No exporta permisos, credenciales, favoritos, medios ni ajustes de eliminación. El proveedor elegido controla la ubicación; no se solicita acceso adicional. Sin cuentas, backend, CI ni nuevas dependencias. Android 10+; validación local pendiente.

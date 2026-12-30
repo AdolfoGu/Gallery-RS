@@ -74,6 +74,8 @@ public final class MainActivity extends Activity {
     private static final String ACCESS_PREFS="gallery_access";
     private static final String INITIAL_ACCESS_HANDLED="initial_access_handled";
     private LumenPalette lumen;
+    private Map<String,Object> appliedAppearance;
+    private Map<String,Object> currentAppearance(){Map<String,Object> p=new LinkedHashMap<>(LocalPreferences.read(this));p.remove("vault_density");return p;}
     private int BG=0xff111318, FG=0xffeef1f8, PANEL=0xff1b1f27, ACCENT=0xffa9c7ff, SECONDARY=0xffb9c2d0, SELECTED=0xff28436a;
     private boolean landscape, wideMosaic, sideNavigation, featuredPhoto=true, light, albumScreen=false, favoritesScreen=false, searchVisible=false;
     private OrganizationStore organization;
@@ -798,12 +800,12 @@ public final class MainActivity extends Activity {
         new AlertDialog.Builder(this).setTitle(tr(R.string.lumen_text_082)).setView(scroll).setNegativeButton(tr(R.string.lumen_text_044),null).setNeutralButton(tr(R.string.lumen_text_049),(d,w)->applyAdvancedFilters(0,0,0)).setPositiveButton(tr(R.string.lumen_text_048),(d,w)->applyAdvancedFilters(dates.getSelectedItemPosition(),sizes.getSelectedItemPosition(),formats.getSelectedItemPosition())).show();
     }
     private void openMenu(View anchor){
-        PopupMenu menu=new PopupMenu(this,anchor);menu.getMenu().add(0,1,0,tr(R.string.lumen_text_077));menu.getMenu().add(0,2,1,tr(R.string.lumen_text_078));menu.getMenu().add(0,3,2,tr(R.string.lumen_text_059));
+        PopupMenu menu=new PopupMenu(this,anchor);menu.getMenu().add(0,1,0,tr(R.string.lumen_text_077));menu.getMenu().add(0,2,1,tr(R.string.lumen_text_078));menu.getMenu().add(0,3,2,tr(R.string.lumen_local_title));
         if(Build.VERSION.SDK_INT>=31)menu.getMenu().add(0,4,3,tr(R.string.lumen_text_079));
         menu.getMenu().add(0,5,4,tr(R.string.lumen_text_080));
         if(Build.VERSION.SDK_INT>=30)menu.getMenu().add(0,6,5,tr(R.string.lumen_text_081));
         menu.getMenu().add(0,7,6,tr(R.string.lumen_cleaner_title));
-        menu.setOnMenuItemClickListener(i->{if(i.getItemId()==1)requestAccess();else if(i.getItemId()==2)scan();else if(i.getItemId()==3)chooseAppearance();else if(i.getItemId()==4)showAdvancedMediaAccess();else if(i.getItemId()==7)openCleaner();else if(i.getItemId()==6){if(Build.VERSION.SDK_INT>=30&&foreground&&!copying&&!pendingTrash&&pendingRename==null&&pendingMove==null)startActivity(new Intent(this,TrashActivity.class));}else openVault(new ArrayList<>());return true;});menu.show();
+        menu.setOnMenuItemClickListener(i->{if(i.getItemId()==1)requestAccess();else if(i.getItemId()==2)scan();else if(i.getItemId()==3)openLocalSettings();else if(i.getItemId()==4)showAdvancedMediaAccess();else if(i.getItemId()==7)openCleaner();else if(i.getItemId()==6){if(Build.VERSION.SDK_INT>=30&&foreground&&!copying&&!pendingTrash&&pendingRename==null&&pendingMove==null)startActivity(new Intent(this,TrashActivity.class));}else openVault(new ArrayList<>());return true;});menu.show();
     }
     private void showAdvancedMediaAccess(){
         if(Build.VERSION.SDK_INT<31)return;
@@ -834,37 +836,15 @@ public final class MainActivity extends Activity {
             catch(RuntimeException ignored){Toast.makeText(this,"Tu dispositivo no ofrece estos ajustes. Se mantiene la autorización normal.",Toast.LENGTH_LONG).show();}
         }
     }
-    private Spinner appearanceChoice(LinearLayout form,String label,String[] options,int index){
-        TextView title=new TextView(this);title.setText(label);title.setTextSize(14);title.setTextColor(FG);title.setPadding(0,dp(12),0,0);form.addView(title,new LinearLayout.LayoutParams(-1,-2));
-        Spinner field=new Spinner(this);ArrayAdapter<String> adapter=new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,options);field.setAdapter(adapter);field.setSelection(index);field.setId(View.generateViewId());title.setLabelFor(field.getId());field.setContentDescription(label);field.setMinimumHeight(dp(48));form.addView(field,new LinearLayout.LayoutParams(-1,-2));return field;
-    }
-    private void chooseAppearance(){
-        android.content.SharedPreferences prefs=getSharedPreferences("lumen_ui",MODE_PRIVATE);
-        String theme=prefs.getString("theme","dark"),start=prefs.getString("start_section","photos"),navigation=prefs.getString("navigation_mode","auto"),language=prefs.getString("language","es");
-        LinearLayout form=new LinearLayout(this);form.setOrientation(LinearLayout.VERTICAL);form.setPadding(dp(24),dp(8),dp(24),dp(12));
-        Spinner languages=appearanceChoice(form,tr(R.string.lumen_text_254),new String[]{tr(R.string.lumen_text_255),tr(R.string.lumen_text_256),tr(R.string.lumen_text_257)},LumenCustomization.choice(LumenLanguage.MODES,language,0));
-        Spinner themes=appearanceChoice(form,tr(R.string.lumen_text_060),new String[]{tr(R.string.lumen_text_061),tr(R.string.lumen_text_062),tr(R.string.lumen_text_063),"AMOLED"},LumenCustomization.choice(LumenCustomization.THEMES,theme,2));
-        Spinner starts=appearanceChoice(form,tr(R.string.lumen_text_064),new String[]{tr(R.string.lumen_text_001),tr(R.string.lumen_text_002),tr(R.string.lumen_text_003)},LumenCustomization.choice(LumenCustomization.START,start,0));
-        Spinner navs=appearanceChoice(form,tr(R.string.lumen_text_065),new String[]{tr(R.string.lumen_text_066),tr(R.string.lumen_text_067)},LumenCustomization.choice(LumenCustomization.NAV,navigation,0));
-        Spinner sizes=appearanceChoice(form,tr(R.string.lumen_text_068),new String[]{tr(R.string.lumen_text_070),tr(R.string.lumen_text_071),tr(R.string.lumen_text_072),tr(R.string.lumen_text_073),tr(R.string.lumen_text_074)},density-MIN_DENSITY);
-        Switch featured=new Switch(this);featured.setText(tr(R.string.lumen_text_075));featured.setTextColor(FG);featured.setMinHeight(dp(48));featured.setChecked(featuredPhoto);form.addView(featured,new LinearLayout.LayoutParams(-1,-2));
-        TextView note=new TextView(this);note.setText(tr(R.string.lumen_text_076));note.setTextSize(13);note.setTextColor(SECONDARY);form.addView(note,new LinearLayout.LayoutParams(-1,-2));
-        ScrollView scroll=new ScrollView(this);scroll.addView(form);
-        new AlertDialog.Builder(this).setTitle(tr(R.string.lumen_text_059)).setView(scroll)
-            .setNegativeButton(tr(R.string.lumen_text_044),null).setPositiveButton(tr(R.string.lumen_text_048),(d,w)->{
-                String nextTheme=LumenCustomization.THEMES[themes.getSelectedItemPosition()],nextNav=LumenCustomization.NAV[navs.getSelectedItemPosition()];
-                String nextStart=LumenCustomization.START[starts.getSelectedItemPosition()],nextLanguage=LumenLanguage.MODES[languages.getSelectedItemPosition()];
-                int nextDensity=MIN_DENSITY+sizes.getSelectedItemPosition();boolean nextFeatured=featured.isChecked();
-                boolean layoutChanged=!language.equals(nextLanguage)||!theme.equals(nextTheme)||!navigation.equals(nextNav)||nextDensity!=density||nextFeatured!=featuredPhoto;
-                prefs.edit().putString("language",nextLanguage).putString("theme",nextTheme).putString("start_section",nextStart).putString("navigation_mode",nextNav).putInt("timeline_density",nextDensity).putBoolean("featured_photo",nextFeatured).apply();
-                if(layoutChanged)recreate();
-            }).show();
+    private void openLocalSettings(){
+        if(!foreground||destroyed||copying||pendingTrash||pendingRename!=null||pendingMove!=null||activeViewer!=null||activeCleaner!=null)return;
+        startActivity(new Intent(this,LocalSettingsActivity.class));
     }
     @Override protected void attachBaseContext(android.content.Context base){super.attachBaseContext(LumenLocale.wrap(base));}
     private String tr(int id){return getString(id);}
     @Override public void onCreate(Bundle state){
         final long launchStarted=SystemClock.elapsedRealtime();
-        applyPalette();super.onCreate(state);
+        applyPalette();super.onCreate(state);appliedAppearance=currentAppearance();
         organization=new OrganizationStore(this);
         Configuration configuration=getResources().getConfiguration();
         landscape=configuration.orientation==Configuration.ORIENTATION_LANDSCAPE;
@@ -1018,6 +998,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onResume(){
         super.onResume();foreground=true;
+        if(appliedAppearance!=null&&!appliedAppearance.equals(currentAppearance())){foreground=false;recreate();return;}
         if(!pendingTrashMessage.isEmpty()){Toast.makeText(this,pendingTrashMessage,Toast.LENGTH_LONG).show();pendingTrashMessage="";}
         if(sharePending&&!pausedPhotoUri.isEmpty()&&access())restorePhotoUri=pausedPhotoUri;
         sharePending=false;retainingShareFrame=false;pausedPhotoUri="";pausedVideoPosition=0L;

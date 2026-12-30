@@ -52,6 +52,7 @@ final class SmartIndex {
             return thumbnails;
         }
         synchronized void dropThumbnails(){if(thumbnails!=null)thumbnails.evictAll();}
+        synchronized long thumbnailBytes(){return thumbnails==null?0:thumbnails.size();}
         synchronized PagedCatalog query(String request)throws Exception{
             PagedCatalog result=recentQueries.get(request);
             if(result==null){
@@ -85,8 +86,28 @@ final class SmartIndex {
     }
     private static File file(Context c){return new File(c.getNoBackupFilesDir(),FILE);}
     // Delete only this disposable database and its sidecars, never vault or media files.
-    static void clear(Context c){
-        synchronized(IO){if(warm!=null)warm.dropThumbnails();warm=null;try{SQLiteDatabase.deleteDatabase(file(c));}catch(RuntimeException ignored){}}
+    static void clear(Context c){clearPublicCache(c);}
+    static long storageBytes(Context c){
+        synchronized(IO){
+            File db=file(c);long sum=0;
+            for(String suffix:new String[]{"","-journal","-wal","-shm"}){
+                File part=new File(db.getPath()+suffix);if(part.isFile())sum=LocalPreferenceRules.plus(sum,part.length());
+            }
+            return sum;
+        }
+    }
+    static long thumbnailBytes(){
+        synchronized(IO){return warm==null?0:warm.thumbnailBytes();}
+    }
+    static boolean clearPublicCache(Context c){
+        synchronized(IO){
+            if(warm!=null)warm.dropThumbnails();warm=null;
+            File db=file(c);
+            try{SQLiteDatabase.deleteDatabase(db);
+                for(String suffix:new String[]{"","-journal","-wal","-shm"})if(new File(db.getPath()+suffix).exists())return false;
+                return true;
+            }catch(RuntimeException ignored){return false;}
+        }
     }
     private static void check(CancellationSignal signal,BooleanSupplier allowed){
         signal.throwIfCanceled();if(!allowed.getAsBoolean())throw new OperationCanceledException();
