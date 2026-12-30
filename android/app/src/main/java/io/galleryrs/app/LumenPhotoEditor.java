@@ -148,7 +148,7 @@ final class LumenPhotoEditor extends Dialog {
         android.widget.ScrollView scroll=new android.widget.ScrollView(c){
             @Override protected void onMeasure(int widthSpec,int heightSpec){
                 if(!isLandscape){
-                    int limit=Math.max(dp(80),Math.round(getContext().getResources().getDisplayMetrics().heightPixels*(LumenUi.largeText(getContext())?.32f:.19f)));
+                    int limit=Math.max(dp(80),Math.round(getContext().getResources().getDisplayMetrics().heightPixels*AccessibleLayout.editorPanelFraction(getContext().getResources().getConfiguration().fontScale)));
                     int available=View.MeasureSpec.getMode(heightSpec)==View.MeasureSpec.UNSPECIFIED?limit:Math.min(limit,View.MeasureSpec.getSize(heightSpec));
                     heightSpec=View.MeasureSpec.makeMeasureSpec(available,View.MeasureSpec.AT_MOST);
                 }
