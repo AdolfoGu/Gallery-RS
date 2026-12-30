@@ -324,3 +324,7 @@ RC2 BUILD-INFO matches commit 958ff0a; reports 0 errors/88 warnings. Build RC3 l
 
 ## v0.9.0 RC4 — Dependency & License Audit
 Run local Docker with -AuditOnline for OSV evidence (public coordinates only). Keep BUILD-INFO, DEPENDENCIES.json, GRADLE-INVENTORY.json, LICENSES.csv, VULNERABILITIES.json, TOOLCHAIN-PACKAGES.tsv, LINT-REPORT and performance CSV. Check resolved scopes and artifacts, missing/inherited licenses, advisory IDs and applicability. No OSV response is not a clean scan; status incomplete/not_run blocks audit closure, not debug APK creation. Unit tests use fake OSV responses. No actual Gradle graph/OSV scan or license notices verified in this environment. RC3 user authorized proceeding; detailed results not supplied.
+
+
+## v0.9.0 RC5 — Compatibility & Accessibility
+Owner authorized continuation after RC4, declined vault per-file encryption. No RC4 audit output supplied. Run local Docker with -AuditOnline; review reports. Crop test cases cover repeated center scale, aspect, bounds and movement. Validate visible crop buttons, TalkBack announcements, curves sliders, 200% font scale, ES/EN date and labels, portrait/landscape, Android 10/11/12/13/14/15 and ARM64/ARMv7 where devices available. Same-signature upgrade without uninstall; test vault legacy/current files, permissions, export/cleaner, backup/import. Record untested cells and full lint output. No local execution or device results here.

@@ -614,7 +614,7 @@ public final class MainActivity extends Activity {
         final String root=hasImage?"Pictures/":"Movies/";
         EditText input=new EditText(this);input.setSingleLine(true);input.setHint(tr(R.string.lumen_text_223));input.setText("Gallery RS");input.setSelectAllOnFocus(true);
         LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(dp(20),dp(8),dp(20),0);
-        TextView note=new TextView(this);note.setText("Destino: "+root+" · "+(MediaStore.VOLUME_EXTERNAL_PRIMARY.equals(volume)?"Almacenamiento interno":volume));note.setTextColor(FG);box.addView(note);box.addView(input);
+        TextView note=new TextView(this);note.setText(getString(R.string.lumen_compat_destination,root,MediaStore.VOLUME_EXTERNAL_PRIMARY.equals(volume)?tr(R.string.lumen_compat_internal_storage):volume));note.setTextColor(FG);box.addView(note);box.addView(input);
         AlertDialog dialog=new AlertDialog.Builder(this).setTitle(tr(R.string.lumen_text_224)).setView(box).setNegativeButton(tr(R.string.lumen_text_044),null).setPositiveButton(tr(R.string.lumen_text_047),null).create();
         dialog.setOnShowListener(d->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(w->{
             String folder=input.getText().toString().trim();
@@ -966,9 +966,9 @@ public final class MainActivity extends Activity {
     private boolean access(){return photosAccess()||videosAccess()||selectedAccess();}
     private String accessLabel(){
         boolean photos=photosAccess(), videos=videosAccess(), selected=selectedAccess();
-        if(photos&&videos)return "Acceso completo";
-        if(selected)return "Acceso limitado";
-        if(photos)return "Solo fotos";
+        if(photos&&videos)return tr(R.string.lumen_compat_access_full);
+        if(selected)return tr(R.string.lumen_compat_access_partial);
+        if(photos)return tr(R.string.lumen_compat_access_photos);
         if(videos)return tr(R.string.lumen_text_086);
         return tr(R.string.lumen_text_114);
     }
@@ -1611,14 +1611,14 @@ public final class MainActivity extends Activity {
     private String photoDetails(JSONObject item,int width,int height,long bytes){
         long taken=item.optLong("taken"),modified=item.optLong("modified");
         long date=taken>0?taken:modified>0&&modified<=Long.MAX_VALUE/1000L?modified*1000L:0;
-        String dateLabel=date>0?java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM,java.text.DateFormat.SHORT).format(new Date(date)):tr(R.string.lumen_text_127);
+        String dateLabel=date>0?java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM,java.text.DateFormat.SHORT,LumenLocale.current(this)).format(new Date(date)):tr(R.string.lumen_text_127);
         String resolution=width>0&&height>0?width+" × "+height+" px":tr(R.string.lumen_text_127);
-        return tr(R.string.lumen_text_136)+item.optString("name","Sin nombre")+"\n"
-            +tr(R.string.lumen_text_137)+item.optString("album","Sin álbum")+"\n"
-            +"Formato: "+item.optString("mime",tr(R.string.lumen_text_127))+"\n"
+        return tr(R.string.lumen_text_136)+item.optString("name",tr(R.string.lumen_compat_unnamed))+"\n"
+            +tr(R.string.lumen_text_137)+item.optString("album",tr(R.string.lumen_compat_no_album))+"\n"
+            +getString(R.string.lumen_compat_format,item.optString("mime",tr(R.string.lumen_text_127)))+"\n"
             +tr(R.string.lumen_text_138)+resolution+"\n"
             +tr(R.string.lumen_text_139)+(bytes>=0?Formatter.formatFileSize(this,bytes):tr(R.string.lumen_text_127))+"\n"
-            +(taken>0?"Captura: ":tr(R.string.lumen_text_140))+dateLabel;
+            +(taken>0?getString(R.string.lumen_compat_capture,dateLabel):tr(R.string.lumen_text_140)+dateLabel);
     }
     @SuppressWarnings("deprecation")
     private void immersiveViewer(Window window){
@@ -1845,11 +1845,11 @@ public final class MainActivity extends Activity {
                         animationButton.setImageResource(R.drawable.ic_lumen_pause);animationButton.setContentDescription(tr(R.string.lumen_text_152));
                         String mode=animated?tr(R.string.lumen_text_154):staticFallback[0]?tr(R.string.lumen_text_155):"";
                         subtitle.setText(original[0]+" × "+original[1]+" px"+(mode.isEmpty()?"":" · "+mode));
-                        infoText.setText(photoDetails(current,original[0],original[1],-1)+(mode.isEmpty()?"":"\nVisualización: "+mode));
+                        infoText.setText(photoDetails(current,original[0],original[1],-1)+(mode.isEmpty()?"":"\n"+getString(R.string.lumen_compat_view_mode,mode)));
                     });
                     if(Thread.currentThread().isInterrupted()||destroyed||!foreground||generation!=scanGeneration)return;
                     long bytes=localFileSize(currentUri);
-                    runOnUiThread(()->{if(viewerCurrent(dialog,generation)&&serial==request[0]){String mode=full.hasAnimation()?tr(R.string.lumen_text_154):staticFallback[0]?tr(R.string.lumen_text_155):"";infoText.setText(photoDetails(current,original[0],original[1],bytes)+(mode.isEmpty()?"":"\nVisualización: "+mode));}});
+                    runOnUiThread(()->{if(viewerCurrent(dialog,generation)&&serial==request[0]){String mode=full.hasAnimation()?tr(R.string.lumen_text_154):staticFallback[0]?tr(R.string.lumen_text_155):"";infoText.setText(photoDetails(current,original[0],original[1],bytes)+(mode.isEmpty()?"":"\n"+getString(R.string.lumen_compat_view_mode,mode)));}});
                 }catch(Exception|OutOfMemoryError e){
                     runOnUiThread(()->{if(viewerCurrent(dialog,generation)&&serial==request[0]){
                         loading.setVisibility(View.GONE);publishSelection.run();full.clearPhoto();animationButton.setVisibility(View.GONE);error.setText(tr(R.string.lumen_text_157));error.setVisibility(View.VISIBLE);

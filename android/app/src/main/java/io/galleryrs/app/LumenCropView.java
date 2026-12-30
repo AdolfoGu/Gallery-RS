@@ -101,6 +101,7 @@ final class LumenCropView extends View {
         }
         if(drag==-2)return false;
         if(action==MotionEvent.ACTION_CANCEL||action==MotionEvent.ACTION_UP||(action==MotionEvent.ACTION_POINTER_UP&&e.getPointerId(e.getActionIndex())==pointer)){
+            if(action==MotionEvent.ACTION_UP)performClick();
             drag=-2;pointer=-1;start=null;if(getParent()!=null)getParent().requestDisallowInterceptTouchEvent(false);return true;
         }
         if(action==MotionEvent.ACTION_MOVE){

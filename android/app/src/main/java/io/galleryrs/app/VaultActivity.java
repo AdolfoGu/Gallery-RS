@@ -263,7 +263,7 @@ public final class VaultActivity extends Activity {
         if(repeat!=null){repeat.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);repeat.setOnEditorActionListener((w,id,event)->{if(id==android.view.inputmethod.EditorInfo.IME_ACTION_DONE){unlock.run();return true;}return false;});}
         if(!create&&store.bioConfigured()&&phoneAvailable()){
             TextView alternative=label("OTRAS FORMAS DE ACCESO",11,mutedColor,true);alternative.setGravity(Gravity.CENTER);addSpaced(card,alternative,20);
-            if(fingerprintAvailable()){Button finger=action("Usar huella dactilar",()->{hideKeyboard();authenticate(false,true);},false);addSpaced(card,finger,10);}
+            if(fingerprintAvailable()){Button finger=action(tr(R.string.lumen_compat_fingerprint),()->{hideKeyboard();authenticate(false,true);},false);addSpaced(card,finger,10);}
             if(credentialAvailable())addSpaced(card,action(tr(R.string.lumen_text_176),()->{hideKeyboard();authenticate(false,false);},false),8);
         }
         TextView foot=label(create?tr(R.string.lumen_text_192):tr(R.string.lumen_text_193),12,mutedColor,false);foot.setGravity(Gravity.CENTER);addSpaced(column,foot,20);
@@ -303,7 +303,7 @@ public final class VaultActivity extends Activity {
             });
         }));
         if(!create&&store.bioConfigured()){
-            if(fingerprintAvailable())root.addView(basicButton("Desbloquear con huella",()->authenticate(false,true)));
+            if(fingerprintAvailable())root.addView(basicButton(tr(R.string.lumen_compat_fingerprint),()->authenticate(false,true)));
             if(credentialAvailable())root.addView(basicButton(tr(R.string.lumen_text_176),()->authenticate(false,false)));
         }
         root.addView(basicButton(tr(R.string.lumen_text_017),this::finish));
@@ -354,7 +354,7 @@ public final class VaultActivity extends Activity {
             Cipher operation=enroll?store.biometricEnrollCipher():store.biometricUnlockCipher();
             authenticating=true;authSignal=new CancellationSignal();final CancellationSignal request=authSignal;final int token=epoch;
             BiometricPrompt.Builder builder=new BiometricPrompt.Builder(this).setTitle(tr(R.string.lumen_text_181))
-                .setSubtitle(enroll?tr(R.string.lumen_text_182):"Desbloquear archivos privados").setAllowedAuthenticators(mode);
+                .setSubtitle(enroll?tr(R.string.lumen_text_182):tr(R.string.lumen_compat_unlock_private)).setAllowedAuthenticators(mode);
             if(fingerprint)builder.setNegativeButton(tr(R.string.lumen_text_177),getMainExecutor(),(dialog,which)->{if(authSignal==request){cancelAuth();authNotice(tr(R.string.lumen_text_198));}});
             BiometricPrompt prompt=builder.build();
             prompt.authenticate(new BiometricPrompt.CryptoObject(operation),request,getMainExecutor(),new BiometricPrompt.AuthenticationCallback(){
@@ -1128,7 +1128,7 @@ public final class VaultActivity extends Activity {
                         busy=false;if(preview!=dialog||req!=serial[0])return;
                         zoom.setPageLoading(false);progress.setVisibility(View.GONE);
                         if(result==null){if(zoom.getDrawable()==null)failure.setVisibility(View.VISIBLE);else notice(tr(R.string.lumen_text_157));return;}
-                        index[0]=target;title.setText(item.name);subtitle.setText(android.text.format.Formatter.formatFileSize(VaultActivity.this,item.size)+" · Bóveda privada");count.setText((target+1)+" / "+photos.size());zoom.showMedia(result,direction);
+                        index[0]=target;title.setText(item.name);subtitle.setText(getString(R.string.lumen_compat_vault_size,android.text.format.Formatter.formatFileSize(VaultActivity.this,item.size)));count.setText((target+1)+" / "+photos.size());zoom.showMedia(result,direction);
                         anim.setVisibility(zoom.hasAnimation()?View.VISIBLE:View.GONE);anim.setImageResource(R.drawable.ic_lumen_pause);
                     });
                 });

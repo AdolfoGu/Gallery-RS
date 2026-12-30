@@ -23,8 +23,9 @@ final class LumenCurveView extends View {
         float pad=LumenUi.dp(getContext(),12),w=getWidth()-2*pad,h=getHeight()-2*pad;if(w<=0||h<=0)return false;
         int action=e.getActionMasked();
         if(action==MotionEvent.ACTION_DOWN){index=Math.max(0,Math.min(4,Math.round((e.getX()-pad)*4/w)));if(getParent()!=null)getParent().requestDisallowInterceptTouchEvent(true);}
-        else if(action==MotionEvent.ACTION_CANCEL||action==MotionEvent.ACTION_UP){index=-1;if(getParent()!=null)getParent().requestDisallowInterceptTouchEvent(false);return true;}
+        else if(action==MotionEvent.ACTION_CANCEL||action==MotionEvent.ACTION_UP){if(action==MotionEvent.ACTION_UP)performClick();index=-1;if(getParent()!=null)getParent().requestDisallowInterceptTouchEvent(false);return true;}
         if(index>=0&&(action==MotionEvent.ACTION_DOWN||action==MotionEvent.ACTION_MOVE)){state.point(channel,index,Math.round(255*(1-(e.getY()-pad)/h)));changed.run();invalidate();}
         return true;
     }
+    @Override public boolean performClick(){super.performClick();return true;}
 }

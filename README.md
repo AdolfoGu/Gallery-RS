@@ -2,7 +2,7 @@
 
 Galería Android ligera, local y de código abierto con núcleo Rust y puente Java/JNI para MediaStore. Sin cuentas, backend, publicidad ni permiso INTERNET. Proyecto independiente de QuickPic, licencia MIT.
 
-**Estado:** v0.9.0 RC4 — Dependency & License Audit (rama de validación). Main permanece v0.8.0.
+**Estado:** v0.9.0 RC5 — Compatibility & Accessibility (rama de validación). Main permanece v0.8.0.
 
 
 ## Cierre interno v0.8.0 — LUMEN Local Experience
@@ -243,3 +243,7 @@ RC2 reports confirm 0 Lint errors / 88 warnings (all four DrawAllocation warning
 
 ## v0.9.0 RC4 — Dependency & License Audit
 Docker local generates resolved runtime/build Maven inventory with artifact hashes and explicit POM licenses, Cargo metadata inventory (all targets), declared license CSV, Debian toolchain package list and optional OSV advisory report. Use scripts/compilar-android.ps1 -AuditOnline to query public package names/versions only; default offline audit mode means no OSV query (normal dependency downloads still possible). No application networking or new dependencies. Missing/inherited license declarations require manual review and notices before distribution. No automatic upgrades, no claim of clean vulnerabilities; OSV incomplete/not_run is not clearance. See docs/DEPENDENCIES.md.
+
+
+## v0.9.0 RC5 — Compatibility & Accessibility
+Controles de recorte por botones (desplazamiento 3% y escala centrada conservando proporción), anuncios accesibles y correcciones de etiquetas/fechas ES/EN, encabezados de hasta dos líneas. Pruebas de geometría JVM ampliadas. Matriz Android 10–15/ARM64/ARMv7, permisos, actualización con misma firma y accesibilidad en docs/COMPATIBILITY.md; resultados en dispositivo pendientes. Decisión explícita del propietario 2026-12-29: conservar formato actual de bóveda privada sin cifrado individual ni migración; PIN, biometría, sandbox y reglas de exclusión de respaldo se mantienen. No afirmar cifrado por archivo para .private. RC4 autorizado para continuar, informes de dependencias/licencias/OSV aún no recibidos y revisión pendiente. No CI remoto.

@@ -49,7 +49,7 @@ final class LumenUi {
     }
     static TextView heading(Context c,String value,int color){
         TextView t=new TextView(c);t.setText(value);t.setTextSize(22);t.setTextColor(color);
-        t.setSingleLine(true);t.setEllipsize(TextUtils.TruncateAt.END);t.setPadding(dp(c,4),0,0,0);
+        t.setMaxLines(2);t.setEllipsize(TextUtils.TruncateAt.END);t.setPaddingRelative(dp(c,4),0,0,0);t.setAccessibilityHeading(true);
         t.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));t.setAccessibilityHeading(true);return t;
     }
     static void search(EditText field,int foreground,int secondary,int surface){

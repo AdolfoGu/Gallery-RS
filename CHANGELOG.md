@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.0 RC5 — Compatibility & Accessibility (pending local validation)
+
+- Add non-gesture crop movement and centered scaling with accessibility announcements, geometry regression cases and accessible wrapping headings.
+- Localize selected gallery/vault labels and date formatting; retain stored paths and preferences. Touch completion for crop/curve controls.
+- Owner explicitly opted against per-file vault encryption or migration; retain existing protections and disclose limits. RC4 reports still pending review. No permissions/dependency changes or remote CI.
+
 ## 0.9.0 RC4 — Dependency & License Audit (pending local inventory)
 
 - Add resolved Gradle runtime/build component inventory, artifact SHA-256, POM license evidence, Cargo metadata inventory, license CSV, Debian package list and optional OSV query with explicit incomplete status.

@@ -21,6 +21,6 @@ Reports in dist/android:
 - TOOLCHAIN-PACKAGES.tsv: installed Debian packages and versions; not an OS vulnerability scan. SDK, NDK, Rust compiler and cargo-ndk require separate toolchain review.
 - BUILD-INFO.txt: provenance.
 
-No automatic updates: update only after reviewing compatibility and advisories, regenerate locked graph and repeat regression tests. A failed/incomplete online lookup must not be mistaken for a clean scan. Public release remains blocked until reviewed licenses/notices, vulnerability triage, device validation and the vault storage protection decision are complete.
+No automatic updates: update only after reviewing compatibility and advisories, regenerate locked graph and repeat regression tests. A failed/incomplete online lookup must not be mistaken for a clean scan. Public release remains blocked until reviewed licenses/notices, vulnerability triage, device validation are complete. The owner explicitly chose to retain app-private vault storage without per-file encryption on 2026-12-29; disclose that limitation.
 
 References: https://google.github.io/osv.dev/post-v1-querybatch/ ; https://developer.android.com/jetpack/androidx/releases/exifinterface ; https://developer.android.com/jetpack/androidx/releases/media3 .
