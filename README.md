@@ -2,7 +2,7 @@
 
 Galería Android ligera, local y de código abierto con núcleo Rust y puente Java/JNI para MediaStore. Sin cuentas, backend, publicidad ni permiso INTERNET. Proyecto independiente de QuickPic, licencia MIT.
 
-**Estado:** v0.6.0 — LUMEN Photo Tools, cierre interno de desarrollo en main. RC4.3 aceptada por el usuario para integración; compilación final Docker y prueba de actualización pendientes. Próxima etapa: v0.7.0 — Gallery Cleaner.
+**Estado:** v0.7.0 RC1 — LUMEN Gallery Cleaner (entrega unificada en rama de validación). Main permanece v0.6.0.
 
 
 ## Cierre interno v0.6.0 — LUMEN Photo Tools
@@ -194,3 +194,7 @@ Eight global color presets plus Original, adjustable intensity and manual exposu
 
 ## v0.6.0 RC4.3 — Advanced Photo Studio
 RC4.2 user-approved and merged. Advanced tonal controls (highlights, shadows, whites, blacks), detail (sharpen, texture, clarity, luminance noise reduction), light/dark vignette, piecewise linear RGB and R/G/B curves with five fixed horizontal points and adjustable output, and sampled 256-bin luminance/RGB histogram of the edited crop. Shared tonal and row-window spatial processing after global color and geometry; preview asynchronous with a software source capped to 960 px and 650k pixels, debounce/cancellation; full-resolution export retains RC4 memory limits. Crop framing shows global color until preview crop or other tabs. Spatial effects approximate at preview resolution and may differ at full size. SDR/sRGB, no RAW/HDR or AI denoising; noise reduction is local luminance smoothing, not dedicated chroma noise correction. No source writes, additional permissions, dependencies or remote CI. Validation pending.
+
+
+## v0.7.0 RC1 — Gallery Cleaner (entrega unificada)
+Acceso desde menú principal. Analiza bajo demanda la biblioteca multimedia pública autorizada completa, sin importar filtro/álbum, en segundo plano. Revalida identidad y agrupa por tamaño; SHA-256 completo en candidatos, longitud exacta, revalidación antes/después. Coincidencias de bytes legibles por Android, no similitud visual ni garantía de EXIF oculto idéntico. Grupos con nombres, ruta, tipo, tamaño y miniaturas de muestra; archivos grandes ordenados por tamaño con umbrales 25/50/100/250/500 MiB. Selección explícita vacía al comenzar, máximo 100, al menos un miembro conservado por grupo detectado, revalidación y hash de seleccionados y un miembro conservado antes de solicitar papelera/eliminación a Android 11+. Android 10 solo análisis. Respeta ajuste de papelera y confirma antes de continuar; el sistema puede omitir su diálogo según permisos. No acceso a bóveda ni chats, eliminación automática, permisos nuevos ni CI. Resultados en RAM, se descartan al cerrar/pausar/invalidar; escaneo completo puede tardar por tamaño/volumen. La estimación de copias adicionales no garantiza espacio físico recuperable, especialmente en papelera. JVM y dispositivo pendientes.

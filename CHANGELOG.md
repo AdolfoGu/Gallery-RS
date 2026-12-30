@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0 RC1 — LUMEN Gallery Cleaner (unified delivery; pending validation)
+
+- On-demand full authorized public library scan: size buckets, streaming SHA-256 and readable-byte duplicate groups, large-file thresholds and review thumbnails.
+- Explicit bounded selection, retain one detected duplicate group member, revalidate selected and retained identities/hashes before Android trash/delete request. Android 10 read-only. No automatic deletion, new permissions or remote CI.
+- In-memory results, cancellation on invalidation, localized LUMEN UI and JVM rules tests. Full functional/device validation pending.
+
 ## 0.6.0 — LUMEN Photo Tools (internal development closure)
 
 - Integrates RC1–RC4.3: photo transform and crop, EXIF and WhatsApp-aware metadata inspector for photos/videos, non-destructive JPEG/PNG export, visual polish, global color presets and advanced tonal/detail tools, curves and sampled histogram.

@@ -114,3 +114,7 @@ Seven horizontally scrollable tool tabs. Advanced sliders and curves/histogram s
 
 ## v0.6.0 — internal development closure
 Consolidate existing editor and inspector (RC1–RC4.3); no visual or algorithmic change in closure. Advanced SDR/sRGB with bounded sample and approximate spatial effects, separate read-only metadata evidence, explicit non-destructive export. Date repair deferred. Next Gallery Cleaner: evidence-driven duplicate grouping and large-file review with explicit user consent before deletion; never auto-delete or traverse private vault. Validation remains documented in VALIDATION.md.
+
+
+## v0.7.0 RC1 — Gallery Cleaner
+Native full-screen LUMEN dialog via main menu, scan only on explicit action; tabs for grouped readable-byte duplicates and large files, virtualized list with bounded thumbnail worker, count/byte summary and persistent manual cleanup. Authorized full catalog snapshot, size grouping, streaming SHA-256, identity checks, memory-only results; discard on permission/lifecycle/observer changes. Keep-one guard across tabs and selection cap; explicit review, reverify chosen and retained siblings, then existing MediaStore consent result path. No background deletion or direct file mutations. Android 10 analysis only.

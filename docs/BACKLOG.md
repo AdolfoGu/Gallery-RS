@@ -111,3 +111,7 @@ Owner: technical/product direction delegated by Adolfo. Priority: P0 mandatory, 
 
 ## v0.6.0 internal closure — 2026-12-29
 User authorized RC4.3 merge and requested closure. RC4.3 source d1857596b6dc56cc950b6b7cf0706e0895d94cfd, versionName 0.6.0 / versionCode 60 in closure commit. Development scope complete; final local build and upgrade smoke test still pending, no detailed RC4.3 checklist or benchmarks received. Deferred date repair remains optional, not automatically implemented. Preserve accessibility and performance verification backlog. Next v0.7.0 Gallery Cleaner: RC1 exact duplicate detection (hash), RC2 group review, RC3 large files, RC4 explicit manual cleanup, Final validation. No automatic deletion; public media only within current permissions; private vault excluded unless separately designed and authorized. No public release or remote CI.
+
+
+## v0.7.0 unified RC1
+User requested all planned Gallery Cleaner stages in a single deliverable. Duplicate detection, group comparison, large-file thresholds and selective Android cleanup implemented together in feature/v0.7.0-rc1-gallery-cleaner. Final 0.7.0 closure remains dependent on user validation. Exact equality applies to readable provider bytes; no perceptual matching. Do not delete automatically, do not access vault. Tests and timing pending.
