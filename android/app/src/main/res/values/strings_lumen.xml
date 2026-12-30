@@ -421,18 +421,30 @@
     <string name="lumen_cleaner_delete">Eliminar definitivamente</string>
     <string name="lumen_cleaner_scanning">Analizando biblioteca…</string>
     <string name="lumen_cleaner_progress">Procesados: %1$d / %2$d</string>
-    <string name="lumen_cleaner_summary">%1$d archivos revisados · %2$d grupos · %3$s en copias adicionales detectadas</string>
-    <string name="lumen_cleaner_report">%1$d hashes calculados · %2$d incidencias u omisiones</string>
+    <string name="lumen_cleaner_summary">Archivos revisados: %1$d · Grupos: %2$d · Tamaño de copias adicionales: %3$s</string>
+    <string name="lumen_cleaner_report">Hashes calculados: %1$d · Incidencias u omisiones: %2$d</string>
     <string name="lumen_cleaner_failed">No se completó el análisis. Inténtalo de nuevo.</string>
     <string name="lumen_cleaner_minimum">Desde %1$d MiB</string>
-    <string name="lumen_cleaner_large_header">%1$d archivos grandes · %2$s</string>
-    <string name="lumen_cleaner_group">Grupo %1$d · %2$d archivos · %3$s cada uno</string>
+    <plurals name="lumen_cleaner_large_header">
+        <item quantity="one">%1$d archivo grande · %2$s</item>
+        <item quantity="other">%1$d archivos grandes · %2$s</item>
+    </plurals>
+    <plurals name="lumen_cleaner_group">
+        <item quantity="one">Grupo %1$d · %2$d archivo · %3$s</item>
+        <item quantity="other">Grupo %1$d · %2$d archivos · %3$s cada uno</item>
+    </plurals>
     <string name="lumen_cleaner_empty">No se encontraron coincidencias.</string>
     <string name="lumen_cleaner_limit">Selecciona hasta 100 archivos por operación.</string>
     <string name="lumen_cleaner_keep">Conserva al menos un archivo de cada grupo detectado.</string>
     <string name="lumen_cleaner_selected">Seleccionados: %1$d · %2$s</string>
-    <string name="lumen_cleaner_confirm_trash">Mover %1$d archivos (%2$s) a la papelera. El espacio no se libera necesariamente hasta vaciarla.</string>
-    <string name="lumen_cleaner_confirm_delete">Eliminar definitivamente %1$d archivos (%2$s). Esta acción no se puede deshacer desde Gallery RS.</string>
+    <plurals name="lumen_cleaner_confirm_trash">
+        <item quantity="one">Mover %1$d archivo (%2$s) a la papelera. El espacio no se libera necesariamente hasta vaciarla.</item>
+        <item quantity="other">Mover %1$d archivos (%2$s) a la papelera. El espacio no se libera necesariamente hasta vaciarla.</item>
+    </plurals>
+    <plurals name="lumen_cleaner_confirm_delete">
+        <item quantity="one">Eliminar definitivamente %1$d archivo (%2$s). Esta acción no se puede deshacer desde Gallery RS.</item>
+        <item quantity="other">Eliminar definitivamente %1$d archivos (%2$s). Esta acción no se puede deshacer desde Gallery RS.</item>
+    </plurals>
     <string name="lumen_cleaner_readable_warning">Los hashes corresponden a los bytes que Android permite leer. Algunos metadatos pueden estar ocultos; confirma que no necesitas los archivos elegidos.</string>
     <string name="lumen_cleaner_review_confirm">Verificar y continuar</string>
     <string name="lumen_cleaner_verifying">Volviendo a verificar los archivos seleccionados…</string>
@@ -441,8 +453,11 @@
     <string name="lumen_cleaner_not_ready">Espera a que la biblioteca esté lista y cierra otras operaciones.</string>
     <string name="lumen_cleaner_request_failed">No se pudo solicitar la eliminación a Android.</string>
     <string name="lumen_cleaner_bulk">Seleccionar copias</string>
-    <string name="lumen_cleaner_bulk_count">Seleccionar %1$d copias</string>
-    <string name="lumen_cleaner_bulk_hint">%1$d copias seleccionables · %2$d para lotes siguientes. Conserva los favoritos y, si no hay favoritos, el archivo con alta más antigua en cada grupo. Revisa antes de eliminar.</string>
+    <plurals name="lumen_cleaner_bulk_count">
+        <item quantity="one">Seleccionar %1$d copia</item>
+        <item quantity="other">Seleccionar %1$d copias</item>
+    </plurals>
+    <string name="lumen_cleaner_bulk_hint">Copias seleccionables: %1$d · Para lotes siguientes: %2$d. Conserva los favoritos y, si no hay favoritos, el archivo con alta más antigua en cada grupo. Revisa antes de eliminar.</string>
     <string name="lumen_cleaner_bulk_replace">Se reemplazará la selección actual por un lote de copias adicionales, incluidos los archivos que marcaste en la otra pestaña. No se eliminará nada todavía.</string>
     <string name="lumen_cleaner_bulk_favorite">Favorito</string>
     <string name="lumen_local_title">Configuración</string>
@@ -463,7 +478,7 @@
     <string name="lumen_local_photo_stats">Fotos: %1$d · %2$s</string>
     <string name="lumen_local_video_stats">Videos: %1$d · %2$s</string>
     <string name="lumen_local_media_total">Tamaño conocido de medios: %1$s</string>
-    <string name="lumen_local_unknown">Tamaño desconocido: %1$d archivos · %2$d colecciones no consultadas</string>
+    <string name="lumen_local_unknown">Archivos de tamaño desconocido: %1$d · Colecciones no consultadas: %2$d</string>
     <string name="lumen_local_device_stats">Almacenamiento interno: %1$s disponibles de %2$s</string>
     <string name="lumen_local_storage_note">El total de medios puede incluir otros volúmenes. No representa todo el espacio ocupado del dispositivo. No incluye la bóveda ni papelera.</string>
     <string name="lumen_local_cache">Caché pública</string>

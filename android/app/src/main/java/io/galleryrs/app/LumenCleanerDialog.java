@@ -140,11 +140,11 @@ final class LumenCleanerDialog extends Dialog {
         if(result!=null){
             if(largeMode){
                 long min=threshold*1024L*1024;int count=0;long total=0;for(CleanerScan.Entry e:result.large)if(e.identity.size>=min){count++;total=CleanerRules.plus(total,e.identity.size);}
-                rows.add(new Row(fmt(R.string.lumen_cleaner_large_header,count,bytes(total)),null));
+                rows.add(new Row(getContext().getResources().getQuantityString(R.plurals.lumen_cleaner_large_header,count,count,bytes(total)),null));
                 for(CleanerScan.Entry e:result.large)if(e.identity.size>=min)rows.add(new Row(null,e));
             }else{
                 int index=0;for(List<CleanerScan.Entry> group:result.groups){
-                    rows.add(new Row(fmt(R.string.lumen_cleaner_group,++index,group.size(),bytes(group.get(0).identity.size)),null));
+                    rows.add(new Row(getContext().getResources().getQuantityString(R.plurals.lumen_cleaner_group,group.size(),++index,group.size(),bytes(group.get(0).identity.size)),null));
                     for(CleanerScan.Entry e:group)rows.add(new Row(null,e));
                 }
             }
@@ -200,14 +200,14 @@ final class LumenCleanerDialog extends Dialog {
         boolean available=!largeMode&&bulkPlan!=null&&bulkPlan.eligible>0&&Build.VERSION.SDK_INT>=30;
         bulkButton.setVisibility(available?View.VISIBLE:View.GONE);bulkButton.setEnabled(available&&!busy);
         bulkHint.setVisibility(available?View.VISIBLE:View.GONE);
-        if(available){bulkButton.setText(fmt(R.string.lumen_cleaner_bulk_count,bulkPlan.selected.size()));
+        if(available){bulkButton.setText(getContext().getResources().getQuantityString(R.plurals.lumen_cleaner_bulk_count,bulkPlan.selected.size(),bulkPlan.selected.size()));
             bulkHint.setText(fmt(R.string.lumen_cleaner_bulk_hint,bulkPlan.eligible,Math.max(0,bulkPlan.eligible-bulkPlan.selected.size())));}
     }
     private void confirmCleanup(){
         if(busy||selected.isEmpty()||Build.VERSION.SDK_INT<30)return;
         final ArrayList<CleanerScan.Entry> chosen=new ArrayList<>(selected.values());
         long total=0;for(CleanerScan.Entry e:chosen)total=CleanerRules.plus(total,e.identity.size);
-        StringBuilder message=new StringBuilder(fmt(trash?R.string.lumen_cleaner_confirm_trash:R.string.lumen_cleaner_confirm_delete,chosen.size(),bytes(total)));
+        StringBuilder message=new StringBuilder(getContext().getResources().getQuantityString(trash?R.plurals.lumen_cleaner_confirm_trash:R.plurals.lumen_cleaner_confirm_delete,chosen.size(),chosen.size(),bytes(total)));
         message.append("\n\n").append(tr(R.string.lumen_cleaner_readable_warning)).append("\n\n");
         for(CleanerScan.Entry e:chosen)message.append("• ").append(e.identity.name).append(" · ").append(bytes(e.identity.size)).append("\n").append(e.identity.path).append("\n\n");
         AlertDialog d=new AlertDialog.Builder(getContext()).setTitle(trash?R.string.lumen_cleaner_trash:R.string.lumen_cleaner_delete).setMessage(message.toString()).setNegativeButton(R.string.lumen_text_044,null)

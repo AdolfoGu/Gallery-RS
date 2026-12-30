@@ -115,7 +115,7 @@ final class LumenVideoDialog extends Dialog {
         gestureHint=text("",19);gestureHint.setGravity(Gravity.CENTER);gestureHint.setPadding(dp(22),dp(14),dp(22),dp(14));
         GradientDrawable hintBackground=new GradientDrawable();hintBackground.setColor(0xdd20252d);hintBackground.setCornerRadius(dp(28));gestureHint.setBackground(hintBackground);
         gestureHint.setVisibility(View.GONE);gestureHint.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        FrameLayout.LayoutParams hintParams=new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER_VERTICAL|Gravity.LEFT);hintParams.leftMargin=dp(20);
+        FrameLayout.LayoutParams hintParams=new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER_VERTICAL|Gravity.START);hintParams.setMarginStart(dp(20));
         root.addView(gestureHint,hintParams);
         loading=new ProgressBar(c);loading.setIndeterminateTintList(ColorStateList.valueOf(0xffa9c7ff));loading.setContentDescription(tr(R.string.lumen_text_160));root.addView(loading,new FrameLayout.LayoutParams(dp(36),dp(36),Gravity.CENTER));
         error=text("",16);error.setGravity(Gravity.CENTER);error.setPadding(dp(24),dp(12),dp(24),dp(12));error.setVisibility(View.GONE);root.addView(error,new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER));

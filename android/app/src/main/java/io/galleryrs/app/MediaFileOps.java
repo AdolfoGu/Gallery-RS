@@ -47,7 +47,10 @@ final class MediaFileOps {
             if(c==null||!c.moveToFirst())throw new OperationException("Archivo no disponible.");
             String name=c.getString(0),mime=c.getString(1),path=c.getString(2),volume=c.getString(3);
             if(name==null||mime==null||volume==null||!volume.equals(parts.get(0))||!("images".equals(parts.get(1))?mime.startsWith("image/"):mime.startsWith("video/")))throw new OperationException("Archivo no autorizado.");
-            if(Build.VERSION.SDK_INT>=30&&(c.getInt(7)!=0||c.getInt(8)!=0)||Build.VERSION.SDK_INT<30&&c.getInt(6)!=0)throw new OperationException("El archivo ya no está disponible en la galería.");
+            boolean unavailable;
+            if(Build.VERSION.SDK_INT>=30)unavailable=c.getInt(7)!=0||c.getInt(8)!=0;
+            else unavailable=c.getInt(6)!=0;
+            if(unavailable)throw new OperationException("El archivo ya no está disponible en la galería.");
             MediaIdentity result=new MediaIdentity(uri.toString(),name,mime,path,volume,c.isNull(4)?-1:c.getLong(4),c.getLong(5),Build.VERSION.SDK_INT>=30&&!c.isNull(6)?c.getLong(6):-1);
             if(c.moveToNext())throw new OperationException("Identidad no verificable.");
             return result;

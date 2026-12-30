@@ -2,7 +2,8 @@ plugins { id 'com.android.application' }
 android {
     namespace 'io.galleryrs.app'
     compileSdk 35
-    defaultConfig { applicationId 'io.galleryrs.app'; minSdk 29; targetSdk 35; versionCode 70; versionName '0.9.0-rc5' }
+    defaultConfig { applicationId 'io.galleryrs.app'; minSdk 29; targetSdk 35; versionCode 71; versionName '0.9.0-rc6' }
+    bundle { language { enableSplit = false } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 tasks.named('preBuild').configure {
@@ -18,6 +19,8 @@ dependencies {
     implementation 'androidx.media3:media3-exoplayer:1.6.1'
     implementation 'androidx.media3:media3-ui:1.6.1'
     implementation 'androidx.exifinterface:exifinterface:1.4.2'
+    // Media3 transitive Guava: Android variant, security update GHSA-xxph-c9ww-hj94.
+    implementation 'com.google.guava:guava:33.8.0-android'
 }
 
 
@@ -89,6 +92,32 @@ tasks.register('galleryDependencyInventory') {
             }
         }
         if (!unresolved.isEmpty()) throw new GradleException('Unresolved dependencies in audit: '+unresolved)
+        // Check actual graph rather than assuming resolution rules took effect.
+        def required = [
+            'com.google.guava:guava':'33.8.0-jre',
+            'com.google.protobuf:protobuf-java':'3.25.5',
+            'com.google.protobuf:protobuf-java-util':'3.25.5',
+            'org.apache.commons:commons-compress':'1.26.2',
+            'org.bitbucket.b_c:jose4j':'0.9.6',
+            'org.jdom:jdom2':'2.0.6.1',
+            'org.bouncycastle:bcprov-jdk18on':'1.87',
+            'org.bouncycastle:bcpkix-jdk18on':'1.87',
+            'org.bouncycastle:bcutil-jdk18on':'1.87'
+        ]
+        entries.values().each { e ->
+            if (e.scopes.contains('buildTools')) {
+                if (required.containsKey(e.name) && required[e.name] != e.version)
+                    throw new GradleException('Unexpected build security version: '+e.name+':'+e.version)
+                if (e.name.startsWith('io.netty:netty-') && e.version.startsWith('4.1.') && e.version != '4.1.142.Final')
+                    throw new GradleException('Unexpected Netty version: '+e.name+':'+e.version)
+            }
+            if (e.name == 'com.google.guava:guava' && (e.scopes.contains('debugRuntime') || e.scopes.contains('releaseRuntime')) && e.version != '33.8.0-android')
+                throw new GradleException('Unexpected runtime Guava version: '+e.version)
+        }
+        ['debugRuntime','releaseRuntime'].each { scope ->
+            if (!entries.values().any { e -> e.name == 'com.google.guava:guava' && e.version == '33.8.0-android' && e.scopes.contains(scope) })
+                throw new GradleException('Missing patched Guava in '+scope)
+        }
         def out = new File('/output/GRADLE-INVENTORY.json')
         out.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson([
             components:entries.sort().values().collect { e -> e.findAll { k,v -> k != 'id' } },

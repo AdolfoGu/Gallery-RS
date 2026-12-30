@@ -421,18 +421,30 @@
     <string name="lumen_cleaner_delete">Delete permanently</string>
     <string name="lumen_cleaner_scanning">Scanning library…</string>
     <string name="lumen_cleaner_progress">Processed: %1$d / %2$d</string>
-    <string name="lumen_cleaner_summary">%1$d files reviewed · %2$d groups · %3$s in detected extra copies</string>
-    <string name="lumen_cleaner_report">%1$d hashes calculated · %2$d skipped items or issues</string>
+    <string name="lumen_cleaner_summary">Files reviewed: %1$d · Groups: %2$d · Extra copy size: %3$s</string>
+    <string name="lumen_cleaner_report">Hashes calculated: %1$d · Skipped items or issues: %2$d</string>
     <string name="lumen_cleaner_failed">Scan did not complete. Try again.</string>
     <string name="lumen_cleaner_minimum">From %1$d MiB</string>
-    <string name="lumen_cleaner_large_header">%1$d large files · %2$s</string>
-    <string name="lumen_cleaner_group">Group %1$d · %2$d files · %3$s each</string>
+    <plurals name="lumen_cleaner_large_header">
+        <item quantity="one">%1$d large file · %2$s</item>
+        <item quantity="other">%1$d large files · %2$s</item>
+    </plurals>
+    <plurals name="lumen_cleaner_group">
+        <item quantity="one">Group %1$d · %2$d file · %3$s</item>
+        <item quantity="other">Group %1$d · %2$d files · %3$s each</item>
+    </plurals>
     <string name="lumen_cleaner_empty">No matches found.</string>
     <string name="lumen_cleaner_limit">Select up to 100 files per operation.</string>
     <string name="lumen_cleaner_keep">Keep at least one file in each detected group.</string>
     <string name="lumen_cleaner_selected">Selected: %1$d · %2$s</string>
-    <string name="lumen_cleaner_confirm_trash">Move %1$d files (%2$s) to trash. Space may not be freed until trash is emptied.</string>
-    <string name="lumen_cleaner_confirm_delete">Permanently delete %1$d files (%2$s). This cannot be undone from Gallery RS.</string>
+    <plurals name="lumen_cleaner_confirm_trash">
+        <item quantity="one">Move %1$d file (%2$s) to trash. Space may not be freed until trash is emptied.</item>
+        <item quantity="other">Move %1$d files (%2$s) to trash. Space may not be freed until trash is emptied.</item>
+    </plurals>
+    <plurals name="lumen_cleaner_confirm_delete">
+        <item quantity="one">Permanently delete %1$d file (%2$s). This cannot be undone from Gallery RS.</item>
+        <item quantity="other">Permanently delete %1$d files (%2$s). This cannot be undone from Gallery RS.</item>
+    </plurals>
     <string name="lumen_cleaner_readable_warning">Hashes represent the bytes Android permits reading. Some metadata may be hidden; confirm you do not need the selected files.</string>
     <string name="lumen_cleaner_review_confirm">Verify and continue</string>
     <string name="lumen_cleaner_verifying">Rechecking selected files…</string>
@@ -441,8 +453,11 @@
     <string name="lumen_cleaner_not_ready">Wait until the library is ready and close other operations.</string>
     <string name="lumen_cleaner_request_failed">Could not request deletion from Android.</string>
     <string name="lumen_cleaner_bulk">Select copies</string>
-    <string name="lumen_cleaner_bulk_count">Select %1$d copies</string>
-    <string name="lumen_cleaner_bulk_hint">%1$d selectable copies · %2$d for later batches. Keep favorites and, if none, the earliest catalog addition in each group. Review before deleting.</string>
+    <plurals name="lumen_cleaner_bulk_count">
+        <item quantity="one">Select %1$d copy</item>
+        <item quantity="other">Select %1$d copies</item>
+    </plurals>
+    <string name="lumen_cleaner_bulk_hint">Selectable copies: %1$d · For later batches: %2$d. Keep favorites and, if none, the earliest catalog addition in each group. Review before deleting.</string>
     <string name="lumen_cleaner_bulk_replace">The current selection, including files marked on the other tab, will be replaced by a batch of extra copies. Nothing will be deleted yet.</string>
     <string name="lumen_cleaner_bulk_favorite">Favorite</string>
     <string name="lumen_local_title">Settings</string>
@@ -463,7 +478,7 @@
     <string name="lumen_local_photo_stats">Photos: %1$d · %2$s</string>
     <string name="lumen_local_video_stats">Videos: %1$d · %2$s</string>
     <string name="lumen_local_media_total">Known media size: %1$s</string>
-    <string name="lumen_local_unknown">Unknown size: %1$d files · %2$d collections not queried</string>
+    <string name="lumen_local_unknown">Files of unknown size: %1$d · Collections not queried: %2$d</string>
     <string name="lumen_local_device_stats">Internal storage: %1$s available of %2$s</string>
     <string name="lumen_local_storage_note">Media totals may include other volumes. This is not total device usage. Vault and trash are excluded.</string>
     <string name="lumen_local_cache">Public cache</string>
