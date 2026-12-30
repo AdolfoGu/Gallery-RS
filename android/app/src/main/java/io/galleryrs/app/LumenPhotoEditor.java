@@ -212,7 +212,7 @@ final class LumenPhotoEditor extends Dialog {
     private void syncSuperResolution(){
         if(srStatus==null)return;
         boolean available=LumenSuperResolution.supported();
-        srStatus.setText(!available?R.string.lumen_sr_unsupported:superResolution?R.string.lumen_sr_on:R.string.lumen_sr_off);
+        srStatus.setText(!BuildConfig.NEURAL_MODEL_INCLUDED?R.string.lumen_release_model_excluded:!available?R.string.lumen_sr_unsupported:superResolution?R.string.lumen_sr_on:R.string.lumen_sr_off);
         srPreview.setEnabled(available&&!saving);srDisable.setEnabled(superResolution&&!saving);
     }
     private void openSuperResolution(){
