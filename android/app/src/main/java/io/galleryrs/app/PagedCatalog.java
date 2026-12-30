@@ -43,7 +43,18 @@ final class PagedCatalog {
     }
     static PagedCatalog empty(){return EMPTY;}
     static PagedCatalog open(String input,String query)throws Exception{
-        long handle=NativeCore.openCatalog(input,query);
+        return adopt(NativeCore.openCatalog(input,query));
+    }
+    static PagedCatalog prepare(String input)throws Exception{
+        return adopt(NativeCore.openPreparedCatalog(input));
+    }
+    PagedCatalog queryPrepared(String query)throws Exception{
+        long derived;
+        try{derived=NativeCore.queryPreparedCatalog(handle,query);}
+        finally{java.lang.ref.Reference.reachabilityFence(this);}
+        return adopt(derived);
+    }
+    private static PagedCatalog adopt(long handle)throws Exception{
         if(handle==0)throw new IllegalStateException("No catalog handle");
         try{return new PagedCatalog(handle);}
         catch(Exception|Error e){NativeCore.closeCatalog(handle);throw e;}
@@ -53,7 +64,7 @@ final class PagedCatalog {
         JSONObject header=new JSONObject(NativeCore.catalogHeader(handle));
         albums=header.getJSONArray("albums");JSONArray index=header.getJSONArray("index");
         int n=index.length(),photoCount=0;
-        uris=new String[n];months=new String[n];images=new boolean[n];positions=new HashMap<>();
+        uris=new String[n];months=new String[n];images=new boolean[n];positions=new HashMap<>((int)Math.min(Integer.MAX_VALUE-8,Math.max(16L,(long)n*4/3+1)));
         int[] photos=new int[n];
         for(int i=0;i<n;i++){
             JSONArray row=index.getJSONArray(i);
