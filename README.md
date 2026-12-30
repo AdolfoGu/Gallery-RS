@@ -1,270 +1,82 @@
-# Gallery RS
+# LUMEN · Gallery RS
 
-Galería Android ligera, local y de código abierto con núcleo Rust y puente Java/JNI para MediaStore. Sin cuentas, backend, publicidad ni permiso INTERNET. Proyecto independiente de QuickPic, licencia MIT.
+**Una galería Android local, rápida y sin cuentas.**
 
-**Estado de desarrollo** · v0.9.0 con la primera integración nativa del diseño LUMEN aprobado. Compilación local, validación en dispositivos y distribución pública pendientes. [Roadmap hacia 9.5](docs/LUMEN-Roadmap-9.5.md).
+![Version](https://img.shields.io/badge/version-1.0.0-6366F1)
+![Android](https://img.shields.io/badge/Android-10%2B-3DDC84)
+![Rust](https://img.shields.io/badge/core-Rust-orange)
+![License](https://img.shields.io/badge/license-MIT-blue)
+![Offline](https://img.shields.io/badge/privacy-local%20only-16a34a)
 
+Gallery RS combina un núcleo **Rust** con una interfaz nativa Android **Java/JNI**, diseñada para gestionar fotografías y videos sin publicidad, servicios en la nube ni permiso INTERNET. Proyecto independiente de QuickPic.
 
-## Cierre interno v0.8.0 — LUMEN Local Experience
+> **Estado:** v1.0.0, primera candidata de distribución pública. El APK firmado, la revisión final de licencias y las pruebas de instalación deben completarse antes de publicar la release.
 
-- Configuración centralizada de idioma, tema, inicio, navegación, densidad de galería y bóveda, fotografía destacada, papelera pública y acceso a permisos Android.
-- Estadísticas de fotos/videos autorizados, tamaños conocidos y omisiones, espacio interno disponible y capacidad, índice público regenerable y miniaturas reutilizables en RAM.
-- Limpieza explícita de caché pública SmartIndex y miniaturas; no se recorren ni eliminan originales, archivos de bóveda, favoritos o preferencias.
-- Exportación/importación JSON v1 de siete preferencias visuales guardadas mediante selector Android (solicitud local-only), validación de esquema/tipos/valores/límite 16 KiB y confirmación previa a aplicar. No incluye medios, favoritos, permisos, PIN ni configuración de eliminación.
-- RC1 autorizada para cierre después de corrección WrongConstant de Lint. No se adjuntaron resultados individuales de aceptación ni informe completo de 92 advertencias. versionName 0.8.0 / versionCode 65. Compilar localmente y actualizar con la misma firma, sin desinstalar.
-- Pendientes: auditoría de rendimiento/seguridad/dependencias, compatibilidad Android/ABI, accesibilidad, revisión de advertencias Lint, pruebas completas de importación, almacenamiento y ciclo de vida. No se crean tags ni releases públicos ni se usa CI remoto.
-- Próxima etapa: v0.9.0 Performance & Security; RC1 pruebas de 1,000/10,000 archivos, RC2 optimización, RC3 privacidad/seguridad, RC4 dependencias/licencias, RC5 compatibilidad y actualizaciones, RC6 correcciones finales.
+## Funcionalidades
 
-## Cierre interno v0.7.0 — LUMEN Gallery Cleaner
+| Organización | Experiencia multimedia |
+|---|---|
+| Galería cronológica y álbumes | Visor de fotos, video y GIF/WebP |
+| Favoritos y álbumes fijados | Zoom, navegación por gestos y fondos |
+| Búsqueda por nombre, álbum, fecha, formato y tamaño | Temas claro, oscuro, AMOLED y sistema |
+| Índice local incremental y paginación Rust | Español e inglés, navegación adaptable |
 
-- Análisis explícito de toda la biblioteca multimedia pública autorizada, en segundo plano, sin acceder a la bóveda privada ni a conversaciones.
-- Detección de coincidencias por tamaño y SHA-256 completo sobre los bytes legibles por Android; agrupación con miniaturas, rutas, tipo y tamaño. No detecta similitud visual ni garantiza igualdad de metadatos ocultos.
-- Archivos grandes ordenados por tamaño, umbrales de 25/50/100/250/500 MiB.
-- Selección manual y masiva de copias adicionales: hasta 100 archivos por operación, favoritos excluidos de la selección masiva y conservación del archivo de alta más antigua si no hay favoritos. No se afirma que sea el original. Conserva al menos un miembro de cada grupo detectado. Revisión y confirmación explícitas, revalidación de identidad y hash de seleccionados y un miembro conservado, solicitud de papelera o eliminación a Android 11+. Android 10 permite analizar, no eliminar desde esta herramienta.
-- Para más de 100 copias, volver a analizar y seleccionar el siguiente lote. No hay cola automática ni eliminación en segundo plano. La estimación no garantiza espacio físico recuperable, especialmente si se usa papelera.
-- RC1 y RC1.1 aceptadas por el usuario para cierre; no se adjuntaron resultados completos de pruebas, tiempos de hash ni registros de compilación final. versionName 0.7.0 / versionCode 63. Compilar localmente y actualizar con la misma firma, sin desinstalar.
-- Pendientes: mediciones con bibliotecas grandes, permisos parciales/revocados, cambios externos durante el consentimiento, compatibilidad, accesibilidad y auditoría de seguridad. No se crean etiquetas ni releases públicos, ni se utiliza CI remoto.
-- Próxima etapa: v0.8.0 — LUMEN Local Experience: configuración centralizada, estadísticas de almacenamiento, gestión de caché, exportación/importación de preferencias. Sin cuentas ni servicios externos.
+| Herramientas de edición | Gestión local |
+|---|---|
+| Recorte, rotación y volteo | Renombrar, copiar, mover y compartir |
+| Filtros, color, curvas e histograma | Papelera pública (Android 11+) |
+| Inspector de metadatos | Limpiador de duplicados exactos |
+| Exportación no destructiva JPEG/PNG | Bóveda privada con PIN/biometría compatible |
 
-## Cierre interno v0.6.0 — LUMEN Photo Tools
+La edición pública no incluye los pesos neuronales Real-ESRGAN mientras se revisan sus derechos de redistribución. El resto del editor se conserva. La compilación debug privada mantiene esta función para desarrollo, no para distribución.
 
-- Editor no destructivo de fotografías estáticas públicas: rotación, volteo, recorte libre y seis proporciones fijas.
-- Ocho filtros más Original, intensidad regulable y siete ajustes globales de color.
-- Altas luces, sombras, blancos, negros, nitidez, textura, claridad, viñeta y reducción local de ruido de luminancia.
-- Curvas RGB y canales individuales con cinco puntos fijos en X; histograma de luminosidad y RGB sobre una muestra del recorte editado.
-- Inspector de metadatos de fotografías y videos, EXIF, contenedor/pistas y evidencia de nombres y carpetas WhatsApp/Business. Fecha inferida del nombre no equivale a captura ni envío. Sin recuperación automática de fechas ni acceso a conversaciones.
-- Exportación explícita JPEG calidad 95 o PNG sin pérdida a Pictures/Gallery RS Edited, sin sobrescribir originales. JPEG permite excluir metadatos de origen o conservar datos seleccionados de cámara/fecha sin GPS; PNG no conserva metadatos del original.
-- Procesamiento local SDR/sRGB; vista previa avanzada acotada, exportación a resolución de origen dentro de presupuesto dinámico de memoria, sin reducción silenciosa. Los efectos espaciales pueden variar con la escala; no es un revelador RAW/HDR.
-- RC4.2 integrada a main y RC4.3 autorizada para cierre por el usuario. No se adjuntaron resultados completos de aceptación RC4.3, mediciones ni registros de compilación final. versionName 0.6.0 / versionCode 60. Compilar localmente y actualizar con la misma firma, sin desinstalar.
-- Pendientes: recuperación de fechas individual/por lotes e historial, mediciones de memoria/latencia, equivalencia visual preview/exportación, accesibilidad, pruebas de permisos y compatibilidad ampliada. No se crean etiquetas ni releases públicos en este cierre interno.
-- Próxima etapa: v0.7.0 RC1 — Duplicate Detection, identificación exacta mediante hash, revisión manual; ninguna eliminación automática.
+## Rendimiento
 
-## Cierre interno v0.4.0 — Smart Organization
+Rust administra el catálogo y las consultas; Java integra MediaStore y la interfaz. Las instantáneas públicas verificadas de hasta 30,000 registros comparten filas, índices de orden y claves de búsqueda bajo demanda. Se conservan la paginación de 128 elementos y el procesamiento alternativo para catálogos mayores o acceso parcial.
 
-- Índice multimedia público SQLite local, reconciliación incremental desde Rust y validación de URI/generación/permisos actuales antes de presentar el catálogo.
-- Favoritos locales y álbumes fijados; independientes de los favoritos Android y de la bóveda.
-- Búsqueda por nombre, álbum, tipo, fecha, tamaño y 17 grupos de formato MIME.
-- Reutilización de instantáneas y miniaturas en RAM tras revalidación; la primera apertura con proceso cerrado requiere escaneo. No se garantiza una latencia determinada.
-- Paginación bajo demanda Rust/JNI de 128 fichas, hasta cuatro páginas decodificadas por consulta; índice compacto para mosaico, selección y visor. Rust todavía ordena el resultado completo y SQLite no ejecuta las consultas paginadas de extremo a extremo.
-- RC4 reportada funcionando y autorizada para fusión en main (c6bb357). No se adjuntaron registros completos de las 33 pruebas Rust ni mediciones de rendimiento de esta versión. Cierre interno condicionado a Docker y prueba de actualización, con misma firma y sin borrar datos.
-- Pendientes de arquitectura y verificación: paginación SQL integral y métricas en bibliotecas de 1,000/10,000 archivos, RAM, CPU, permisos revocados/parciales y matriz Android/ABI, a evaluar en v0.9.0 sin afirmar que ya están completados.
-- Próxima etapa tras aceptación final: v0.5.0 RC1 — Visual System, consolidar LUMEN existente sin reconstruir la interfaz ni alterar operaciones de archivos.
+Los benchmarks locales con 1,000 y 10,000 registros y comparaciones A/B están documentados en [Rendimiento](docs/PERFORMANCE.md). Miden procesamiento Rust en el host, no FPS ni memoria total de Android.
 
-## Cierre interno v0.3.0 — LUMEN File Management & Privacy
+## Instalación
 
-- Selección múltiple por toque y arrastre, compartir, renombrar, copiar y mover con validación de identidad, consentimiento y comprobaciones de integridad.
-- Bóveda privada local con PIN y autenticación del dispositivo, bloqueo al salir, búsqueda, mosaico, miniaturas cifradas en caché y visores compartidos. Los originales nuevos se guardan en el sandbox de la app sin cifrado adicional; formato antiguo cifrado compatible. Desinstalar o borrar datos puede destruir los archivos privados; no hay respaldo de medios ni recuperación de PIN garantizada.
-- Papelera pública Android 11+: restaurar, eliminar definitivamente, vaciar archivos accesibles y activar/desactivar desde la pantalla de Papelera. Desactivar no borra el contenido previo; las nuevas eliminaciones son definitivas con confirmación.
-- Reproductor compartido: doble toque izquierdo +10 s, pulsación mantenida izquierda 2× temporal, controles existentes.
-- RC4 refuerza identidad y publicación de copias, persistencia de directorios privados y pruebas locales. El usuario informó funcionamiento y autorizó continuar; no se adjuntó checklist RC4 de 22 puntos ni logs de Docker. No se considera auditada la matriz completa de dispositivos ni las interrupciones de almacenamiento.
-- Cierre de código versionName 0.3.0 / versionCode 38; actualizar APK con la misma firma, sin desinstalar ni borrar datos. Cierre de entrega interna condicionado a la compilación local y prueba de actualización. No tag ni release público.
-- Siguiente: v0.4.0 RC1 — Smart Index, índice Rust/SQLite local del catálogo público, incremental, sin revelar medios cuyo acceso se haya revocado. Bóveda independiente.
+- Android 10 (API 29) o superior; ARM64 y ARMv7.
+- La papelera requiere Android 11 o superior. Algunas funciones dependen de la versión y los permisos otorgados.
+- Consulta [Releases](https://github.com/AdolfoGu/Gallery-RS/releases) cuando la primera distribución esté publicada. Verifica el SHA-256 del archivo antes de instalar.
 
+**Si utilizaste una compilación de desarrollo:** el APK público tiene una firma diferente y no se instala como actualización de la versión debug. No desinstales ni borres datos antes de recuperar los archivos de la bóveda. Prueba la candidata en un dispositivo o perfil separado.
 
-## Compilar APK en Windows con Docker Desktop
+## Privacidad
 
-1. Abrir Docker Desktop en modo Linux y situarse en la raíz de un commit limpio de `main`. Sincronizar con `git switch main` y `git pull --ff-only origin main`.
-2. Ejecutar:
+- Sin cuentas, backend ni permiso INTERNET.
+- MediaStore y permisos de Android determinan qué archivos se pueden mostrar; el índice local no otorga permisos.
+- La bóveda usa almacenamiento privado sin respaldo y control de acceso mediante PIN/biometría compatible. Los registros actuales no se cifran individualmente; no protege frente a un sistema comprometido.
+- Las operaciones de eliminación requieren revisión explícita. El editor guarda copias y no sobrescribe originales.
+
+Consulta [seguridad](docs/SECURITY.md) y [compatibilidad](docs/COMPATIBILITY.md) para conocer límites y requisitos.
+
+## Compilación local
+
+Windows con Docker Desktop en modo contenedores Linux, Git y PowerShell.
+
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\compilar-android.ps1
+git clone https://github.com/AdolfoGu/Gallery-RS.git
+cd Gallery-RS
+powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/compilar-android.ps1 -PublicRelease -CreateReleaseKey -AuditOnline
 ```
-3. La primera preparación solicita aceptación de licencias del SDK. La imagen reutiliza JDK 17, Gradle 8.11.1, Android SDK 35, NDK 28.2.13676358 y cargo-ndk 4.1.2. No requiere instalar Rust ni Android Studio en Windows.
-4. Si todas las comprobaciones pasan, se generan `dist/android/Gallery-RS.apk` y `Gallery-RS.apk.sha256`. APK debug de prueba, no distribución pública. La clave debug persistente permanece en `%LOCALAPPDATA%\Gallery-RS\android-firma`; no subirla a GitHub. La compilación usa git archive HEAD; no incluye cambios locales ni fotos personales.
 
-Docker ejecuta pruebas Rust, pruebas JVM de identidad y mosaico, pruebas Python del verificador, Gradle assembleDebug y lintDebug, verificación de firma, alineación 16 KB, lista exacta de permisos, ZIP y arquitecturas ELF. Genera BUILD-INFO.txt con commit, imagen Docker, versiones y hash de Cargo.lock. La etiqueta base Rust sigue siendo móvil; se registra la imagen real para trazabilidad sin reconstruir la imagen validada. No reemplaza pruebas reales. Cargo.lock está versionado en core/Cargo.lock. Docker exige ese archivo, usa --locked durante pruebas/compilación y exporta una copia a dist/android/Cargo.lock. Toda compilación y validación se ejecuta localmente en Docker. No usar GitHub Actions ni otros runners remotos: el proyecto no dispone de minutos gratuitos de CI.
+La primera compilación pública crea una firma local persistente. En compilaciones siguientes omite `-CreateReleaseKey`. El APK candidato se genera en `dist/release/v1.0.0/`. Conserva la clave y contraseña en privado. Consulta la [guía de release](docs/RELEASE-v1.0.0.md) antes de distribuir. No se utiliza GitHub Actions.
 
-## Alcance acumulado hasta v0.3.0 — File Management & Privacy
-Catálogo MediaStore, miniaturas y caché en memoria, álbumes, búsqueda/filtros/orden, visor de fotos inmersivo con decodificación limitada a 3072 px de lado mayor y 6 megapíxeles, video integrado local con Media3 1.6.1, acceso parcial Android 14+. No incluye todavía favoritos ni SQLite persistente. Las operaciones destructivas descritas en las etapas siguientes se sujetan a confirmación y autorización de Android. RC2 incorpora identificación de álbumes por volumen y ruta, actualización observada de MediaStore, escaneo cancelable, estados de permisos diferenciados e invalidación de datos en segundo plano. RC3 agrega cancelación de miniaturas por celda y generación, caché adaptativa de 4–32 MiB, cola acotada, serialización del catálogo una vez por escaneo y ordenación Rust con claves precalculadas. El catálogo en memoria aún necesita pruebas con bibliotecas grandes; no es un índice persistente. Los logs de depuración GalleryRSPerf solo contienen duración y conteos, sin nombres ni rutas.
+## Documentación
 
-RC4 restaura búsqueda, filtros, álbum y posición de cuadrícula al recrear la actividad; conserva la posición al volver del segundo plano cuando hay acceso. Revalida el alcance de permisos antes de mostrar miniaturas o abrir imágenes. No almacena un índice persistente.
+- [Historial de cambios](CHANGELOG.md)
+- [Roadmap LUMEN](docs/LUMEN-Roadmap-9.5.md)
+- [Diseño](docs/DESIGN.md)
+- [Rendimiento](docs/PERFORMANCE.md)
+- [Privacidad y seguridad](docs/SECURITY.md)
+- [Dependencias y licencias](docs/LICENSE-REVIEW.md)
+- [Validación final](docs/RC8-FINAL-CANDIDATE.md)
+- [Publicación v1.0.0](docs/RELEASE-v1.0.0.md)
+- [Historial de desarrollo previo al cierre](https://github.com/AdolfoGu/Gallery-RS/blob/3ff5ec8b535063daa9c06d13046d8d9d03852c75/README.md)
 
-RC5 introduce barra compacta, búsqueda bajo demanda, filtros/orden mediante menú, navegación real Fotos/Álbumes (barra inferior vertical, lateral horizontal), cuadrícula adaptable con miniaturas cuadradas y portadas de álbum calculadas por Rust. Temas Sistema/Claro/Oscuro/AMOLED persistentes. RC1 adelanta agrupación por mes/año, mosaicos con teselas de tamaños distintos, foto destacada inicial cuando corresponde, y cinco densidades persistentes mediante pellizco o menú. Orden temporal por captura cuando disponible, con modificación como respaldo; orden por nombre conserva la secuencia alfabética sin encabezados de fecha. Favoritos, duración de videos y ajustes completos siguen pendientes. RC1.1 incorpora previsualización durante el pellizco, animación de posición y escala (220 ms), ajuste suave (180 ms) y reutilización de miniaturas. RC1.2 incorpora visor negro a pantalla completa, barra superpuesta ocultable por toque, detalles de solo lectura (nombre, álbum, MIME, resolución, tamaño y fecha disponibles), indicador de carga y estado de error. La vista previa conserva proporciones y limita memoria; no cambia el archivo original. El regreso normal mantiene la posición de la galería. RC2 añade zoom focal de 1x a 5x sobre la vista previa, doble toque animado, desplazamiento acotado, navegación lateral por fotografías del resultado actual (omite videos), controles anterior/siguiente y contador. Al recrear la actividad se intenta recuperar la misma URI únicamente desde el catálogo nuevamente autorizado; el zoom se reajusta al tamaño de pantalla. El visor se cierra al invalidar acceso o pasar a segundo plano. No se modifica el archivo original. RC2.1 mantiene la foto anterior visible hasta decodificar la siguiente y anima ambas en direcciones opuestas durante 260 ms; sin capturas de pantalla, respeta animaciones desactivadas y limita la transición a dos imágenes decodificadas. Se bloquea una nueva navegación mientras carga o anima. Añade filtro visible Todo/Fotos/Videos junto al contador en Fotos y dentro de álbumes; usa el mismo filtro Rust que el menú existente.
+## Licencia
 
-RC3 usa Media3/ExoPlayer 1.6.1 con fuente progresiva ContentDataSource local, controles LUMEN, barra de tiempo, saltos de 10 segundos, pausa, silencio y error de formato. Libera el reproductor al cerrar o invalidar acceso; al recrear recupera video autorizado y posición en pausa. Sin servicio de reproducción ni red; elimina permisos de red heredados. AndroidX añade únicamente el permiso interno de firma DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION, incluido en la lista exacta del verificador. La primera compilación descarga dependencias Maven en Docker. Formatos y códecs dependen del dispositivo; no se añade soporte universal ni reproducción en segundo plano.
-
-RC4 usa ImageDecoder/AnimatedImageDrawable de Android para GIF y WebP animados, con reproducción en bucle, pausa/reanudación, zoom y navegación del visor. Limita la resolución animada a 1280 px y un megapíxel por cuadro decodificado; no garantiza un límite total de memoria del decodificador. Si falla la decodificación de drawable, intenta vista estática; si también falla, muestra error. Detiene animaciones al cambiar de imagen, perder visibilidad o cerrar. Sin dependencias ni permisos nuevos.
-
-RC1 añade selección por pulsación larga en Fotos y dentro de álbumes, toque para marcar/desmarcar, seleccionar todo el resultado actual, cancelar, contador y compartir individual/múltiple mediante ACTION_SEND/ACTION_SEND_MULTIPLE y ClipData con permiso de lectura temporal. Un máximo de 100 archivos por envío (sin truncar silenciosamente); se pueden seleccionar más y reducir la selección antes de compartir. Se cancela la selección al cambiar de vista, actualizar catálogo, perder acceso o pasar a segundo plano. El visor de fotos permite compartir la imagen actual. No copia ni modifica archivos, no elimina nada, no añade permisos ni dependencias. El cierre 0.2.0 con versionCode 16 no se reportó por separado antes de avanzar por solicitud del usuario.
-
-RC1.1 conserva las miniaturas ya renderizadas mientras el selector nativo de compartir cubre parcialmente la actividad; suspende cargas, cancela tareas pendientes y vuelve a validar el catálogo al regresar. Si la actividad se oculta por completo, limpia el contenido. Desde el visor recupera la misma imagen autorizada al volver; la selección se limpia al reescanear. Añade arrastre de un dedo sobre miniaturas en modo selección, sin desmarcar las ya seleccionadas, con desplazamiento automático en bordes. Para desplazarse sin marcar, iniciar fuera de una miniatura; el pellizco sigue disponible cuando no se está arrastrando. Icono de compartir redibujado. Sin nuevos permisos o dependencias.
-
-RC2 añade menú contextual Renombrar (un archivo, extensión conservada, confirmación y consentimiento de Android 11+, Android 10 con RecoverableSecurityException) y Copiar a álbum (hasta 100 archivos por operación, Pictures/ o Movies/ del almacenamiento interno; separa tipos si se seleccionan ambos). Copia mediante nueva fila MediaStore IS_PENDING, sufijo único, verificación SHA-256 y tamaño de bytes legibles antes de publicar; nunca modifica ni elimina el origen al copiar. Android puede ocultar información EXIF al leer sin permiso de ubicación; no se garantiza copia forense ni fechas del sistema de archivos idénticas. Cancelar detiene copias pendientes, conserva copias ya publicadas; limpieza de fila pendiente de mejor esfuerzo. Renombrar comprueba colisiones visibles, MediaStore resuelve otras colisiones y devuelve el nombre real. Mover pasa a RC2.1; no se agrega permiso ni dependencia. Probar inicialmente solo archivos de prueba.
-
-RC2.1 adelanta una mejora solicitada por el usuario: menú voluntario Gestión multimedia avanzada (Android 12+). Declara MANAGE_MEDIA y ACCESS_MEDIA_LOCATION; solo solicita metadatos mediante acción explícita, después abre ajustes de administración multimedia. No utiliza coordenadas EXIF ni permisos de ubicación en tiempo real. Primero intenta renombrar con acceso existente; si Android exige escritura, usa createWriteRequest y resultado de autorización, incluso con MANAGE_MEDIA. El sistema puede seguir mostrando confirmaciones según versión, fabricante, permisos y archivo. Elimina la segunda confirmación interna redundante. Rechazar los accesos mantiene flujo normal. No MANAGE_EXTERNAL_STORAGE, no Internet. Mover pasa a RC2.2; no se han modificado archivos reales durante el desarrollo.
-
-RC2.2 añade menú de renombrar/copiar/mover en el visor de imagen y video y en selección, con destinos existentes compatibles por ruta y volumen o álbum nuevo. Mover usa RELATIVE_PATH con autorización de escritura por lote en Android 11+, dentro del mismo volumen; no copia ni elimina el origen. Android 10 conserva renombrar y copiar. Destinos DCIM/Pictures y Movies para video; se excluyen rutas no compatibles y álbum de origen al mover. Álbum nuevo mixto en Pictures; se materializa al guardar el primer archivo. Copia verificada SHA-256 y sufijo único; colisión visible al mover detiene el lote; MediaStore puede ajustar nombres por conflictos no visibles. Operaciones parciales informadas; al mover desde un álbum se vuelve a la galería. Renombrar intenta recuperar el visor cuando la URI sigue en los resultados autorizados. No nuevos permisos/dependencias ni CI. Probar con archivos desechables.
-
-RC2.3 incorpora bóveda privada experimental: PIN de 6–12 dígitos, PBKDF2-HMAC-SHA256 (600000 iteraciones), clave aleatoria AES-256-GCM, envoltura ligada a Android Keystore y acceso opcional mediante BiometricPrompt con clave de autenticación por uso en Android 11+. Android 10: PIN. Metadatos y contenido cifrados, directorio noBackup privado, sin exportación, pantalla protegida, bloqueo al salir, espera tras intentos fallidos. Vista de fotos estática y video local desde memoria, máximo 24 MiB por archivo/20 por lote. Importa COPIAS; los originales siguen visibles. No usar contenido importante: no hay restauración/exportación ni movimiento real todavía; borrar datos/desinstalar pierde la bóveda. Se añade USE_BIOMETRIC; no red ni permisos amplios. No auditoría criptográfica independiente.
-
-## Permisos en el primer inicio
-En una instalación nueva sin acceso multimedia, Gallery RS solicita automáticamente los permisos de lectura mediante el diálogo del sistema. Si se concede acceso parcial o se rechaza, no vuelve a solicitarlo automáticamente; Gestionar acceso permite solicitarlo manualmente. Si Android ya no muestra el diálogo, habilitar los permisos desde Ajustes del sistema. En actualizaciones con acceso existente no se vuelve a solicitar. No se requiere acceso a todos los archivos.
-
-## Validación
-- Permisos completos/parciales/negados/revocados, Android 10, 13 y 14+ cuando estén disponibles.
-- Álbumes, fotos/videos, búsqueda, orden, rotación, apertura, bibliotecas vacías y grandes.
-- Instalar en ARM64; registrar tiempos y memoria. No confundir éxito de compilación con validación funcional.
-
-## Dirección de producto
-- [Backlog y criterios de aceptación](docs/BACKLOG.md).
-- [Sistema visual LUMEN](docs/DESIGN.md).
-- RC1–RC5: núcleo, permisos, rendimiento, estabilidad e interfaz LUMEN. v0.2 visor multimedia y gestos; v0.3 gestión segura; v0.4 organización e índice Rust; v0.5 diseño; v0.6–0.8 funciones locales; v0.9 auditoría; v1.0 publicación.
-
-Licencia MIT para nuestro código original; sin recursos ni código de QuickPic.
-
-RC2.3.1: comprobación explícita API 30 para Lint, opciones separadas de huella fuerte y credencial del sistema, AAD del descifrado biométrico después de la autorización, resultado diferido hasta onResume si el diálogo pausa la actividad; onStop limpia la sesión. Diagnóstico por código de Android o clase de excepción, sin registrar PIN ni claves. Formato, PIN, claves maestras y registros existentes sin cambios; recompilar y volver a configurar huella desde el PIN si es necesario.
-
-### RC2.4 — Álbum privado
-Por petición del usuario, las nuevas copias se guardan sin cifrado adicional de contenido en el directorio interno noBackupFilesDir de la aplicación, sin MediaStore ni proveedor exportado. PIN y autenticación del teléfono siguen protegiendo la interfaz; no protegen frente a root, acceso privilegiado, depuración de APK debug o extracción de datos fuera del aislamiento de Android. Se conservan registros .vlt anteriores y su cifrado. Importación y recuperación por bloques de 128 KiB, contadores long y SHA-256, sin límite artificial de 24 MiB para archivos nuevos; soporte de 2 GB objetivo pendiente de prueba real y espacio disponible. Video nuevo desde archivo local privado. Recuperación publica copia en álbum compatible del almacenamiento interno, existente o nuevo, con IS_PENDING y verificación; conserva tanto el archivo privado como el original público. El traslado real y retiro del original se difieren a RC2.5 tras validar la recuperación. Borrar datos o desinstalar elimina el álbum privado; no usar archivos únicos o importantes. No nuevos permisos/dependencias/CI.
-
-RC2.5: mover a bóveda (Android 11+, lectura de bytes originales con setRequireOriginal, copia y comprobación de original y destino, solicitud createDeleteRequest de Android); si falta autorización o falla verificación se conservan los originales. Copiar o mover fuera tras verificar publicación pública. La comprobación previa no hace atómica la retirada frente a modificaciones externas concurrentes. Mosaico privado, tema LUMEN, búsqueda, filtro, densidad por menú, ZoomPhotoView con gestos y animación para archivos nuevos; reproductor LumenVideoDialog compartido. Registros cifrados antiguos conservados, fotos antiguas vista estática y sin miniaturas; Android 10 solo copia a bóveda. Sin red, nuevos permisos o CI. Pruebas con archivos desechables; sin auditoría independiente. No es aún paridad de timeline mensual, selección múltiple interna o edición.
-
-RC2.5 añade pellizco para ajustar densidad del mosaico privado (no timeline animado idéntico al público). Si se interrumpe la retirada privada y todavía existe su contenido, se intenta recuperar el registro al siguiente desbloqueo. El traslado público depende de la autorización de Android y requiere lectura sin redacción de metadatos; si falla se conservan las copias.
-
-RC2.5.1: rediseño integral visual de la bóveda: acceso centrado y adaptable, PIN y estados inline, autenticación nativa conservada, toolbar compacta con bloqueo, buscador y filtros, mosaico limpio con placeholders/miniaturas, densidad privada persistente, estados vacíos/carga, visor inmersivo y controles privados del reproductor compartido. Sin cambios en VaultStore ni permisos. RC2.5 no tiene checklist completo reportado; no asumir validación de movimientos. Probar con archivos desechables.
-
-RC2.5.2: iguala la bóveda al encabezado de la galería (52 dp, búsqueda bajo demanda, filtro compacto y contador), mismos márgenes, tipografía, tema nativo y mosaico temporal de tamaños variables. Ambos usan LumenMosaic para distribución y geometría; la bóveda usa el mismo patrón de pellizco focal y transición de densidad, con preferencia independiente. Agrupación y orden por fecha de incorporación (mtime privado; captura original no disponible en todos los registros) o nombre. Se conserva desbloqueo con respaldo compatible, privacidad, visor, reproductor y transferencias. No se agregan permisos ni CI. Pendiente compilación y pruebas en ambos mosaicos; no paridad de selección múltiple interna.
-
-RC2.5.3: al abrir una nueva instancia de la bóveda, si el acceso del teléfono está configurado en Gallery RS y Android ofrece biometría fuerte, se solicita autenticación biométrica automáticamente una sola vez al estar la actividad visible y enfocada. Cancelar, fallar, bloquear manualmente o volver del fondo no dispara otro diálogo automático en esa instancia; el PIN y la autenticación manual siguen disponibles. Android 10 y dispositivos sin biometría fuerte conservan el acceso existente. Sin modificaciones al almacenamiento, claves, permisos ni CI.
-
-RC3: selección por arrastre compartida LumenSelectionDrag, selección múltiple privada, renombrar conservando extensión y evitando colisiones (incluye formato antiguo), copia/movimiento por lote fuera de bóveda con álbum existente/nuevo y verificación por archivo. Eliminar en galería usa papelera MediaStore Android 11+; no se implementa todavía interfaz de restauración ni borrado definitivo público. Android 10 no ofrece esa acción. Eliminar en bóveda es definitivo previa confirmación; no exporta a papelera pública. Máximo 100 por operación; lotes no atómicos, se informa resultado parcial. Sin permisos nuevos ni CI. Usar archivos desechables.
-
-RC3.1: usuario confirma RC3 en orden. Acceso directo de eliminar junto a Compartir en la selección pública (Android 11+), y junto a Seleccionar todo en la selección privada. Ambos reutilizan confirmaciones, límites y operaciones existentes. Sin cambios en almacenamiento, permisos ni CI. Restauración pública dentro de Gallery RS sigue pendiente.
-
-RC3.2: usuario confirma RC3.1 funcionando y reporta miniaturas privadas lentas/repetidas al hacer scroll. Caché de RAM adaptable 8–48 MiB, tamaño común 384 px, dos trabajadores, solicitudes agrupadas por ID, cancelación al reciclar y precarga limitada en reposo. Caché de miniaturas comprimidas cifrada AES-GCM dentro del directorio privado sin respaldo (48 MiB / 1200 entradas, límite de 512 KiB por entrada), expulsión LRU aproximada por fecha, eliminación al retirar el archivo. RAM y trabajos se limpian al bloquear; no se modifica el cifrado ni el contenido de originales. Videos legados cifrados conservan placeholder. Pendiente pruebas locales; no CI.
-
-RC3.3: usuario confirma RC3.2 funcionando. Reproductor LumenVideoDialog compartido: doble toque en mitad derecha avanza 10 segundos limitado a duración; pulsación larga derecha activa 2× durante reproducción y restaura velocidad previa al soltar/cancelar, perder foco, pausar, terminar, fallar o cerrar. Indicador visual; toque simple alterna controles; controles y barra de progreso no usan gestos. Aplicable a galería y bóveda sin tocar almacenamiento, permisos ni CI. Validación local pendiente.
-
-RC3.3 validada 8/8 por el usuario en ambas galerías. RC3.3.1 mueve ambos gestos a la mitad izquierda física de la pantalla: doble toque +10 s y mantener pulsado 2×, con indicadores a la izquierda. La mitad derecha conserva el toque de controles sin esos gestos. No cambia la dirección del avance ni los botones. Papelera pública (RC3.4) pendiente, sin implementación publicada. Sin CI.
-
-RC3.4: RC3.3.1 confirmada por el usuario. Papelera pública desde menú (Android 11+), consulta MediaStore MATCH_ONLY en volúmenes montados con permisos existentes; miniaturas si el proveedor las permite, fecha de caducidad, detalle, selección por arrastre, restauración y eliminación definitiva mediante autorización Android. Lotes hasta 100; vaciar papelera visible hasta 2000 por solicitud, sin borrar parcialmente por defecto. Revalidación de identidad y estado antes de solicitar consentimiento. La bóveda queda independiente; sin permisos nuevos ni CI. Pendiente compilación y pruebas de dispositivo.
-
-RC3.4.1: usuario confirma funcionamiento de RC3.4 tras corrección de compilación. Menú principal > Uso de papelera: activado por defecto, persistente. Activado utiliza createTrashRequest; desactivado utiliza createDeleteRequest para nuevas eliminaciones públicas, individuales y masivas, con confirmación explícita y autorización Android. El menú Papelera sigue disponible para archivos anteriores; no se vacía al desactivar. Android 10 conserva comportamiento previo (sin estas operaciones públicas). La bóveda y transferencias quedan intactas. Sin permisos, dependencias ni CI nuevos. Pendiente validación local.
-
-RC3.4.2: el usuario confirma RC3.4.1 funcionando y solicita mover el ajuste al interior de Papelera. El menú principal conserva una sola entrada Papelera; la pantalla incluye interruptor Usar papelera, explicación del modo y confirmación al desactivar. El mismo valor public_trash_enabled persiste, incluso si la papelera está desactivada. Sin cambios en las operaciones de archivos ni en la bóveda. Pendiente compilación y validación local.
-
-RC4: RC3.4.2 confirmada funcionando. Se refuerza la identidad pública (URI, nombre, tipo, ruta, volumen, tamaño, fecha y generación API30+) a través del catálogo Rust; revalidación antes de renombrar, copiar/mover o eliminar y antes de retirar originales por movimiento a bóveda. Copias privadas sincronizan directorios antes de permitir retiro. Si publicar una fila MediaStore devuelve un resultado ambiguo, se conserva en vez de borrarla automáticamente. Configuración de bóveda no se reinicia si hay registros interrumpidos. Tests JVM de identidad y mosaico se integran al Docker local. No se agregan permisos ni CI. Quedan pruebas reales de denegación, acceso parcial, interrupción, espacio insuficiente, 2 GB y versiones Android; la ventana entre revalidación y consentimiento del proveedor no puede hacerse atómica. No se garantiza recuperación tras desinstalar ni cifrado adicional de originales nuevos.
-
-## v0.4.0 RC1 — LUMEN Smart Index
-Índice desechable SQLite privado en noBackupFilesDir, sin contenido multimedia, miniaturas ni datos de la bóveda. Android SQLite almacena metadatos; Rust decide qué URI/generación requiere actualización y conserva consultas/orden/álbumes. En Android 11+ con acceso completo, cada escaneo consulta las URI y generaciones actualmente visibles, comprueba versión/generación del proveedor por volumen y zona horaria, reutiliza solo filas coincidentes, obtiene metadatos de cambios en lotes de 200, elimina filas ausentes y actualiza SQLite transaccionalmente. Lectura SQLite en páginas de 512. No se muestra una instantánea persistente antes de validar el acceso; acceso parcial, permisos por tipo, API29 y fallos del índice usan escaneo normal y descartan la caché. La UI conserva el catálogo completo en memoria: paginación real de la interfaz y consultas SQL filtradas quedan para una etapa posterior. No se garantiza mejora de tiempo sin medir. Logs GalleryRSPerf contienen solo duraciones y conteos. Sin dependencias o permisos nuevos, ni CI. Pendiente Docker y dispositivo.
-
-RC1 follow-up: cold or fully changed collections read metadata in a single query per collection; partial changes use groups of up to 200 IDs. SQLite secure_delete setting is executed as a result-producing PRAGMA through a cursor. Same safety checks and fallback.
-
-## v0.4.0 RC2 — LUMEN Favorites & Startup
-Tercera pestaña Favoritos, acciones de agregar/quitar en visor de foto/video y selección múltiple, indicador de corazón; álbumes fijados por pulsación larga, se ordenan antes de los demás. Preferencias privadas independientes del índice desechable; favoritos identificados por URI y fecha de incorporación MediaStore, sin nombres ni copias de medios, se muestran solo en catálogo actualmente autorizado. Cambio de URI/fecha de incorporación puede perder asociación; no se sincroniza con favoritos del sistema ni bóveda. Se invalida la carga útil del índice una vez para añadir date_added. Tema de lanzamiento con icono LUMEN en Android 10/11 y splash nativo Android 12+; interfaz con estado visible de carga, vacío o error, sin espera artificial ni mostrar caché no autorizada. Logs first_frame_ready_ms (pre-draw, no tiempo total de inicio) y scan/index/query_ms. No se garantiza reducción de latencia sin medir. No añade ocultar álbumes, paginación UI, permisos, dependencias ni CI. Pendiente pruebas locales.
-
-
-## v0.4.0 RC3 — LUMEN Advanced Search
-Desde Filtros y orden > Búsqueda avanzada: combinar nombre/álbum, tipo de medio, fecha (hoy, últimos 7/30 días, este año) y tamaño (menos de 1 MiB, 1–<10 MiB, 10–<100 MiB, 100 MiB o más). Rangos de fecha en zona horaria local, captura o modificación como respaldo; tamaño MediaStore en bytes; valores desconocidos excluidos solo al activar el filtro correspondiente. Los filtros operan sobre Fotos, contenido de álbumes y Favoritos; las tarjetas de álbum mantienen totales globales. Se conserva el filtro al cambiar de sección y rotar, no tras cerrar el proceso; limpieza desde menú. Sin cambios en bóveda, permisos, dependencias o CI. Tres pruebas Rust adicionales; pendiente compilación y validación local.
-
-
-## v0.4.0 RC3.1 — LUMEN Format Search
-Añade formato multimedia en Búsqueda avanzada con 17 grupos MIME predefinidos (JPEG/JPG, PNG, WebP, GIF, HEIC/HEIF, AVIF, BMP, TIFF, DNG, MP4/M4V, MOV, MKV, WebM, AVI, 3GP/3G2, MPEG y WMV). No infiere el formato a partir de la extensión; los formatos no incluidos se muestran con Cualquier formato. Combina filtros en Rust sin modificar los archivos. Conserva el estado al rotar y no altera la bóveda. Pendiente validación local. La paginación real del catálogo en la interfaz permanece pendiente antes del cierre de v0.4.0.
-
-
-## v0.4.0 RC3.2 — LUMEN Resume Stability
-Mantiene miniaturas públicas en RAM dentro de la instantánea del proceso, no de la Activity. Solo se conectan a la UI después de un censo nuevo con coincidencia exacta de URI/generación y versión del proveedor/volúmenes/zona horaria; acceso parcial y revocado no reutilizan imágenes. Cambios globales del proveedor no invalidan una instantánea si las filas visibles coinciden y la época permanece estable durante el escaneo. Reintenta una vez carreras transitorias sin borrar SQLite; otros errores conservan el fallback. Hasta dos consultas filtradas pequeñas se memorizan por instantánea. Los cierres reales del proceso siguen requiriendo carga inicial. Registra scan_reason, index_memory_hit, index_retry, thumb_cache_bytes y métricas existentes, sin nombres ni rutas. Sin caché de imágenes en disco, permisos nuevos ni CI; paginación pendiente.
-
-
-## v0.4.0 RC4 — LUMEN Catalog Pagination
-Rust conserva el resultado ordenado de cada consulta en una sesión nativa. Java recibe el índice compacto (URI, mes, si es imagen) y los álbumes; solicita fichas completas en páginas de 128 elementos por JNI y conserva hasta 4 páginas decodificadas por resultado. Primera página preparada en el trabajador de catálogo; páginas siguientes solicitadas bajo demanda desde la UI, sin I/O de disco en esa llamada. El visor y Seleccionar todo consultan el índice global, incluso más allá de las páginas cargadas. La sesión nativa se libera mediante referencia fantasma cuando ya no tiene propietarios Java. La caché de catálogo y miniaturas revalidadas se conserva; los permisos siguen siendo autoridad. No es paginación SQL de extremo a extremo: el índice persistente, la entrada JSON y el resultado ordenado completo aún existen en memoria nativa/Java según su función. Se medirán CPU, RAM y latencia en el dispositivo; sin permisos, dependencias ni CI nuevos. Tres pruebas Rust añadidas; compilación y validación pendientes.
-
-
-## v0.5.0 RC1 — LUMEN Visual System
-Paleta y controles nativos compartidos por galería, bóveda, papelera y visores: colores Sistema/Claro/Oscuro/AMOLED, encabezados, campos de búsqueda, botones iconográficos, superficies y navegación seleccionada. Estado vacío de Favoritos con icono y orientación; sin mezclar favoritos del sistema o bóveda. Reproductor con control central destacado consistente en ambos contextos. No altera índice, paginación, operaciones, permisos, datos, gestos, autenticación ni almacenamiento. Prueba JVM de tokens y contraste de pares principales añadida al Docker local. RC2 personalización/adaptabilidad y RC3 localización/accesibilidad completa quedan pendientes.
-
-
-## v0.5.0 RC2 — LUMEN Customization
-Menú > Personalizar apariencia: tema existente, sección de inicio (Fotos/Álbumes/Favoritos), navegación automática o siempre inferior, densidad pública y foto destacada pública. Un solo diálogo reemplaza Tema; los cambios son locales y solo se guardan al aplicar. Se conserva la sección/restauración de Activity al cambiar apariencia; la preferencia de inicio se usa al crear una Activity sin estado restaurado. Auto usa barra lateral en horizontal o ancho de 600 dp o más; los mosaicos público/privado amplían columnas en pantallas anchas y no muestran hero en ellas. La bóveda conserva su densidad y controles independientes. No se altera la autorización, índice, archivos, almacenamiento ni dependencias. Prueba JVM de reglas de preferencias y layout integrada al Docker local. Ajustes centralizados siguen reservados a v0.8.0; RC3 accesibilidad/idiomas después de validar RC2.
-
-
-## v0.5.0 RC3 — LUMEN Accessibility
-Idioma local Español (predeterminado), Inglés o idioma del dispositivo (inglés/español; otros idiomas usan español). Recursos Android bilingües para navegación, apariencia, filtros, estados principales, bóveda, papelera y visores; quedan textos de operaciones, errores y detalles por migrar/revisar antes del cierre. Locale de interfaz por Activity sin cambiar el locale global ni los valores internos de filtro o metadatos persistentes. Encabezados semánticos, botones enfocables, etiquetas asociadas a selectores y navegación con altura flexible. Nueva prueba JVM de política de idioma. Pruebas con TalkBack, teclado, fuentes grandes, contraste integral y traducción restante aún pendientes. Sin nuevos permisos, dependencias o CI.
-
-
-## v0.5.0 RC3.1 — LUMEN Viewer Favorites
-Corazón directo en barra inferior del visor de fotos (junto a navegación) y cabecera del reproductor de video público. Contorno cuando no favorito, relleno con acento LUMEN cuando sí. Reutiliza OrganizationStore y la identidad autorizada URI/fecha de alta; no modifica archivos ni favoritos de Android. Mantiene el visor abierto al quitar un favorito, incluso desde la pestaña Favoritos; refresca el catálogo en memoria al cerrar sin lanzar un censo por la acción. Menú existente usa el mismo cambio y actualiza el icono. El estado cambia al navegar entre fotos y se deshabilita durante carga o identidad no disponible. Bóveda excluida. Etiquetas ES/EN. Esta entrega no completa la traducción pendiente ni la validación de accesibilidad de RC3.
-
-
-## v0.6.0 RC1 — Photo Transform
-Editor de vista previa local, desde el botón lápiz del visor público de fotografías estáticas compatibles. Rotación de 90° izquierda/derecha, volteos horizontal/vertical y restablecimiento; composición ortogonal exacta en coordenadas de pantalla. Reutiliza bitmap acotado del visor y aplica matriz de ajuste sin generar un segundo bitmap ni escribir archivos. Cerrar descarta cambios; pérdida de acceso, segundo plano y recreación cierran el editor. No edición de animaciones, videos ni bóveda en RC1. RC2 recorte, RC3 EXIF y RC4 guardar copia. Nueva prueba JVM de composición y ajuste. Sin permisos, dependencias ni CI nuevos. Pendientes v0.5: traducción de operaciones/errores, TalkBack, texto grande y cierre formal; no se afirma cumplimiento completo.
-
-
-## v0.6.0 RC2 — Photo Crop
-Marco de recorte ajustable por cuatro esquinas y arrastre interior, proporciones libre/original/1:1/4:3/3:4/16:9/9:16, cuadrícula de tercios y vista previa de recorte sin bitmap adicional. Coordenadas normalizadas de la imagen orientada; rotaciones/volteos trasladan el marco y las proporciones horizontal/vertical se intercambian al girar. La elección de proporción encaja dentro del marco actual; restablecer recupera imagen completa y transformación original. Controles desplazables y distribución lateral en horizontal. Solo vista previa pública estática; no guardar ni modificar original, sin acceso a bóveda. Prueba JVM de límites, proporciones y transformaciones añadida; compilación y pruebas de dispositivo pendientes. EXIF y exportación quedan en RC3/RC4.
-
-
-## v0.6.0 RC3 — EXIF Manager
-Botón información en editor de fotos estáticas: lectura asíncrona EXIF con android.media.ExifInterface sobre flujo normal MediaStore, fabricante/modelo/fecha/apertura/ISO/exposición/focal/lente/dimensiones/orientación y estado de visibilidad GPS. No muestra coordenadas, no usa require-original ni solicita permisos nuevos. Campos pueden faltar o estar ocultos; no afirma ausencia de GPS. Política de futura copia por sesión: no conservar metadatos del original (predeterminada) o lista explícita de datos de cámara/fecha sin GPS, orientación antigua ni bloques opacos. RC3 solo consulta y configura intención; todavía no escribe ni exporta. RC4 aplicará política, revalidará origen y dimensiones y guardará copia. Prueba JVM de allowlist añadida. Compilación y pruebas de teléfono pendientes, sin CI.
-
-
-## v0.6.0 RC3.1 — Metadata Recovery
-Inspector de lectura bajo demanda desde información de visor público de foto/video. MediaStore fresco (identidad, nombre, MIME, carpeta, tamaño, dimensiones, fechas indexada/alta/modificación), cabecera de imagen sin decodificar píxeles, EXIF ampliado (software, digitalización, fecha EXIF, offset, flash, balance, exposición, color), contenedor de video y pistas mediante MediaMetadataRetriever/MediaExtractor (fecha declarada, duración, bitrate, rotación, FPS, fotogramas, códecs, audio). GPS solo visibilidad, no coordenadas. Detecta patrones de nombre Android IMG/VID-YYYYMMDD-WA#### y WhatsApp Image/Video YYYY-MM-DD de exportación, y carpetas WhatsApp/Business. Fecha del nombre inferida, no captura ni mensaje ni hora, no se inventa timestamp. No cambia orden, archivos o EXIF, no chats ni acceso privado; no nuevos permisos/dependencias. Lectura parcial si formatos/Android restringen datos. RC3 política de exportación se conserva. RC4 exportación sigue pendiente. Prueba JVM de detección de nombres y fechas agregada; Docker/teléfono pendientes.
-
-
-## v0.6.0 RC4 — Save Edited Copy
-Guardar copia explícita JPEG calidad 95 (fondo blanco si transparencia) o PNG sin pérdida, en Pictures/Gallery RS Edited con UUID. Decodificación de origen, transformación y recorte en píxeles, sin reducción silenciosa; límite de 24 MP y presupuesto dinámico de memoria (puede ser inferior). PNG elimina metadatos de origen; JPEG aplica política de quitar metadatos o lista de cámara/fecha sin GPS. MediaStore IS_PENDING, verificación de dimensiones, formato y presencia/ausencia de etiquetas JPEG, revalidación de identidad antes de publicación. Cancelación/segundo plano limpia fila pendiente cuando posible; publicación incierta se informa sin borrar una copia posiblemente publicada. No se modifica el original. Recuperación individual/por lotes de fechas diferida. RC3/RC3.1 incluidas sin validación separada; Docker y dispositivo pendientes.
-
-
-## v0.6.0 RC4.1 — Photo Editor Visual Polish
-After RC4 functional acceptance, refine only the editor presentation: grouped Crop/Transform/Metadata tabs, persistent primary Save Copy, dark LUMEN tokens, vector icons, compact preview dimensions, reset, adaptive scroll/landscape rail, one format confirmation dialog. Original export engine and metadata/crop operations unchanged. Local visual/build regression pending.
-
-
-## v0.6.0 RC4.2 — Photo Color
-Eight global color presets plus Original, adjustable intensity and manual exposure (component gain), brightness, contrast, saturation, warm/cool, green/magenta tint and fade. Shared 4x5 color matrix for canvas preview and full-resolution JPEG/PNG export, alpha retained, no extra pixel buffers. Presets and manual values combine with bounded controls; original comparison disables color only, not geometry. Global reset clears color and geometry; manual reset keeps preset. Scrollable five-tool navigation. Global sRGB approximation, not RAW development, selective tone curves, sharpening or HDR. Device/build tests pending; no new permissions/dependencies/CI.
-
-
-## v0.6.0 RC4.3 — Advanced Photo Studio
-RC4.2 user-approved and merged. Advanced tonal controls (highlights, shadows, whites, blacks), detail (sharpen, texture, clarity, luminance noise reduction), light/dark vignette, piecewise linear RGB and R/G/B curves with five fixed horizontal points and adjustable output, and sampled 256-bin luminance/RGB histogram of the edited crop. Shared tonal and row-window spatial processing after global color and geometry; preview asynchronous with a software source capped to 960 px and 650k pixels, debounce/cancellation; full-resolution export retains RC4 memory limits. Crop framing shows global color until preview crop or other tabs. Spatial effects approximate at preview resolution and may differ at full size. SDR/sRGB, no RAW/HDR or AI denoising; noise reduction is local luminance smoothing, not dedicated chroma noise correction. No source writes, additional permissions, dependencies or remote CI. Validation pending.
-
-
-## v0.7.0 RC1 — Gallery Cleaner (entrega unificada)
-Acceso desde menú principal. Analiza bajo demanda la biblioteca multimedia pública autorizada completa, sin importar filtro/álbum, en segundo plano. Revalida identidad y agrupa por tamaño; SHA-256 completo en candidatos, longitud exacta, revalidación antes/después. Coincidencias de bytes legibles por Android, no similitud visual ni garantía de EXIF oculto idéntico. Grupos con nombres, ruta, tipo, tamaño y miniaturas de muestra; archivos grandes ordenados por tamaño con umbrales 25/50/100/250/500 MiB. Selección explícita vacía al comenzar, máximo 100, al menos un miembro conservado por grupo detectado, revalidación y hash de seleccionados y un miembro conservado antes de solicitar papelera/eliminación a Android 11+. Android 10 solo análisis. Respeta ajuste de papelera y confirma antes de continuar; el sistema puede omitir su diálogo según permisos. No acceso a bóveda ni chats, eliminación automática, permisos nuevos ni CI. Resultados en RAM, se descartan al cerrar/pausar/invalidar; escaneo completo puede tardar por tamaño/volumen. La estimación de copias adicionales no garantiza espacio físico recuperable, especialmente en papelera. JVM y dispositivo pendientes.
-
-
-## v0.7.0 RC1.1 — Bulk Duplicate Selection
-User reported remaining RC1 functionality validated, requested easier selection for more than 200 files. Explicit Select copies button marks at most 100 extra copies in a deterministic batch across detected groups. All favorite entries are excluded from bulk selection; when none are favorites, retain earliest MediaStore date_added (not proof of original). Manual review/changes and existing keep-one, hash revalidation, confirmation and Android consent remain. Existing mixed selection replaced only after explicit confirmation. Eligible and later-batch counts shown. After each completed batch, reopen Cleaner, scan again and select next batch from fresh results; no persistent deletion queue or automatic cleanup. Build/device validation pending.
-
-
-## v0.8.0 RC1 — Local Experience (entrega unificada)
-Configuración centralizada LUMEN desde menú principal: idioma, tema, inicio, navegación, densidad pública y de bóveda, foto destacada, papelera con confirmación para desactivar y acceso a permisos Android. Estadísticas de medios públicos visibles por volumen, tamaño conocido y omisiones, espacio interno disponible/total, índice público regenerable y miniaturas RAM reutilizables. La caché pública se limpia por ruta específica de SmartIndex; no se recorre la bóveda ni se borran medios, preferencias o favoritos. Exportación/importación JSON versionada de siete preferencias visuales guardadas, selección explícita por Android SAF con EXTRA_LOCAL_ONLY, validación de tipos/valores/tamaño máximo 16 KiB y confirmación antes de aplicar. No exporta permisos, credenciales, favoritos, medios ni ajustes de eliminación. El proveedor elegido controla la ubicación; no se solicita acceso adicional. Sin cuentas, backend, CI ni nuevas dependencias. Android 10+; validación local pendiente.
-
-
-## v0.9.0 RC1 — Performance Baseline
-Pruebas de regresión deterministas con 1,000/10,000 registros sintéticos mixtos, volúmenes, filtros y paginación; reconciliación con filas eliminadas y generaciones modificadas. Benchmark Rust release aislado, 1 calentamiento + 7 mediciones por fase, mediana y máximo en microsegundos, tamaño JSON y pico RSS del proceso Linux cuando está disponible. Docker genera dist/android/PERFORMANCE.csv, PERFORMANCE-RAW.txt y LINT-REPORT.txt si existe. No son métricas Android reales, ni prueba de rendimiento de hash, SQLite, miniaturas, GPU o editor. La prueba no impone tiempos absolutos ni promete mejoras. Ver docs/PERFORMANCE.md para la segunda fase de mediciones en dispositivo. No cambios funcionales en la app ni CI remoto.
-
-
-## v0.9.0 RC2 — Performance Optimization
-RC1 user supplied host benchmark and lint report (0 errors / 92 warnings). Reduce Rust temporary album-key/cover allocations and borrow identity keys during index reconciliation; preserve order, duplicate checks, scope and semantics. Reuse crop transform and bounds buffers, histogram Path and colors; skip unused spatial effect kernels and limit source-row window to active effects. No change to algorithms, source files, permissions or dependencies. Measure with same Docker image/device before claiming speedup. See docs/PERFORMANCE.md.
-
-
-## v0.9.0 RC3 — Privacy & Security
-RC2 reports confirm 0 Lint errors / 88 warnings (all four DrawAllocation warnings resolved), 67.9% lower median reconciliation at 10k and 10.9% lower host peak RSS; 1k catalog slower in one run. RC3 adds explicit legacy/cloud/device-transfer backup exclusion rules, secure metadata/editor/cleaner dialogs, strict streaming preference import with duplicate/type/schema checks, checked durable vault authentication-state writes and AndroidX ExifInterface 1.4.2. No new permissions; local-only. Legacy `.vlt` media are encrypted; current `.private` records use Android app-private no-backup storage and are not individually encrypted. Do not imply full per-file encryption. No migration or changes to stored media. Cleaner still has a non-atomic external-change interval before Android consent, and provider-readable hashes can omit redacted metadata. Security audit findings and remaining work in docs/SECURITY.md. Build and device validation pending.
-
-
-## v0.9.0 RC4 — Dependency & License Audit
-Docker local generates resolved runtime/build Maven inventory with artifact hashes and explicit POM licenses, Cargo metadata inventory (all targets), declared license CSV, Debian toolchain package list and optional OSV advisory report. Use scripts/compilar-android.ps1 -AuditOnline to query public package names/versions only; default offline audit mode means no OSV query (normal dependency downloads still possible). No application networking or new dependencies. Missing/inherited license declarations require manual review and notices before distribution. No automatic upgrades, no claim of clean vulnerabilities; OSV incomplete/not_run is not clearance. See docs/DEPENDENCIES.md.
-
-
-## v0.9.0 RC5 — Compatibility & Accessibility
-Controles de recorte por botones (desplazamiento 3% y escala centrada conservando proporción), anuncios accesibles y correcciones de etiquetas/fechas ES/EN, encabezados de hasta dos líneas. Pruebas de geometría JVM ampliadas. Matriz Android 10–15/ARM64/ARMv7, permisos, actualización con misma firma y accesibilidad en docs/COMPATIBILITY.md; resultados en dispositivo pendientes. Decisión explícita del propietario 2026-12-29: conservar formato actual de bóveda privada sin cifrado individual ni migración; PIN, biometría, sandbox y reglas de exclusión de respaldo se mantienen. No afirmar cifrado por archivo para .private. RC4 autorizado para continuar, informes de dependencias/licencias/OSV aún no recibidos y revisión pendiente. No CI remoto.
-
-
-## v0.9.0 RC6 — Final Fixes & Dependency Remediation
-RC5 reports supplied: 192 components (155 Maven, 37 Cargo), 14 Maven versions with OSV advisory matches (13 build only, 1 runtime), 53 distinct advisory IDs; 36 missing explicit POM license declarations, 3 runtime. Lint 0 errors / 77 warnings. RC6 updates Guava runtime and build variants to 33.8.0, aligns selected build-only libraries, verifies selected versions in resolved inventory, corrects plural resources, RTL margin, API branch and bundle locale configuration. No vault format changes, no new permissions or remote CI. Build, new OSV scan, notice review and device regression pending. See docs/DEPENDENCIES.md.
-
-
-RC6.1: RC6 OSV completo (192 componentes, un aviso exclusivamente de compilación; cero coincidencias en Maven runtime y Cargo). Actualiza Commons Lang 3.14.0 a 3.18.0. Validación local y revisión de avisos/licencias pendientes; sin cambios a bóveda ni CI remoto.
-
-
-RC6.1 verificada: 192 componentes, cero coincidencias OSV, 0 errores y 57 advertencias Lint. RC6.2 recopila textos y avisos originales disponibles en artefactos Maven y fuentes Cargo (`LICENSE-EVIDENCE.json` y `.zip`); revisión documental todavía necesaria antes de distribuir. Sin cambios de funciones, permisos, dependencias ni formato de bóveda. Compilación y pruebas locales pendientes.
-
-
-## Cierre interno v0.9.0 — Performance & Security
-
-- RC1–RC6.2 consolidadas. versionName 0.9.0 / versionCode 74.
-- Benchmark Rust en Docker: RC2 frente a RC1, mediana del catálogo de 10,000 registros 17.507 → 10.872 ms (37.9% menos tiempo), reconciliación 19.918 → 6.395 ms (67.9% menos), pico RSS 32,732 → 29,148 KiB (10.9% menos). Comparación de ejecuciones, no medición Android; RC1 BUILD-INFO no disponible.
-- RC6.1 OSV: 192 coordenadas, cero coincidencias de avisos en el ámbito consultado; Lint 0 errores/57 advertencias, frente a 92 en RC1. No es garantía de ausencia de vulnerabilidades. RC6.2 recopilación de evidencias de licencia: 157 entradas verificadas; revisión de avisos y atribuciones originales aún pendiente.
-- Bóveda: almacenamiento privado de Android sin cifrado individual en registros .private, por decisión explícita del propietario; conserva PIN/biometría, soporte .vlt existente y exclusiones de respaldo. No migración de archivos.
-- Cierre interno autorizado por el propietario; no certificación de estabilidad pública. Pendientes compilación final local de 0.9.0, actualización con misma firma, matriz de dispositivos/ABI, revisión final de licencias, firma de distribución y nueva auditoría de la versión publicada.
-- Seguimiento posterior al cierre interno en el [plan de LUMEN](docs/LUMEN-Roadmap-9.5.md). Mantener Java nativo, núcleo Rust, operación local, permisos y modelo de privacidad actuales. Compilar y validar con Docker local.
-
+El código propio se distribuye bajo [MIT](LICENSE). Los componentes de terceros conservan sus licencias; los avisos de distribución deben acompañar al APK publicado. No se concede licencia sobre pesos neuronales no incluidos ni sobre recursos de terceros ajenos a la licencia del proyecto.
