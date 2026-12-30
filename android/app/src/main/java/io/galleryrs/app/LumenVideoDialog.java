@@ -124,9 +124,9 @@ final class LumenVideoDialog extends Dialog {
         error=text("",16);error.setGravity(Gravity.CENTER);error.setPadding(dp(24),dp(12),dp(24),dp(12));error.setVisibility(View.GONE);root.addView(error,new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER));
         header=new LinearLayout(c);header.setGravity(Gravity.CENTER_VERTICAL);header.setBackgroundColor(0xcc000000);header.setClickable(true);
         addButton(header,button(R.drawable.ic_lumen_back,privatePlayback?tr(R.string.lumen_text_016):tr(R.string.lumen_text_014),this::dismiss));
-        TextView title=text(name,16);title.setSingleLine(true);title.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        if(privatePlayback){LinearLayout block=new LinearLayout(c);block.setOrientation(LinearLayout.VERTICAL);block.setGravity(Gravity.CENTER_VERTICAL);block.addView(title,new LinearLayout.LayoutParams(-1,-2));TextView sub=text(tr(R.string.lumen_text_080),11);sub.setTextColor(0xffbfc8d7);block.addView(sub,new LinearLayout.LayoutParams(-1,-2));header.addView(block,new LinearLayout.LayoutParams(0,dp(48),1));}
-        else header.addView(title,new LinearLayout.LayoutParams(0,dp(48),1));
+        TextView title=text(name,16);title.setMaxLines(LumenUi.largeText(c)?3:1);title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        if(privatePlayback){LinearLayout block=new LinearLayout(c);block.setOrientation(LinearLayout.VERTICAL);block.setGravity(Gravity.CENTER_VERTICAL);block.addView(title,new LinearLayout.LayoutParams(-1,-2));TextView sub=text(tr(R.string.lumen_text_080),11);sub.setTextColor(0xffbfc8d7);block.addView(sub,new LinearLayout.LayoutParams(-1,-2));header.addView(block,new LinearLayout.LayoutParams(0,-2,1));}
+        else header.addView(title,new LinearLayout.LayoutParams(0,-2,1));
         if(!privatePlayback&&favoriteToggle!=null){
             favoriteButton=button(R.drawable.ic_lumen_favorite,tr(R.string.lumen_text_052),()->{
                 if(!released&&authorized.getAsBoolean()&&favoriteAvailable.getAsBoolean())favoriteToggle.run();
@@ -160,7 +160,7 @@ final class LumenVideoDialog extends Dialog {
         play=button(R.drawable.ic_lumen_play,tr(R.string.lumen_text_162),this::togglePlayback);
         forward=button(R.drawable.ic_lumen_forward,tr(R.string.lumen_text_165),()->jump(10000L));
         mute=button(R.drawable.ic_lumen_volume,tr(R.string.lumen_text_166),()->{if(player!=null&&authorized.getAsBoolean()){muted=!muted;player.setVolume(muted?0f:1f);refresh();}});
-        addButton(actions,rewind);play.setBackground(LumenUi.ripple(c,LumenPalette.MEDIA_ACCENT,30,0,0x33000000));play.setColorFilter(LumenPalette.MEDIA_ON_ACCENT);LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(dp(56),dp(56));pp.setMargins(dp(12),0,dp(12),0);actions.addView(play,pp);addButton(actions,forward);addButton(actions,mute);controls.addView(actions,new LinearLayout.LayoutParams(-1,-2));
+        addButton(actions,rewind);play.setBackground(LumenUi.controlRipple(c,LumenPalette.MEDIA_ACCENT,30,0,LumenPalette.MEDIA_ON_ACCENT,0x33000000));play.setColorFilter(LumenPalette.MEDIA_ON_ACCENT);LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(dp(56),dp(56));pp.setMargins(dp(12),0,dp(12),0);actions.addView(play,pp);addButton(actions,forward);addButton(actions,mute);controls.addView(actions,new LinearLayout.LayoutParams(-1,-2));
         root.addView(controls,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
         seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
             @Override public void onStartTrackingTouch(SeekBar bar){dragging=true;}
@@ -313,7 +313,7 @@ final class LumenVideoDialog extends Dialog {
         }
     }
     private void toggleControls(){
-        boolean visible=header.getVisibility()!=View.VISIBLE;
+        boolean visible=LumenUi.touchExploration(getContext())||header.getVisibility()!=View.VISIBLE;
         header.setVisibility(visible?View.VISIBLE:View.GONE);controls.setVisibility(visible?View.VISIBLE:View.GONE);if(visible&&android.animation.ValueAnimator.areAnimatorsEnabled()){header.animate().cancel();controls.animate().cancel();header.setAlpha(0f);controls.setAlpha(0f);header.animate().alpha(1f).setDuration(160).start();controls.animate().alpha(1f).setDuration(160).start();}immersive();
     }
     @SuppressWarnings("deprecation")
