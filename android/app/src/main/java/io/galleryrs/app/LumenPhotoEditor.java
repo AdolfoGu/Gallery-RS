@@ -170,16 +170,6 @@ final class LumenPhotoEditor extends Dialog {
         decorateIcon(previewButton,R.drawable.ic_lumen_editor_preview);
         panels[0].addView(cropActions,new LinearLayout.LayoutParams(-1,-2));
         addNote(panels[0],R.string.lumen_editor_crop_help);
-        addNote(panels[0],R.string.lumen_compat_crop_steps);
-        LinearLayout moveX=new LinearLayout(c);
-        addAction(moveX,R.string.lumen_compat_crop_left,()->nudgeCrop(-.03,0,1));
-        addAction(moveX,R.string.lumen_compat_crop_right,()->nudgeCrop(.03,0,1));panels[0].addView(moveX);
-        LinearLayout moveY=new LinearLayout(c);
-        addAction(moveY,R.string.lumen_compat_crop_up,()->nudgeCrop(0,-.03,1));
-        addAction(moveY,R.string.lumen_compat_crop_down,()->nudgeCrop(0,.03,1));panels[0].addView(moveY);
-        LinearLayout scaleRow=new LinearLayout(c);
-        addAction(scaleRow,R.string.lumen_compat_crop_smaller,()->nudgeCrop(0,0,.9));
-        addAction(scaleRow,R.string.lumen_compat_crop_larger,()->nudgeCrop(0,0,1/.9));panels[0].addView(scaleRow);
 
         LinearLayout rotations=new LinearLayout(c);
         decorateIcon(addAction(rotations,R.string.lumen_editor_left,()->{transform.rotateLeft();crop.rotateLeft();}),R.drawable.ic_lumen_editor_rotate_left);
@@ -452,15 +442,6 @@ final class LumenPhotoEditor extends Dialog {
     private void decorateIcon(Button b,int resource){
         android.graphics.drawable.Drawable icon=getContext().getDrawable(resource).mutate();
         icon.setTint(editorPalette.accent);icon.setBounds(0,0,dp(20),dp(20));b.setCompoundDrawables(null,icon,null,null);b.setCompoundDrawablePadding(dp(4));
-    }
-    private void nudgeCrop(double dx,double dy,double factor){
-        if(stopped||saving||!authorized.getAsBoolean())return;
-        if(factor!=1)crop.scaleCentered(factor,transform.width(bitmap.getWidth(),bitmap.getHeight()),transform.height(bitmap.getWidth(),bitmap.getHeight()));
-        else crop.move(crop.rect(),dx,dy);
-        croppedPreview=false;preview.showCropped(false);
-        double[] q=crop.rect();
-        preview.announceForAccessibility(getContext().getString(R.string.lumen_compat_crop_state,
-            Math.round(q[0]*100),Math.round(q[1]*100),Math.round((q[2]-q[0])*100),Math.round((q[3]-q[1])*100)));
     }
     private Button addAction(LinearLayout row,int label,Runnable action){
         Button b=new Button(getContext());b.setText(label);styleButton(b,false);
