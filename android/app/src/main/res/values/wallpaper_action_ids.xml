@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item type="id" name="wallpaper_action_zoom_in" />
+    <item type="id" name="wallpaper_action_zoom_out" />
+    <item type="id" name="wallpaper_action_left" />
+    <item type="id" name="wallpaper_action_right" />
+    <item type="id" name="wallpaper_action_up" />
+    <item type="id" name="wallpaper_action_down" />
+</resources>
