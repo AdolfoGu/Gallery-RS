@@ -2045,7 +2045,7 @@ public final class MainActivity extends Activity {
             if(activeViewer==dialog){activeViewer=null;activePhotoView=null;activePhotoUri="";cancelViewerTask();refreshAfterViewerFavorites(generation,favoriteChanged[0]);}
         });
         dialog.show();Window window=dialog.getWindow();
-        if(window!=null){window.setLayout(-1,-1);window.setBackgroundDrawableResource(android.R.color.transparent);window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);window.setWindowAnimations(0);}
+        if(window!=null){window.setLayout(-1,-1);window.setBackgroundDrawableResource(android.R.color.transparent);window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);window.setWindowAnimations(0);}
         immersiveViewer(window);body.requestApplyInsets();
         final java.util.function.IntConsumer loadPhoto=direction->{
             if(!viewerCurrent(dialog,generation)||switching[0]||full.isPageAnimating()||transition.running()){full.rejectPage();return;}
