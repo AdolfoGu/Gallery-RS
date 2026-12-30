@@ -1,15 +1,20 @@
 plugins { id 'com.android.application' }
+// Explicit public build excludes the unresolved neural weights; private debug remains available.
+def publicRelease = providers.gradleProperty('galleryPublicRelease').orElse('false').get() == 'true'
 android {
     namespace 'io.galleryrs.app'
     compileSdk 35
-    defaultConfig { applicationId 'io.galleryrs.app'; minSdk 29; targetSdk 35; versionCode 74; versionName '0.9.0'; ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' } }
+    defaultConfig { applicationId 'io.galleryrs.app'; minSdk 29; targetSdk 35; versionCode 75; versionName '1.0.0'; buildConfigField 'boolean', 'NEURAL_MODEL_INCLUDED', (!publicRelease).toString(); ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' } }
+    buildFeatures { buildConfig true }
     packaging { jniLibs { excludes += ['**/armeabi-v7a/libonnxruntime.so', '**/armeabi-v7a/libonnxruntime4j_jni.so'] } }
     bundle { language { enableSplit = false } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 tasks.named('preBuild').configure {
     doFirst {
-        if (!file('src/main/assets/models/realesr-general-x4v3.onnx').exists()) throw new GradleException('Run scripts/prepare_super_resolution.py in local Docker first')
+        def model = file('src/main/assets/models/realesr-general-x4v3.onnx')
+        if (publicRelease && model.exists()) throw new GradleException('Public build must not contain unresolved model weights')
+        if (!publicRelease && !model.exists()) throw new GradleException('Run scripts/prepare_super_resolution.py in local Docker first')
         if (!file('src/main/jniLibs/arm64-v8a/libgallery_core.so').exists()) {
             throw new GradleException('Build the Rust core first using cargo ndk; see README.md.')
         }
@@ -154,7 +159,10 @@ tasks.register('galleryNeuralSmoke', JavaExec) {
     mainClass = 'NeuralModelSmoke'
     args file('src/main/assets/models/realesr-general-x4v3.onnx').absolutePath
 }
-// Weight redistribution has not been cleared. This branch is for private debug testing.
+// Never assemble a redistributable release with the unresolved neural weights.
 tasks.matching { it.name == 'preReleaseBuild' }.configureEach {
-    doFirst { throw new GradleException('Super Resolution weights: public release blocked until redistribution is reviewed') }
+    doFirst {
+        if (!publicRelease) throw new GradleException('Use explicit model-free public release mode; private weights cannot be distributed')
+        if (fileTree('src/main/assets').matching { include '**/*.onnx', '**/*.pth', '**/*.pt' }.files) throw new GradleException('Unexpected neural model in public assets')
+    }
 }
