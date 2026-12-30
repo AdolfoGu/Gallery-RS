@@ -14,6 +14,8 @@ javac -d /tmp/gallery-java-tests android/app/src/main/java/io/galleryrs/app/Wall
 java -cp /tmp/gallery-java-tests io.galleryrs.app.WallpaperCropTest
 javac -d /tmp/gallery-java-tests android/app/src/main/java/io/galleryrs/app/LumenCustomization.java scripts/tests/LumenCustomizationTest.java
 java -cp /tmp/gallery-java-tests io.galleryrs.app.LumenCustomizationTest
+javac -d /tmp/gallery-java-tests android/app/src/main/java/io/galleryrs/app/AccessibleLayout.java scripts/tests/AccessibleLayoutTest.java
+java -cp /tmp/gallery-java-tests io.galleryrs.app.AccessibleLayoutTest
 javac -d /tmp/gallery-java-tests android/app/src/main/java/io/galleryrs/app/LumenLanguage.java scripts/tests/LumenLanguageTest.java
 java -cp /tmp/gallery-java-tests io.galleryrs.app.LumenLanguageTest
 javac -d /tmp/gallery-java-tests android/app/src/main/java/io/galleryrs/app/PhotoTransform.java scripts/tests/PhotoTransformTest.java
