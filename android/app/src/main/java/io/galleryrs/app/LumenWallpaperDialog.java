@@ -180,6 +180,11 @@ final class LumenWallpaperDialog {
     private final class Preview extends View {
         private final double aspect;
         private final RectF frame=new RectF();
+        private final Rect sourceBounds=new Rect();
+        private final int[] cropBounds=new int[4];
+        private boolean moved;
+        private float downX,downY;
+        private final int slop=ViewConfiguration.get(activity).getScaledTouchSlop();
         private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
         private final Path clip=new Path();
         private final ScaleGestureDetector scale;
@@ -211,8 +216,8 @@ final class LumenWallpaperDialog {
             if(frame.isEmpty())return;
             paint.setStyle(Paint.Style.FILL);paint.setColor(palette.background);canvas.drawRoundRect(frame,dp(22),dp(22),paint);
             if(bitmap!=null&&crop!=null){
-                int[] b=crop.bounds();int saved=canvas.save();canvas.clipPath(clip);
-                canvas.drawBitmap(bitmap,new Rect(b[0],b[1],b[2],b[3]),frame,paint);canvas.restoreToCount(saved);
+                crop.bounds(cropBounds);sourceBounds.set(cropBounds[0],cropBounds[1],cropBounds[2],cropBounds[3]);int saved=canvas.save();canvas.clipPath(clip);
+                canvas.drawBitmap(bitmap,sourceBounds,frame,paint);canvas.restoreToCount(saved);
             }
             paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(dp(2));paint.setColor(palette.controlOutline);
             canvas.drawRoundRect(frame,dp(22),dp(22),paint);paint.setStyle(Paint.Style.FILL);
@@ -222,10 +227,11 @@ final class LumenWallpaperDialog {
             int action=e.getActionMasked();
             if(action==MotionEvent.ACTION_DOWN){
                 tracking=frame.contains(e.getX(),e.getY());activePointer=e.getPointerId(0);
-                lastX=e.getX();lastY=e.getY();
+                lastX=e.getX();lastY=e.getY();downX=lastX;downY=lastY;moved=false;
                 if(tracking)getParent().requestDisallowInterceptTouchEvent(true);
             }
             if(!tracking)return false;
+            if(e.getPointerCount()>1||Math.hypot(e.getX()-downX,e.getY()-downY)>slop)moved=true;
             scale.onTouchEvent(e);
             if(action==MotionEvent.ACTION_POINTER_UP){
                 int lifted=e.getActionIndex();
@@ -241,10 +247,12 @@ final class LumenWallpaperDialog {
                 }
             }
             if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_CANCEL){
+                if(action==MotionEvent.ACTION_UP&&!moved)performClick();
                 tracking=false;activePointer=-1;getParent().requestDisallowInterceptTouchEvent(false);
             }
             return true;
         }
+        @Override public boolean performClick(){return super.performClick();}
         // Keep equivalent actions available to TalkBack without visual zoom or direction controls.
         @Override public void onInitializeAccessibilityNodeInfo(android.view.accessibility.AccessibilityNodeInfo info){
             super.onInitializeAccessibilityNodeInfo(info);
