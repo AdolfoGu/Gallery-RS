@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.0.0 — LUMEN Official Release (candidata)
+
+- RC8.3 integrada en main por aprobación del propietario; Rust reutiliza instantáneas, claves de búsqueda y ordenamientos; benchmark avanzado separado.
+- Versión 1.0.0 / 75. Modo público firmado sin pesos neuronales pendientes de licencia, con aviso explícito en editor; compilación debug privada conserva el modelo.
+- Candidata de distribución local con auditoría OSV, Lint release, firma persistente, verificación de permisos/ABI/modelo ausente y SHA-256. No se ha generado ni publicado el APK firmado todavía.
+- Pendientes revisión de historial/avisos de terceros, validación del APK firmado y publicación manual. No se declara calificación 9.5 certificada.
+
+
 ## 0.9.0 — Performance & Security (internal closure)
 
 - Consolidate RC1–RC6.2, versionCode 74. RC6.1 supplied OSV scan: 192 coordinates, zero matches; Lint 0 errors/57 warnings. RC6.2 license evidence reviewed, distribution notices not yet cleared.
