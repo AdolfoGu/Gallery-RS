@@ -2,12 +2,14 @@ plugins { id 'com.android.application' }
 android {
     namespace 'io.galleryrs.app'
     compileSdk 35
-    defaultConfig { applicationId 'io.galleryrs.app'; minSdk 29; targetSdk 35; versionCode 74; versionName '0.9.0' }
+    defaultConfig { applicationId 'io.galleryrs.app'; minSdk 29; targetSdk 35; versionCode 74; versionName '0.9.0'; ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' } }
+    packaging { jniLibs { excludes += ['**/armeabi-v7a/libonnxruntime.so', '**/armeabi-v7a/libonnxruntime4j_jni.so'] } }
     bundle { language { enableSplit = false } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 tasks.named('preBuild').configure {
     doFirst {
+        if (!file('src/main/assets/models/realesr-general-x4v3.onnx').exists()) throw new GradleException('Run scripts/prepare_super_resolution.py in local Docker first')
         if (!file('src/main/jniLibs/arm64-v8a/libgallery_core.so').exists()) {
             throw new GradleException('Build the Rust core first using cargo ndk; see README.md.')
         }
@@ -16,6 +18,8 @@ tasks.named('preBuild').configure {
 
 // Fixed version compatible with compileSdk 35; local progressive playback only.
 dependencies {
+    // Local neural inference; CPU only, 64-bit feature gate. No network permission.
+    implementation 'com.microsoft.onnxruntime:onnxruntime-android:1.22.0'
     implementation 'androidx.media3:media3-exoplayer:1.6.1'
     implementation 'androidx.media3:media3-ui:1.6.1'
     implementation 'androidx.exifinterface:exifinterface:1.4.2'
