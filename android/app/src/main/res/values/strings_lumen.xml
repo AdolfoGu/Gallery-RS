@@ -56,9 +56,7 @@
     <string name="lumen_text_054">"Favorito"</string>
     <string name="lumen_text_055">"Fijar álbum"</string>
     <string name="lumen_text_056">"Desfijar álbum"</string>
-    <string name="lumen_text_057">"Álbum fijado"</string>
     <string name="lumen_text_058">"Fijado · "</string>
-    <string name="lumen_text_059">"Personalizar apariencia"</string>
     <string name="lumen_text_060">"Tema"</string>
     <string name="lumen_text_061">"Sistema"</string>
     <string name="lumen_text_062">"Claro"</string>
@@ -75,7 +73,6 @@
     <string name="lumen_text_073">"Pequeño"</string>
     <string name="lumen_text_074">"Muy pequeño"</string>
     <string name="lumen_text_075">"Fotografía destacada"</string>
-    <string name="lumen_text_076">"La navegación automática se adapta a pantallas amplias. La foto destacada aparece cuando el mosaico y los filtros lo permiten. La sección inicial se aplica al abrir una nueva actividad."</string>
     <string name="lumen_text_077">"Gestionar acceso"</string>
     <string name="lumen_text_078">"Actualizar"</string>
     <string name="lumen_text_079">"Gestión multimedia avanzada"</string>
@@ -146,7 +143,6 @@
     <string name="lumen_text_144">"Cargando fotografía"</string>
     <string name="lumen_text_145">"Cargando imagen"</string>
     <string name="lumen_text_146">"Mostrar información del archivo"</string>
-    <string name="lumen_text_147">"Mostrar u ocultar controles"</string>
     <string name="lumen_text_148">" · Mostrar u ocultar controles"</string>
     <string name="lumen_text_149">"Compartir fotografía"</string>
     <string name="lumen_text_150">"Fotografía anterior"</string>
@@ -260,15 +256,12 @@
     <string name="lumen_favorite_added">Agregado a favoritos</string>
     <string name="lumen_favorite_removed">Quitado de favoritos</string>
     <string name="lumen_editor_title">Editar fotografía</string>
-    <string name="lumen_editor_preview">Vista previa de la fotografía editada</string>
-    <string name="lumen_editor_note">Vista previa solamente. Los originales no se modifican. Guardar copias llegará en una próxima versión.</string>
     <string name="lumen_editor_left">Girar izquierda 90°</string>
     <string name="lumen_editor_right">Girar derecha 90°</string>
     <string name="lumen_editor_horizontal">Voltear horizontal</string>
     <string name="lumen_editor_vertical">Voltear vertical</string>
     <string name="lumen_editor_reset">Restablecer</string>
     <string name="lumen_editor_close">Cerrar editor</string>
-    <string name="lumen_crop_hint">Arrastra el marco o sus esquinas. Guarda una copia cuando termines.</string>
     <string name="lumen_crop_frame">Marco de recorte de fotografía</string>
     <string name="lumen_crop_ratio">Proporción de recorte</string>
     <string name="lumen_crop_free">Libre</string>
@@ -384,8 +377,6 @@
     <string name="lumen_color_tint">Matiz verde / magenta</string>
     <string name="lumen_color_fade">Desvanecimiento</string>
     <string name="lumen_color_reset">Restablecer ajustes</string>
-    <string name="lumen_color_compare">Ver sin ajustes de color</string>
-    <string name="lumen_color_after">Ver con ajustes de color</string>
     <string name="lumen_adv_tools">Avanzado</string>
     <string name="lumen_adv_curves">Curvas RGB</string>
     <string name="lumen_adv_highlights">Altas luces</string>
@@ -449,7 +440,6 @@
     <string name="lumen_cleaner_review_confirm">Verificar y continuar</string>
     <string name="lumen_cleaner_verifying">Volviendo a verificar los archivos seleccionados…</string>
     <string name="lumen_cleaner_changed">La biblioteca cambió o no se pudo verificar la selección. Vuelve a analizar.</string>
-    <string name="lumen_cleaner_duplicate_member">Coincidencia de bytes legibles</string>
     <string name="lumen_cleaner_not_ready">Espera a que la biblioteca esté lista y cierra otras operaciones.</string>
     <string name="lumen_cleaner_request_failed">No se pudo solicitar la eliminación a Android.</string>
     <string name="lumen_cleaner_bulk">Seleccionar copias</string>
@@ -485,7 +475,6 @@
     <string name="lumen_local_index_size">Índice regenerable en disco: %1$s</string>
     <string name="lumen_local_ram_size">Miniaturas reutilizables en RAM: %1$s</string>
     <string name="lumen_local_cache_note">Solo se administra el índice público y su caché de miniaturas reutilizables. No se recorren ni eliminan los archivos de la bóveda, fotos, videos, favoritos o preferencias.</string>
-    <string name="lumen_local_clear">Limpiar caché pública</string>
     <string name="lumen_local_clear_confirm">Se descartarán las miniaturas reutilizables y el índice local regenerable. La próxima apertura puede tardar más. Los originales y preferencias se conservan.</string>
     <string name="lumen_local_cleared">Caché pública limpiada.</string>
     <string name="lumen_local_backup">Respaldo de preferencias</string>
@@ -516,7 +505,6 @@
     <string name="lumen_compat_fingerprint">Usar huella dactilar</string>
     <string name="lumen_compat_unlock_private">Desbloquear archivos privados</string>
     <string name="lumen_compat_vault_size">%1$s · Bóveda privada</string>
-    <string name="lumen_compat_crop_steps">Ajusta el marco con estos botones, sin arrastrar.</string>
     <string name="lumen_compat_crop_left">Mover izquierda</string>
     <string name="lumen_compat_crop_right">Mover derecha</string>
     <string name="lumen_compat_crop_up">Mover arriba</string>
