@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lumen_rc43_zoom_in">Zoom crop canvas in</string>
+    <string name="lumen_rc43_zoom_out">Zoom crop canvas out</string>
+    <string name="lumen_rc43_crop_hint">Pinch with two fingers to zoom; move two fingers to pan without changing the crop.</string>
+    <string name="lumen_rc43_channel">LUMEN export</string>
+    <string name="lumen_rc43_jobs">Background export</string>
+    <string name="lumen_rc43_background">You can lock the device or minimize LUMEN. Check progress in Notifications or Background export in the menu. You can cancel at any time.</string>
+    <string name="lumen_rc43_hide">Hide</string>
+    <string name="lumen_rc43_busy">An export is already running. Check its progress from the menu.</string>
+    <string name="lumen_rc43_start_failed">Could not start the background export. Try again with LUMEN open.</string>
+    <string name="lumen_rc43_no_job">No export is running.</string>
+    <string name="lumen_rc43_cancelling">Cancelling…</string>
+</resources>
