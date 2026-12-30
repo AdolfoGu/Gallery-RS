@@ -40,7 +40,8 @@ public final class TrashActivity extends Activity{
     private boolean light,foreground,loading,pendingConsent,observerRegistered;
     private volatile int generation;
     private volatile boolean destroyed;
-    private String scope="",message="";
+    private String scope="",message="",anchorId="";
+    private int anchorPosition=-1,anchorTop;
     private CancellationSignal signal;
     private AlertDialog dialog;
     private LumenPalette lumen;
@@ -129,6 +130,9 @@ public final class TrashActivity extends Activity{
     @Override public void onBackPressed(){if(!selected.isEmpty()){clearSelection();return;}super.onBackPressed();}
     private boolean ready(){return foreground&&!destroyed&&!loading&&!pendingConsent&&store!=null&&store.access()&&scope.equals(store.scope());}
     private void invalidate(){
+        if(grid!=null&&grid.getChildCount()>0&&!entries.isEmpty()&&store!=null&&scope.equals(store.scope())){
+            int pos=grid.getFirstVisiblePosition();if(pos>=0&&pos<entries.size()){anchorPosition=pos;anchorId=entries.get(pos).id();anchorTop=grid.getChildAt(0).getTop();}
+        }
         generation++;if(signal!=null){signal.cancel();signal=null;}loading=false;
         grid.drag.stop();selected.clear();
         for(Thumb t:new ArrayList<>(requests.values()))t.cancel();requests.clear();thumbs.getQueue().clear();cache.evictAll();
@@ -137,7 +141,7 @@ public final class TrashActivity extends Activity{
     private void refresh(){
         if(!foreground||destroyed||pendingConsent)return;
         invalidate();
-        if(!store.access()){status.setText(tr(R.string.lumen_text_114));showEmpty(tr(R.string.lumen_text_206));return;}
+        if(!store.access()){anchorId="";anchorPosition=-1;status.setText(tr(R.string.lumen_text_114));showEmpty(tr(R.string.lumen_text_206));return;}
         final String expected=store.scope();final int token=generation;final CancellationSignal task=new CancellationSignal();signal=task;loading=true;
         status.setText(tr(R.string.lumen_text_203));showEmpty(tr(R.string.lumen_text_204));updateSelection();
         worker.submit(()->{
@@ -151,8 +155,10 @@ public final class TrashActivity extends Activity{
                 entries.addAll(loaded);scope=expected;adapter.notifyDataSetChanged();
                 long total=0;int photos=0;for(TrashStore.Entry e:entries){total=CleanerRules.plus(total,e.size);if(e.mime.startsWith("image/"))photos++;}
                 status.setText(getString(R.string.lumen_rc5_trash_summary,entries.size(),android.text.format.Formatter.formatFileSize(this,total),photos,entries.size()-photos)+" · "+store.accessLabel()+"\n"+tr(R.string.lumen_rc5_expiry_order));
-                if(entries.isEmpty())showEmpty(tr(R.string.lumen_text_209));else{empty.setVisibility(View.GONE);grid.setVisibility(View.VISIBLE);}
-                updateSelection();
+                if(entries.isEmpty())showEmpty(tr(R.string.lumen_text_209));else{empty.setVisibility(View.GONE);grid.setVisibility(View.VISIBLE);
+                    if(anchorPosition>=0){int pos=Math.min(anchorPosition,entries.size()-1);for(int i=0;i<entries.size();i++)if(entries.get(i).id().equals(anchorId)){pos=i;break;}grid.setSelectionFromTop(pos,anchorTop);}
+                }
+                anchorId="";anchorPosition=-1;updateSelection();
             });
         });
     }
