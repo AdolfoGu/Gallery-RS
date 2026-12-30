@@ -27,7 +27,7 @@ public final class LocalSettingsActivity extends Activity {
     private TextView storage,cache,operation;
     private Button refresh,clear,clearRam,exportButton,importButton,saveButton,discardButton;
     private SettingsPreview appearancePreview;
-    private TextView draftStatus,previewDescription;
+    private TextView draftStatus,previewDescription,compactPreview,widePreview;
     private boolean previewWide,skipDraftState;
     private Map<String,Object> savedAppearance;
     private Switch featured,trash;
@@ -60,7 +60,7 @@ public final class LocalSettingsActivity extends Activity {
     }
     private Spinner choice(LinearLayout parent,int title,String[] labels,int index){
         TextView label=text(tr(title),13,palette.secondary);label.setPadding(0,dp(10),0,0);parent.addView(label);
-        Spinner spinner=new Spinner(this);spinner.setId(View.generateViewId());spinner.setMinimumHeight(dp(48));spinner.setContentDescription(tr(title));label.setLabelFor(spinner.getId());
+        Spinner spinner=new Spinner(this);spinner.setId(View.generateViewId());spinner.setSaveEnabled(false);spinner.setMinimumHeight(dp(48));spinner.setContentDescription(tr(title));label.setLabelFor(spinner.getId());
         ArrayAdapter<String> adapter=new ArrayAdapter<String>(this,android.R.layout.simple_spinner_item,labels){
             @Override public View getView(int pos,View old,ViewGroup group){View v=super.getView(pos,old,group);if(v instanceof TextView)((TextView)v).setTextColor(palette.foreground);return v;}
         };adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);spinner.setAdapter(adapter);spinner.setSelection(index);parent.addView(spinner,new LinearLayout.LayoutParams(-1,-2));return spinner;
@@ -75,7 +75,7 @@ public final class LocalSettingsActivity extends Activity {
         p.put("vault_density",2+Math.max(0,vaultDensity.getSelectedItemPosition()));p.put("featured_photo",featured.isChecked());
         return LocalPreferenceRules.normalize(p);
     }
-    private boolean dirty(){return savedAppearance!=null&&!savedAppearance.equals(draft());}
+    private boolean dirty(){return savedAppearance!=null&&!LocalPreferenceRules.changedKeys(savedAppearance,draft()).isEmpty();}
     private void setDraft(Map<String,Object> p){
         themes.setSelection(LumenCustomization.choice(LumenCustomization.THEMES,(String)p.get("theme"),2));
         languages.setSelection(LumenCustomization.choice(LumenLanguage.MODES,(String)p.get("language"),0));
@@ -91,15 +91,16 @@ public final class LocalSettingsActivity extends Activity {
         appearancePreview.render(p,previewWide?720:360,previewWide,night);
         previewDescription.setText(getString(R.string.lumen_rc6_preview_description,p.get("timeline_density"),p.get("vault_density"),
             tr(LumenCustomization.sideNavigation((String)p.get("navigation_mode"),previewWide?720:360,previewWide)?R.string.lumen_rc6_side:R.string.lumen_rc6_bottom)));
+        for(TextView control:new TextView[]{compactPreview,widePreview}){boolean active=control==widePreview?previewWide:!previewWide;control.setSelected(active);control.setTextColor(active?palette.accent:palette.foreground);control.setBackground(LumenUi.controlRipple(this,active?palette.selected:palette.surface,16,active?palette.accent:palette.controlOutline,palette.accent,palette.ripple));control.setEnabled(!busy);}
         boolean changed=dirty();draftStatus.setText(changed?R.string.lumen_rc6_unsaved:R.string.lumen_rc6_saved);
         saveButton.setEnabled(changed&&!busy);discardButton.setEnabled(changed&&!busy);
     }
     private void addAppearancePreview(LinearLayout parent){
         note(parent,R.string.lumen_rc6_preview_note);
         LinearLayout layouts=new LinearLayout(this);
-        TextView compact=LumenUi.pill(this,tr(R.string.lumen_rc6_phone),()->{previewWide=false;updateDraft();},palette,false);
-        TextView wide=LumenUi.pill(this,tr(R.string.lumen_rc6_wide),()->{previewWide=true;updateDraft();},palette,false);
-        layouts.addView(compact,new LinearLayout.LayoutParams(0,-2,1));layouts.addView(wide,new LinearLayout.LayoutParams(0,-2,1));parent.addView(layouts);
+        compactPreview=LumenUi.pill(this,tr(R.string.lumen_rc6_phone),()->{if(!busy){previewWide=false;updateDraft();}},palette,false);
+        widePreview=LumenUi.pill(this,tr(R.string.lumen_rc6_wide),()->{if(!busy){previewWide=true;updateDraft();}},palette,false);
+        layouts.addView(compactPreview,new LinearLayout.LayoutParams(0,-2,1));layouts.addView(widePreview,new LinearLayout.LayoutParams(0,-2,1));parent.addView(layouts);
         appearancePreview=new SettingsPreview(this);parent.addView(appearancePreview,new LinearLayout.LayoutParams(-1,-2));
         previewDescription=text("",13,palette.secondary);previewDescription.setPadding(0,dp(6),0,dp(6));parent.addView(previewDescription);
         draftStatus=text("",13,palette.accent);draftStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);parent.addView(draftStatus);
@@ -288,12 +289,12 @@ public final class LocalSettingsActivity extends Activity {
         int[] labels={R.string.lumen_text_060,R.string.lumen_text_254,R.string.lumen_text_064,R.string.lumen_text_065,R.string.lumen_text_068,R.string.lumen_text_075,R.string.lumen_local_vault_density};
         StringBuilder message=new StringBuilder(tr(R.string.lumen_local_import_confirm));
         if(dirty())message.append("\n\n").append(tr(R.string.lumen_rc6_import_draft));
-        int changes=0;
+        List<String> changes=LocalPreferenceRules.changedKeys(before,p);
         for(int i=0;i<LocalPreferenceRules.KEYS.length;i++){
-            String key=LocalPreferenceRules.KEYS[i];if(Objects.equals(before.get(key),p.get(key)))continue;
-            changes++;message.append("\n\n").append(tr(labels[i])).append(": ").append(valueLabel(key,before.get(key))).append(" → ").append(valueLabel(key,p.get(key)));
+            String key=LocalPreferenceRules.KEYS[i];if(!changes.contains(key))continue;
+            message.append("\n\n").append(tr(labels[i])).append(": ").append(valueLabel(key,before.get(key))).append(" → ").append(valueLabel(key,p.get(key)));
         }
-        if(changes==0)message.append("\n\n").append(tr(R.string.lumen_rc6_no_changes));
+        if(changes.isEmpty())message.append("\n\n").append(tr(R.string.lumen_rc6_no_changes));
         showPrompt(new AlertDialog.Builder(this).setTitle(R.string.lumen_local_import).setMessage(message.toString()).setNegativeButton(R.string.lumen_text_044,null).setPositiveButton(R.string.lumen_text_048,(d,w)->apply(p)).create());
     }
 }
