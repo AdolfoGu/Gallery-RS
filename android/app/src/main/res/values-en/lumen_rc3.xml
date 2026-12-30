@@ -7,9 +7,25 @@
     <string name="lumen_wallpaper_lock">Lock screen</string>
     <string name="lumen_wallpaper_both">Both screens</string>
     <string name="lumen_wallpaper_apply">Apply wallpaper</string>
-    <string name="lumen_wallpaper_note">Centered crop preview. Android may adjust the framing for your device. The original photo is not changed.</string>
+    <string name="lumen_wallpaper_note">Adjust the framing as you like. The system may adapt the result to your device. The original photo is unchanged.</string>
     <string name="lumen_wallpaper_unavailable">This image cannot be used or the device restricts wallpapers.</string>
     <string name="lumen_wallpaper_applying">Applying wallpaper…</string>
     <string name="lumen_wallpaper_success">Wallpaper applied.</string>
     <string name="lumen_wallpaper_failure">Could not apply wallpaper. Check device restrictions and try again.</string>
+    <string name="lumen_wallpaper_editor">Wallpaper</string>
+    <string name="lumen_wallpaper_framing">Framing</string>
+    <string name="lumen_wallpaper_gesture_hint">Drag the photo and pinch to zoom.</string>
+    <string name="lumen_wallpaper_reset">Reset</string>
+    <string name="lumen_wallpaper_zoom">Zoom level</string>
+    <string name="lumen_wallpaper_zoom_percent">%1$d%%</string>
+    <string name="lumen_wallpaper_zoom_out">Zoom out</string>
+    <string name="lumen_wallpaper_zoom_in">Zoom in</string>
+    <string name="lumen_wallpaper_left">Move image left</string>
+    <string name="lumen_wallpaper_right">Move image right</string>
+    <string name="lumen_wallpaper_up">Move image up</string>
+    <string name="lumen_wallpaper_down">Move image down</string>
+    <string name="lumen_wallpaper_destination">Apply to</string>
+    <string name="lumen_wallpaper_home_short">Home</string>
+    <string name="lumen_wallpaper_lock_short">Lock</string>
+    <string name="lumen_wallpaper_both_short">Both</string>
 </resources>
