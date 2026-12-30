@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lumen_sr_tab">Resolution</string>
+    <string name="lumen_sr_title">Enhance resolution</string>
+    <string name="lumen_sr_help">Local neural 2× super-resolution. Compare a real region before saving. AI estimates detail; the original is unchanged.</string>
+    <string name="lumen_sr_off">Enhancement off</string>
+    <string name="lumen_sr_on">2× enhancement enabled for copy export</string>
+    <string name="lumen_sr_preview">AI preview</string>
+    <string name="lumen_sr_disable">Disable</string>
+    <string name="lumen_sr_preparing">Preparing super-resolution…</string>
+    <string name="lumen_sr_before">View original</string>
+    <string name="lumen_sr_after">View enhanced</string>
+    <string name="lumen_sr_enable">Use 2× enhancement</string>
+    <string name="lumen_sr_compare_hint">Pinch and drag to compare the same region.</string>
+    <string name="lumen_sr_sample">Center sample: %1$d × %2$d → %3$d × %4$d px. The full copy is processed when saving.</string>
+    <string name="lumen_sr_unsupported">Unsupported: ARM64 Android and an opaque image region are required.</string>
+    <string name="lumen_sr_large">Image too large or insufficient memory. Crop the image and try again.</string>
+    <string name="lumen_sr_error">Neural model failed. No alternative upscaling was applied.</string>
+    <string name="lumen_sr_export_note">The copy will have twice the width and height. Local processing may take time; you can cancel it.</string>
+    <string name="lumen_sr_progress">Super-resolution: %1$d%%</string>
+</resources>
