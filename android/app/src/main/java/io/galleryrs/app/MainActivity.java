@@ -492,12 +492,12 @@ public final class MainActivity extends Activity {
         final boolean trash=useTrash();
         final int count=list.size();
         new AlertDialog.Builder(this).setTitle(trash?(count==1?tr(R.string.lumen_text_039):"Eliminar "+count+tr(R.string.lumen_text_128)):(count==1?tr(R.string.lumen_text_040):"Eliminar definitivamente "+count+tr(R.string.lumen_text_128)))
-            .setMessage(trash?tr(R.string.lumen_text_250):"La papelera está desactivada. "+(count==1?"Este archivo se borrará":"Estos "+count+" archivos se borrarán")+" definitivamente, sin pasar por la papelera. No se podrán restaurar desde Gallery RS.")
+            .setMessage(trash?tr(R.string.lumen_text_250):getResources().getQuantityString(R.plurals.lumen_rc7_direct_delete,count,count))
             .setNegativeButton(tr(R.string.lumen_text_044),null).setPositiveButton(trash?tr(R.string.lumen_text_041):tr(R.string.lumen_text_040),(d,n)->requestTrash(list,scope,trash)).show();
     }
     private void requestTrash(ArrayList<JSONObject> list,String scope,boolean trash){
         if(Build.VERSION.SDK_INT<30||pendingTrash||!scope.equals(accessSnapshot())||list.isEmpty()||list.size()>MAX_SHARE_ITEMS)return;
-        if(trash!=useTrash()){Toast.makeText(this,"Cambió la configuración de la papelera. Confirma la eliminación nuevamente.",Toast.LENGTH_LONG).show();return;}
+        if(trash!=useTrash()){Toast.makeText(this,tr(R.string.lumen_rc7_trash_changed),Toast.LENGTH_LONG).show();return;}
         ArrayList<Uri> uris=new ArrayList<>();
         try{
             for(JSONObject item:list){
@@ -517,7 +517,7 @@ public final class MainActivity extends Activity {
             }
             pendingTrash=true;updateSelectionChrome();
             startIntentSenderForResult(consent.getIntentSender(),trash?TRASH_CONSENT:DIRECT_DELETE_CONSENT,null,0,0,0);
-        }catch(Exception e){trashViewerOriginal="";trashViewerNext="";pendingTrash=false;updateSelectionChrome();Toast.makeText(this,"No se pudo solicitar la eliminación a Android.",Toast.LENGTH_LONG).show();}
+        }catch(Exception e){trashViewerOriginal="";trashViewerNext="";pendingTrash=false;updateSelectionChrome();Toast.makeText(this,tr(R.string.lumen_rc7_delete_failed),Toast.LENGTH_LONG).show();}
     }
     private void askRename(JSONObject item){
         if(!fileActionsAvailable(item))return;
@@ -2006,7 +2006,7 @@ public final class MainActivity extends Activity {
         details.bringToFront();
         body.addView(toolbar,new FrameLayout.LayoutParams(-1,-2,Gravity.TOP));
         full.setOnClickListener(v->{
-            boolean show=toolbar.getVisibility()!=View.VISIBLE;
+            boolean show=LumenUi.touchExploration(this)||toolbar.getVisibility()!=View.VISIBLE;
             toolbar.animate().cancel();navigation.setVisibility(show?View.VISIBLE:View.GONE);
             if(show){toolbar.setAlpha(1f);toolbar.setVisibility(View.VISIBLE);
                 if(ValueAnimator.areAnimatorsEnabled()){toolbar.setAlpha(0f);toolbar.animate().alpha(1f).setDuration(160).start();}
