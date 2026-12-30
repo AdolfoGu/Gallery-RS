@@ -130,7 +130,7 @@ final class LumenPhotoEditor extends Dialog {
         LinearLayout summary=new LinearLayout(c);summary.setGravity(Gravity.CENTER_VERTICAL);
         dimensions=new TextView(c);dimensions.setTextSize(13);dimensions.setTextColor(editorPalette.secondary);
         summary.addView(dimensions,new LinearLayout.LayoutParams(0,-2,1));
-        reset=addAction(summary,R.string.lumen_editor_reset,()->{transform.reset();crop.reset();color.reset();advanced.reset();comparing=false;croppedPreview=false;preview.showCropped(false);syncAdvanced();syncColorControls();});
+        reset=addAction(summary,R.string.lumen_editor_reset,()->{transform.reset();crop.reset();color.reset();advanced.reset();superResolution=false;syncSuperResolution();comparing=false;croppedPreview=false;preview.showCropped(false);syncAdvanced();syncColorControls();});
         reset.setTextSize(12);
         LinearLayout.LayoutParams resetParams=new LinearLayout.LayoutParams(-2,-2);resetParams.setMargins(dp(4),0,0,0);reset.setLayoutParams(resetParams);
         panel.addView(summary,new LinearLayout.LayoutParams(-1,-2));
@@ -226,7 +226,7 @@ final class LumenPhotoEditor extends Dialog {
     }
     private void openSuperResolution(){
         if(saving||stopped||!authorized.getAsBoolean()||srDialog!=null||!LumenSuperResolution.supported())return;
-        srDialog=new LumenSuperResolutionDialog(getContext(),identity,transform.axes(),crop.rect(),color.matrix(),advanced.snapshot(),()->!stopped&&!saving&&authorized.getAsBoolean(),()->{superResolution=true;syncSuperResolution();});
+        srDialog=new LumenSuperResolutionDialog(getContext(),identity,transform.axes(),crop.rect(),color.matrix(),advanced.snapshot(),()->!stopped&&!saving&&authorized.getAsBoolean(),()->{superResolution=true;syncSuperResolution();updateControls();});
         LumenSuperResolutionDialog current=srDialog;
         current.setOnDismissListener(d->{if(srDialog==current)srDialog=null;});current.show();
         if(current.getWindow()!=null)current.getWindow().setLayout(-1,-1);
@@ -585,7 +585,7 @@ final class LumenPhotoEditor extends Dialog {
     }
     private android.app.AlertDialog ratioDialog;
     private void updateControls(){
-        if(reset!=null)reset.setEnabled(!transform.identity()||!crop.full()||crop.mode()!=PhotoCrop.FREE||!color.identity()||advanced.snapshot().active);
+        if(reset!=null)reset.setEnabled(!transform.identity()||!crop.full()||crop.mode()!=PhotoCrop.FREE||!color.identity()||advanced.snapshot().active||superResolution);
         if(ratioButton!=null)ratioButton.setText(ratios[crop.mode()]);
         if(previewButton!=null){previewButton.setText(croppedPreview?R.string.lumen_crop_adjust:R.string.lumen_crop_show);previewButton.setSelected(croppedPreview);}
         if(policyButton!=null)policyButton.setContentDescription(tr(R.string.lumen_editor_privacy)+": "+tr(metadataMode==PhotoMetadataPolicy.Mode.STRIP?R.string.lumen_exif_strip:R.string.lumen_exif_keep));
