@@ -270,3 +270,7 @@ RC4 reported working by user after compile fix; no detailed checklist supplied. 
 
 ## 0.6 RC4.2 — Photo Color
 Rebuild locally including PhotoColorTest. Check each preset, strength 0/100, seven sliders, manual reset preserving preset, global reset, before/after color comparison, crop/rotation/flip combination, JPEG/PNG output colors and alpha, portrait/landscape, EN/ES, cancellation and original unchanged. Compare exported image visually to preview on SDR test files. No Android build or device test run here; global color matrix only.
+
+
+## 0.6 RC4.3 — Advanced Photo Studio
+RC4.2 approved and merged. Run Docker including PhotoAdvancedTest. Verify independent tonal regions on gray ramp; whites/blacks endpoints, all curve channels and neutral/reset, fixed point dragging/slider labels, RGB histogram changes with crop and edits, luminance noise smoothing on noisy images, sharpening and texture/clarity on edges, vignette at crop center/edges, alpha PNG and white JPEG background, combination with existing filters, compare without effects, cancellation, rotate/flip, EXIF orientations, permissions and background. Preview uses bounded SDR sample and spatial effects are approximate versus full-size. Check actual export, original SHA unchanged, device memory and latency on large images. No APK/device validation performed here; no remote CI.

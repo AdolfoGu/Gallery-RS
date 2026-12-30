@@ -106,3 +106,7 @@ Dark LUMEN media workspace with black canvas, compact title and original-safe su
 
 ## 0.6 RC4.2 — Photo Color
 Five tool tabs via horizontal scroll. Filter strip with source thumbnails and strength, manual adjustment list with value labels and compare. Crop overlay only in crop tool; other tools show cropped result. One immutable matrix snapshot passed to export; filter applied to pixels only, never overlay. No extra full-size bitmap. Global color math is approximate sRGB, not selective tonal or spatial processing.
+
+
+## 0.6 RC4.3 — Advanced Photo Studio
+Seven horizontally scrollable tool tabs. Advanced sliders and curves/histogram section. Global color matrix, geometry, nonlinear tone/LUT then spatial luminance effects and crop-relative vignette. Fixed five curve knots per channel, adjustable y, piecewise linear, master then individual. Bounded software preview with debounce and generation/cancellation; histogram computed from edited sampled crop, 256 bins/channel. Export shares same algorithms, row ring bounds allocations; no additional full-resolution effect bitmap. Spatial approximation varies with scale; no raw/HDR or AI. Preserve privacy and pending publication checks.

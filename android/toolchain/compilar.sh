@@ -26,6 +26,8 @@ javac -cp /tmp/gallery-java-tests -d /tmp/gallery-java-tests android/app/src/mai
 java -cp /tmp/gallery-java-tests io.galleryrs.app.PhotoExportPlanTest
 javac -d /tmp/gallery-java-tests android/app/src/main/java/io/galleryrs/app/PhotoColor.java scripts/tests/PhotoColorTest.java
 java -cp /tmp/gallery-java-tests io.galleryrs.app.PhotoColorTest
+javac -d /tmp/gallery-java-tests android/app/src/main/java/io/galleryrs/app/PhotoAdvanced.java scripts/tests/PhotoAdvancedTest.java
+java -cp /tmp/gallery-java-tests io.galleryrs.app.PhotoAdvancedTest
 (
   cd /work/core
   test -f Cargo.lock || { echo 'Falta core/Cargo.lock versionado' >&2; exit 1; }

@@ -386,4 +386,27 @@
     <string name="lumen_color_reset">Restablecer ajustes</string>
     <string name="lumen_color_compare">Ver sin ajustes de color</string>
     <string name="lumen_color_after">Ver con ajustes de color</string>
+    <string name="lumen_adv_tools">Avanzado</string>
+    <string name="lumen_adv_curves">Curvas RGB</string>
+    <string name="lumen_adv_highlights">Altas luces</string>
+    <string name="lumen_adv_shadows">Sombras</string>
+    <string name="lumen_adv_whites">Blancos</string>
+    <string name="lumen_adv_blacks">Negros</string>
+    <string name="lumen_adv_sharp">Nitidez</string>
+    <string name="lumen_adv_texture">Textura</string>
+    <string name="lumen_adv_clarity">Claridad</string>
+    <string name="lumen_adv_vignette">Viñeta</string>
+    <string name="lumen_adv_noise">Reducción de ruido</string>
+    <string name="lumen_adv_reset">Restablecer avanzados</string>
+    <string name="lumen_adv_histogram">Histograma del recorte editado · luminosidad y RGB (muestra)</string>
+    <string name="lumen_adv_rgb">RGB</string>
+    <string name="lumen_adv_red">Rojo</string>
+    <string name="lumen_adv_green">Verde</string>
+    <string name="lumen_adv_blue">Azul</string>
+    <string name="lumen_adv_curve_help">Arrastra los cinco puntos o usa sus controles. La curva RGB se aplica antes de los canales individuales.</string>
+    <string name="lumen_adv_point">Punto</string>
+    <string name="lumen_adv_reset_curve">Restablecer canal</string>
+    <string name="lumen_adv_processing">Procesando vista previa…</string>
+    <string name="lumen_adv_crop_note">Para ver el efecto avanzado completo, selecciona Ver recorte u otra herramienta.</string>
+    <string name="lumen_adv_preview_error">No se pudo actualizar la vista previa avanzada.</string>
 </resources>

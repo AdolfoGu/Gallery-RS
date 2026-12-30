@@ -27,7 +27,7 @@ final class LumenPhotoExport {
         return w>0&&h>0&&pixels<=24_000_000L&&pixels*8L<=Math.min(160*MIB,Math.max(0,available-24*MIB));
     }
     static Uri save(ContentResolver resolver,MediaIdentity expected,int[] axes,double[] crop,int pw,int ph,
-                    boolean png,PhotoMetadataPolicy.Mode mode,float[] color,AtomicBoolean cancelled)throws Exception{
+                    boolean png,PhotoMetadataPolicy.Mode mode,float[] color,PhotoAdvanced.Snapshot advanced,AtomicBoolean cancelled)throws Exception{
         Uri source=Uri.parse(expected.uri);
         check(cancelled);MediaFileOps.verifySnapshot(resolver,expected);
         if(!expected.mime.startsWith("image/"))throw new IOException("Not an image");
@@ -53,6 +53,7 @@ final class LumenPhotoExport {
             Matrix matrix=new Matrix();matrix.setValues(geometry.matrix);
             Paint colorPaint=new Paint();colorPaint.setColorFilter(new ColorMatrixColorFilter(color));canvas.drawBitmap(full,matrix,colorPaint);
             full.recycle();full=null;
+            LumenAdvancedRender.apply(output,advanced,cancelled::get);
             check(cancelled);MediaFileOps.verifySnapshot(resolver,expected);
             ContentValues values=new ContentValues();
             values.put(MediaStore.MediaColumns.DISPLAY_NAME,"LUMEN-"+UUID.randomUUID()+(png?".png":".jpg"));

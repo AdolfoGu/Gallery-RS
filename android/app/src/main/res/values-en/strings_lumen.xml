@@ -386,4 +386,27 @@
     <string name="lumen_color_reset">Reset adjustments</string>
     <string name="lumen_color_compare">View without color edits</string>
     <string name="lumen_color_after">View with color edits</string>
+    <string name="lumen_adv_tools">Advanced</string>
+    <string name="lumen_adv_curves">RGB curves</string>
+    <string name="lumen_adv_highlights">Highlights</string>
+    <string name="lumen_adv_shadows">Shadows</string>
+    <string name="lumen_adv_whites">Whites</string>
+    <string name="lumen_adv_blacks">Blacks</string>
+    <string name="lumen_adv_sharp">Sharpening</string>
+    <string name="lumen_adv_texture">Texture</string>
+    <string name="lumen_adv_clarity">Clarity</string>
+    <string name="lumen_adv_vignette">Vignette</string>
+    <string name="lumen_adv_noise">Noise reduction</string>
+    <string name="lumen_adv_reset">Reset advanced</string>
+    <string name="lumen_adv_histogram">Edited crop histogram · luminance and RGB (sample)</string>
+    <string name="lumen_adv_rgb">RGB</string>
+    <string name="lumen_adv_red">Red</string>
+    <string name="lumen_adv_green">Green</string>
+    <string name="lumen_adv_blue">Blue</string>
+    <string name="lumen_adv_curve_help">Drag the five points or use their controls. The RGB curve is applied before individual channels.</string>
+    <string name="lumen_adv_point">Point</string>
+    <string name="lumen_adv_reset_curve">Reset channel</string>
+    <string name="lumen_adv_processing">Processing preview…</string>
+    <string name="lumen_adv_crop_note">To see the full advanced effect, select Preview crop or another tool.</string>
+    <string name="lumen_adv_preview_error">Could not update advanced preview.</string>
 </resources>

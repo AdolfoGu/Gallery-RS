@@ -105,3 +105,5 @@ Owner: technical/product direction delegated by Adolfo. Priority: P0 mandatory, 
 - v0.6 RC3.1: user requested expanded metadata recovery for WhatsApp photos/videos. Based on RC3 without separate acceptance; main stays RC2. On-demand public inspector, fresh catalog fields, EXIF/image header and video track/container data, explicit filename evidence. No inferred date write or chat access. Future optional date repair/manual review may be evaluated separately; RC4 export remains next planned feature.
 
 - v0.6 RC4: user requested direct export stage; defer date repair individual/batch/history. RC3/RC3.1 included; main stays RC2 pending validation. Explicit full-resolution copy, JPEG/PNG, safe memory limit, metadata policy, pending row verification. Final closure after local device tests.
+
+- RC4.2 merged at 1c4d2d1 on user approval. RC4.3 single advanced photo deliverable, full functionality and validation pending. Evaluate preview/full-size detail matching, memory and accessibility; date repair remains deferred.

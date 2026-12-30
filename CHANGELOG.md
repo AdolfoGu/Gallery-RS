@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0 RC4.3 — Advanced Photo Studio (pending validation)
+
+- Add separate tonal ranges, sharpening, texture, clarity, vignette, luminance noise reduction, RGB and per-channel curves, sampled luminance/RGB histogram.
+- Debounced asynchronous bounded preview, shared full-resolution export processing, immutable render snapshots and row-window processing.
+- Five fixed curve points per channel with accessible sliders; no source writes or new dependencies. RC4.2 merged per user confirmation; local tests and visual/performance acceptance pending.
+
 ## 0.6.0 RC4.2 — Photo Color (pending validation)
 
 - Eight color presets plus Original, thumbnail choices and adjustable intensity; seven manual color controls, comparison and reset.
