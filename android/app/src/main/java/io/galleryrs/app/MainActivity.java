@@ -1990,7 +1990,6 @@ public final class MainActivity extends Activity {
         };
         previous.setOnClickListener(v->loadPhoto.accept(-1));next.setOnClickListener(v->loadPhoto.accept(1));
         full.setPageListener(loadPhoto::accept);
-        full.setInfoListener(()->{if(!switching[0]&&!full.isPageAnimating()&&activeWallpaper==null)showMediaInspector(photos.get(index[0]),dialog,generation);});
         refreshFavorite.run();loadPhoto.accept(0);
     }
     @Override protected void onDestroy(){destroyed=true;closeCleaner();closeInspector();closeWallpaper();inspectorWorker.shutdownNow();closePhotoEditor();copyCancelled=true;pendingRename=null;pendingMove=null;fileWorker.shutdownNow();if(copyDialog!=null){copyDialog.dismiss();copyDialog=null;}if(activeViewer!=null){activeViewer.dismiss();activeViewer=null;}if(timeline!=null)timeline.cancelMotion();ui.removeCallbacks(mediaChanged);if(scanSignal!=null)scanSignal.cancel();cancelCatalogTask(pendingScan);cancelCatalogTask(pendingQuery);cancelViewerTask();for(ThumbRequest request:new ArrayList<>(pendingThumbs.values()))request.cancel();pendingThumbs.clear();search.removeCallbacks(searchAction);catalogWorker.shutdownNow();viewerWorker.shutdownNow();thumbs.shutdownNow();if(bitmapSnapshot==null)cache.evictAll();super.onDestroy();}
