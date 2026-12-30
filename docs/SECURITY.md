@@ -37,3 +37,7 @@ Private neighbor previews are session-only in RAM, bounded and isolated from pub
 
 ### RC5 — storage operation review
 No new permissions or vault format changes. Explicit private lock stays independent of public export. Max 100 records per storage operation; trash empty is now explicit successive batches (each requires app confirmation and Android consent). Cleaner remains public catalog only, automatic selection excludes favorites, retains a copy and re-verifies selected and retained identities/bytes; manual selection retains existing review. Scan/verification cancellation increments operation serial and rejects stale worker completions before any consent request. It does not revoke an Android consent already issued; Android confirmation controls that request. No automatic destructive operation. Android regression validation pending.
+
+
+### RC6 — settings and cache boundaries
+Appearance draft stored only in Activity state until explicit save. Portable preference schema remains exactly seven fields, strict UTF-8/JSON and type validation, size limit, no PIN, biometric keys, media, permissions or destructive trash policy. Export uses saved values only. Import presents differences and requires confirmation; no automatic application. Shared public RAM thumbnail eviction and public index regeneration separate; no private directory traversal or deletion. Privacy switch remains an independently confirmed setting. No network or new permissions. Device/SAF validation pending.
