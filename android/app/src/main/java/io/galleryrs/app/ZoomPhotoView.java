@@ -66,6 +66,7 @@ final class ZoomPhotoView extends ImageView {
     void setPageListener(PageListener listener){pageListener=listener;}
     void setOutgoingView(ImageView view){outgoing=view;}
     void setPageLoading(boolean value){pageLoading=value;}
+    boolean isAtFit(){return zoom<=1.001f&&Math.abs(dragOffset)<.5f;}
     boolean isPageAnimating(){return pageAnimator!=null&&pageAnimator.isRunning();}
     boolean hasAnimation(){return getDrawable() instanceof AnimatedImageDrawable;}
     boolean isAnimationRunning(){return hasAnimation()&&((AnimatedImageDrawable)getDrawable()).isRunning();}
