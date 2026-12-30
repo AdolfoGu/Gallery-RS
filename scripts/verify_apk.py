@@ -1,11 +1,17 @@
 """Validate the signed APK ZIP, native ABI and declared permissions."""
 import argparse
+import hashlib
 import pathlib
 import re
 import struct
 import zipfile
 
 EXPECTED = {"arm64-v8a": (2, 183), "armeabi-v7a": (1, 40)}
+MODEL_PATH = "assets/models/realesr-general-x4v3.onnx"
+MODEL_SHA = "7bc44e7f543da864a669e1840e30d82f8ae39ed213507b458415ec472e479aeb"
+NATIVE = {f"lib/{abi}/libgallery_core.so" for abi in EXPECTED} | {
+    "lib/arm64-v8a/libonnxruntime.so", "lib/arm64-v8a/libonnxruntime4j_jni.so"
+}
 ALLOWED = {
     "android.permission.READ_EXTERNAL_STORAGE",
     "android.permission.READ_MEDIA_IMAGES",
@@ -38,10 +44,15 @@ def verify_archive(path):
             if name not in names:
                 raise ValueError("Missing " + name)
         libs = {n for n in names if n.startswith("lib/") and n.endswith(".so")}
-        if libs != {f"lib/{abi}/libgallery_core.so" for abi in EXPECTED}:
-            raise ValueError("Unexpected Rust library ABI set: " + str(libs))
-        for abi, (elf_class, machine) in EXPECTED.items():
-            header = apk.read(f"lib/{abi}/libgallery_core.so")[:20]
+        if libs != NATIVE:
+            raise ValueError("Unexpected native library ABI set: " + str(sorted(libs ^ NATIVE)))
+        if MODEL_PATH not in names or hashlib.sha256(apk.read(MODEL_PATH)).hexdigest() != MODEL_SHA:
+            raise ValueError("Missing or invalid neural model")
+        for lib in sorted(NATIVE):
+            abi=lib.split("/")[1]
+            elf_class,machine=EXPECTED[abi]
+            with apk.open(lib) as stream:
+                header=stream.read(20)
             if len(header) != 20 or header[:4] != b"\x7fELF" or header[4] != elf_class or header[5] != 1 or struct.unpack_from("<H", header, 18)[0] != machine:
                 raise ValueError("Invalid ELF architecture: " + abi)
 
