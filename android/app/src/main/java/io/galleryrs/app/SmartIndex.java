@@ -71,7 +71,8 @@ final class SmartIndex {
         synchronized PagedCatalog query(String request)throws Exception{
             PagedCatalog result=recentQueries.get(request);
             if(result==null){
-                result=PagedCatalog.open(json,request);
+                // Reuse only this verified, immutable snapshot. Partial access never enters SmartIndex.
+                result=count<=MAX_MEMORY_ROWS?defaultCatalog().queryPrepared(request):PagedCatalog.open(json,request);
                 // Bound the number and size of memoized filtered results.
                 if(result.length()<=10000&&request.length()<=65536){
                     recentQueries.put(request,result);
@@ -92,7 +93,7 @@ final class SmartIndex {
             return true;
         }
         synchronized PagedCatalog defaultCatalog()throws Exception{
-            if(defaultCatalog==null)defaultCatalog=PagedCatalog.open(json,"{}");
+            if(defaultCatalog==null)defaultCatalog=count<=MAX_MEMORY_ROWS?PagedCatalog.prepare(json):PagedCatalog.open(json,"{}");
             return defaultCatalog;
         }
     }
