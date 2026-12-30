@@ -9,3 +9,14 @@
 .idea/
 dist/
 __pycache__/
+
+# Private signing material and model weights must never enter Git.
+*.p12
+*.pfx
+*.pem
+*.key
+*.onnx
+*.pth
+*.pt
+.env
+.env.*
