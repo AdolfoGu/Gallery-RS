@@ -1,6 +1,13 @@
 # Changelog
 
-## 0.8.0 RC1 — LUMEN Local Experience (unified delivery; pending validation)
+## 0.8.0 — LUMEN Local Experience (internal development closure)
+
+- Integrates unified RC1: centralized settings, authorized storage statistics, disposable public cache management and seven-field portable JSON preferences.
+- User authorized closure after WrongConstant lint fix on 2026-12-29. Final versionName 0.8.0, versionCode 65. Final local Docker build/upgrade smoke test pending; detailed acceptance and warning report not supplied.
+- No new permissions/dependencies, no vault data or destructive settings in backup, no remote CI. Next: v0.9.0 Performance & Security. No public release/tag.
+
+
+## 0.8.0 RC1 — LUMEN Local Experience (unified delivery; user authorized closure)
 
 - Central native settings screen with appearance/navigation, private grid density, public trash policy and Android app permissions shortcut.
 - Fresh authorized public media storage statistics, internal volume availability and disposable public index/reusable thumbnail cache management.

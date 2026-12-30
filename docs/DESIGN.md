@@ -130,3 +130,7 @@ Consolidate the unified cleaner and explicit bulk selection. No change to scan, 
 
 ## v0.8.0 RC1 — Local Experience
 Non-exported native settings activity, themed scrollable sections and explicit save. Existing lumen_ui preferences retained, gallery recreation when appearance changes. Public storage census uses current permission scope and fresh MediaStore reads, cancellable on background/observer; totals known sizes only and separate internal StatFs. Cache clears only regenerable SmartIndex DB/sidecars and warm public thumbnails, no generic directory traversal. Versioned JSON via Android document picker with local-only hint, allowlist seven visual preferences, size/type validation, confirmation before save. Trash setting is managed separately and not portable; permissions, favorites and vault data are excluded.
+
+
+## v0.8.0 — internal development closure
+Consolidate Local Experience without changing implementation in closure. Preserve existing local preference keys, explicit save and import confirmation, authorized statistics, narrowly scoped public cache cleanup. Next v0.9.0 audit and measurement before distribution. Detailed acceptance and limitations recorded in VALIDATION.md.

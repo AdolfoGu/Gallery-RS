@@ -304,3 +304,7 @@ Build Docker including LocalPreferenceRulesTest. Check all visual settings, lang
 
 ### RC1 lint correction
 User local Docker build reached lintDebug; WrongConstant in LocalSettingsActivity header (Typeface.create style literal 0). Replaced with Typeface.NORMAL. No lint suppression, baseline or dependency changes. Report had 92 warnings; full warning report not supplied. Rebuild required; no new APK published by failed build.
+
+
+## v0.8.0 — LUMEN Local Experience internal closure
+User authorized closure after local lint fix. No complete device checklist or final build log supplied. Build final version 0.8.0 (versionCode 65), install update with same key, smoke test settings, gallery, vault, trash, cleaner, editor, cache, preference export/import. Review full Lint report in v0.9.0; previous failed build had 92 warnings, not assumed current count. Quantitative benchmarks and broader device/permission tests pending. No remote CI.

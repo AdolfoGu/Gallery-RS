@@ -125,3 +125,7 @@ User reported RC1 functionality validated, requested bulk selection, then author
 
 ## v0.8.0 unified RC1
 User requested all Local Experience stages together. Central settings, authorized public storage statistics, public index/cache management and versioned portable visual preferences delivered in feature/v0.8.0-rc1-local-experience. Backup excludes identities, media, permissions and deletion settings. No vault traversal. Final closure after local acceptance. Keep private cache management out of public settings. v0.9 performance/security audit next.
+
+
+## v0.8.0 internal closure — 2026-12-29
+User authorized RC1 closure after lint correction aedcebdfd70b1888cda9149b8b16a5f81a974cdf. Final versionName 0.8.0 / versionCode 65; final local Docker build and upgrade smoke test pending; no full checklist or 92-warning report received. All four functional stages delivered together. Next v0.9.0: RC1 reproducible 1k/10k tests, RC2 measured CPU/RAM/storage improvements, RC3 privacy/security, RC4 dependency/license audit, RC5 compatibility and upgrades, RC6 final fixes. No remote CI. No public release yet.

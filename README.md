@@ -2,8 +2,18 @@
 
 Galería Android ligera, local y de código abierto con núcleo Rust y puente Java/JNI para MediaStore. Sin cuentas, backend, publicidad ni permiso INTERNET. Proyecto independiente de QuickPic, licencia MIT.
 
-**Estado:** v0.8.0 RC1 — LUMEN Local Experience (entrega unificada en rama de validación). Main permanece v0.7.0.
+**Estado:** v0.8.0 — LUMEN Local Experience, cierre interno de desarrollo en main. RC1 aceptada por el usuario después de corregir Lint; compilación final Docker y prueba de actualización pendientes. Próxima etapa: v0.9.0 — Performance & Security.
 
+
+## Cierre interno v0.8.0 — LUMEN Local Experience
+
+- Configuración centralizada de idioma, tema, inicio, navegación, densidad de galería y bóveda, fotografía destacada, papelera pública y acceso a permisos Android.
+- Estadísticas de fotos/videos autorizados, tamaños conocidos y omisiones, espacio interno disponible y capacidad, índice público regenerable y miniaturas reutilizables en RAM.
+- Limpieza explícita de caché pública SmartIndex y miniaturas; no se recorren ni eliminan originales, archivos de bóveda, favoritos o preferencias.
+- Exportación/importación JSON v1 de siete preferencias visuales guardadas mediante selector Android (solicitud local-only), validación de esquema/tipos/valores/límite 16 KiB y confirmación previa a aplicar. No incluye medios, favoritos, permisos, PIN ni configuración de eliminación.
+- RC1 autorizada para cierre después de corrección WrongConstant de Lint. No se adjuntaron resultados individuales de aceptación ni informe completo de 92 advertencias. versionName 0.8.0 / versionCode 65. Compilar localmente y actualizar con la misma firma, sin desinstalar.
+- Pendientes: auditoría de rendimiento/seguridad/dependencias, compatibilidad Android/ABI, accesibilidad, revisión de advertencias Lint, pruebas completas de importación, almacenamiento y ciclo de vida. No se crean tags ni releases públicos ni se usa CI remoto.
+- Próxima etapa: v0.9.0 Performance & Security; RC1 pruebas de 1,000/10,000 archivos, RC2 optimización, RC3 privacidad/seguridad, RC4 dependencias/licencias, RC5 compatibilidad y actualizaciones, RC6 correcciones finales.
 
 ## Cierre interno v0.7.0 — LUMEN Gallery Cleaner
 
