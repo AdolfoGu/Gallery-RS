@@ -375,3 +375,6 @@ Check full-screen layout, LUMEN light/dark/AMOLED/system, portrait/landscape/tab
 
 ## LUMEN RC3.2 — touch-first wallpaper framing
 Supersedes visible zoom slider and directional button checks in RC3.1. Test one-finger drag, pinch zoom in/out, moving both fingers while pinching, lifting one finger then continuing drag without jumps, boundaries, reset, preview size and applied crop for all three destinations. No visible zoom or arrow controls. Check TalkBack custom framing actions, narrow/large text, landscape, original intact and cancel. Local Docker only; device checks pending.
+
+## LUMEN RC4 — photo editor and navigation gesture (pending device validation)
+Owner reports RC3.2 working after fix 64a6694; main fast-forward. RC4: swipe up on photo must not launch inspector; tap info still works, Android gesture navigation and horizontal/pinch gestures unchanged. Video gesture unchanged. Test expanded canvas toggle without losing edits, responsive panel portrait/landscape/tablet, long tools scroll, crop/rotate/flip/presets/adjustments/curves, histogram, compare full original then return to edited result including crop, advanced render and values, JPEG/PNG export as copy, cancellation/error/OOM with original unchanged; 100/150/200% fonts and ES/EN. History undo/redo not implemented. Local Docker only, no independent device results.
