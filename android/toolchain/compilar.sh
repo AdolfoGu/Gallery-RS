@@ -20,6 +20,8 @@ javac -d /tmp/gallery-java-tests android/app/src/main/java/io/galleryrs/app/Phot
 java -cp /tmp/gallery-java-tests io.galleryrs.app.PhotoTransformTest
 javac -d /tmp/gallery-java-tests android/app/src/main/java/io/galleryrs/app/PhotoCrop.java scripts/tests/PhotoCropTest.java
 java -cp /tmp/gallery-java-tests io.galleryrs.app.PhotoCropTest
+javac -d /tmp/gallery-java-tests android/app/src/main/java/io/galleryrs/app/CropViewport.java scripts/tests/CropViewportTest.java
+java -cp /tmp/gallery-java-tests io.galleryrs.app.CropViewportTest
 javac -d /tmp/gallery-java-tests android/app/src/main/java/io/galleryrs/app/PhotoMetadataPolicy.java scripts/tests/PhotoMetadataPolicyTest.java
 java -cp /tmp/gallery-java-tests io.galleryrs.app.PhotoMetadataPolicyTest
 javac -d /tmp/gallery-java-tests android/app/src/main/java/io/galleryrs/app/WhatsAppMediaName.java scripts/tests/WhatsAppMediaNameTest.java
