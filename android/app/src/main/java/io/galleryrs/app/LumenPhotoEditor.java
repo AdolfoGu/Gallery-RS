@@ -317,14 +317,14 @@ final class LumenPhotoEditor extends Dialog {
     private void syncColorControls(){
         updatingColor=true;
         if(strengthSlider!=null){strengthSlider.setProgress(color.strength());strengthSlider.setEnabled(color.preset()!=0);}
-        if(strengthValue!=null)strengthValue.setText(color.strength()+"%");
+        if(strengthValue!=null)strengthValue.setText(getContext().getString(R.string.lumen_rc81_percent,color.strength()));
         for(int i=0;i<filterButtons.length;i++)if(filterButtons[i]!=null){
             Button button=filterButtons[i];boolean active=color.preset()==i;button.setSelected(active);
             button.setBackground(LumenUi.ripple(getContext(),active?editorPalette.selected:editorPalette.surface,14,active?editorPalette.accent:editorPalette.outline,editorPalette.ripple));
         }
         for(int i=0;i<sliders.length;i++)if(sliders[i]!=null){
             int value=color.value(i);sliders[i].setProgress(value+(i==PhotoColor.FADE?0:100));
-            sliderValues[i].setText((value>0?"+":"")+value);
+            sliderValues[i].setText(getContext().getString(value>0?R.string.lumen_rc81_positive:R.string.lumen_rc81_number,value));
         }
         syncComparison();
         updatingColor=false;
@@ -357,7 +357,7 @@ final class LumenPhotoEditor extends Dialog {
         for(int i=0;i<5;i++){
             final int point=i;
             LinearLayout row=new LinearLayout(c);row.setGravity(Gravity.CENTER_VERTICAL);
-            TextView name=new TextView(c);name.setText(tr(R.string.lumen_adv_point)+" "+(i+1));name.setTextColor(editorPalette.foreground);row.addView(name,new LinearLayout.LayoutParams(0,-2,1));
+            TextView name=new TextView(c);name.setText(getContext().getString(R.string.lumen_rc81_point,i+1));name.setTextColor(editorPalette.foreground);row.addView(name,new LinearLayout.LayoutParams(0,-2,1));
             TextView value=new TextView(c);value.setTextColor(editorPalette.accent);row.addView(value);curveValues[i]=value;panels[5].addView(row);
             android.widget.SeekBar slider=new android.widget.SeekBar(c);slider.setMax(255);slider.setMinHeight(dp(48));tintSlider(slider);slider.setId(View.generateViewId());name.setLabelFor(slider.getId());
             slider.setContentDescription(name.getText());curveSliders[i]=slider;
@@ -372,8 +372,8 @@ final class LumenPhotoEditor extends Dialog {
     }
     private void syncAdvanced(){
         advancedSync=true;
-        for(int i=0;i<advancedSliders.length;i++)if(advancedSliders[i]!=null){int v=advanced.value(i);advancedSliders[i].setProgress(v+(i==PhotoAdvanced.SHARP||i==PhotoAdvanced.NOISE?0:100));advancedValues[i].setText((v>0?"+":"")+v);}
-        for(int i=0;i<curveSliders.length;i++)if(curveSliders[i]!=null){int v=advanced.point(curveChannel,i);curveSliders[i].setProgress(v);curveValues[i].setText(Integer.toString(v));}
+        for(int i=0;i<advancedSliders.length;i++)if(advancedSliders[i]!=null){int v=advanced.value(i);advancedSliders[i].setProgress(v+(i==PhotoAdvanced.SHARP||i==PhotoAdvanced.NOISE?0:100));advancedValues[i].setText(getContext().getString(v>0?R.string.lumen_rc81_positive:R.string.lumen_rc81_number,v));}
+        for(int i=0;i<curveSliders.length;i++)if(curveSliders[i]!=null){int v=advanced.point(curveChannel,i);curveSliders[i].setProgress(v);curveValues[i].setText(getContext().getString(R.string.lumen_rc81_number,v));}
         for(int i=0;i<channelButtons.length;i++)if(channelButtons[i]!=null){Button btn=channelButtons[i];btn.setSelected(i==curveChannel);btn.setBackground(LumenUi.ripple(getContext(),i==curveChannel?editorPalette.selected:editorPalette.surface,14,i==curveChannel?editorPalette.accent:editorPalette.outline,editorPalette.ripple));}
         if(curveView!=null)curveView.invalidate();advancedSync=false;
         syncComparison();
@@ -453,7 +453,7 @@ final class LumenPhotoEditor extends Dialog {
         if(stopped||saving||!authorized.getAsBoolean())return;
         Context c=getContext();
         LinearLayout content=new LinearLayout(c);content.setOrientation(LinearLayout.VERTICAL);content.setPadding(dp(20),dp(8),dp(20),dp(8));
-        TextView destination=new TextView(c);destination.setText("Pictures/Gallery RS Edited/");destination.setTextSize(14);destination.setTextColor(editorPalette.accent);
+        TextView destination=new TextView(c);destination.setText(R.string.lumen_rc81_edit_destination);destination.setTextSize(14);destination.setTextColor(editorPalette.accent);
         content.addView(destination);
         addNote(content,R.string.lumen_export_note);
         if(superResolution)addNote(content,R.string.lumen_sr_export_note);
@@ -585,7 +585,7 @@ final class LumenPhotoEditor extends Dialog {
         if(ratioButton!=null)ratioButton.setText(ratios[crop.mode()]);
         if(previewButton!=null){previewButton.setText(croppedPreview?R.string.lumen_crop_adjust:R.string.lumen_crop_show);previewButton.setSelected(croppedPreview);}
         if(policyButton!=null)policyButton.setContentDescription(tr(R.string.lumen_editor_privacy)+": "+tr(metadataMode==PhotoMetadataPolicy.Mode.STRIP?R.string.lumen_exif_strip:R.string.lumen_exif_keep));
-        if(dimensions!=null)dimensions.setText(tr(R.string.lumen_editor_preview_size)+" · "+transform.width(bitmap.getWidth(),bitmap.getHeight())+" × "+transform.height(bitmap.getWidth(),bitmap.getHeight())+" px");
+        if(dimensions!=null)dimensions.setText(getContext().getString(R.string.lumen_rc81_preview_size,transform.width(bitmap.getWidth(),bitmap.getHeight()),transform.height(bitmap.getWidth(),bitmap.getHeight())));
     }
     private void updatePreview(){
         if(!authorized.getAsBoolean()){dismiss();return;}
