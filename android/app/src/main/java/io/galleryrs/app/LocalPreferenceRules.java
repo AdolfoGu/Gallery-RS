@@ -18,6 +18,11 @@ final class LocalPreferenceRules {
         out.put("vault_density",density(input,"vault_density"));
         return Collections.unmodifiableMap(out);
     }
+    static List<String> changedKeys(Map<String,?> saved,Map<String,?> draft){
+        Map<String,Object> before=normalize(saved),after=normalize(draft);ArrayList<String> changed=new ArrayList<>();
+        for(String key:KEYS)if(!Objects.equals(before.get(key),after.get(key)))changed.add(key);
+        return Collections.unmodifiableList(changed);
+    }
     private static String choice(Map<String,?> input,String key,String[] choices){
         Object v=input.get(key);if(!(v instanceof String)||!Arrays.asList(choices).contains(v))throw new IllegalArgumentException(key);return (String)v;
     }
