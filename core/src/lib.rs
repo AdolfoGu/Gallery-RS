@@ -147,6 +147,148 @@ fn catalog_header(c:&Catalog)->CatalogHeader<'_> {
     CatalogHeader{albums:&c.albums,index:HeaderIndex(&c.items)}
 }
 
+// A verified public snapshot owns Media exactly once. Query results store positions,
+// not cloned Media strings. All search/sort caches die with that snapshot.
+use std::sync::{Arc,OnceLock};
+struct SearchKeys { names:Vec<String>, albums:Vec<String> }
+struct PreparedCatalog {
+    base:Catalog,
+    keys:OnceLock<SearchKeys>,
+    by_name:OnceLock<Vec<usize>>,
+    by_oldest:OnceLock<Vec<usize>>,
+}
+impl PreparedCatalog {
+    fn new(input:Vec<Media>)->Self{
+        Self{base:catalog(input,Query::default()),keys:OnceLock::new(),by_name:OnceLock::new(),by_oldest:OnceLock::new()}
+    }
+    fn keys(&self)->&SearchKeys{
+        self.keys.get_or_init(||SearchKeys{
+            names:self.base.items.iter().map(|m|m.name.to_lowercase()).collect(),
+            albums:self.base.items.iter().map(|m|m.album.to_lowercase()).collect(),
+        })
+    }
+    fn order(&self,sort:&str)->Option<&[usize]>{
+        match sort{
+            "name"=>Some(self.by_name.get_or_init(||{
+                let keys=self.keys();
+                let mut indices:Vec<_>=(0..self.base.items.len()).collect();
+                indices.sort_unstable_by(|&a,&b|keys.names[a].cmp(&keys.names[b]).then_with(||self.base.items[a].uri.cmp(&self.base.items[b].uri)));
+                indices
+            })),
+            "oldest"=>Some(self.by_oldest.get_or_init(||{
+                let mut indices:Vec<_>=(0..self.base.items.len()).collect();
+                indices.sort_unstable_by(|&a,&b|media_date(&self.base.items[a]).cmp(&media_date(&self.base.items[b])).then_with(||self.base.items[a].uri.cmp(&self.base.items[b].uri)));
+                indices
+            })),
+            _=>None,
+        }
+    }
+    fn query(&self,q:Query)->Vec<usize>{
+        if q.albums_only{return Vec::new();}
+        let needle=q.text.trim().to_lowercase();
+        let keys=if needle.is_empty(){None}else{Some(self.keys())};
+        let favorites:HashSet<&str>=if q.favorites_only{q.favorite_keys.iter().map(String::as_str).collect()}else{HashSet::new()};
+        let formats:HashSet<String>=q.format_mimes.iter().map(|s|s.trim().to_ascii_lowercase()).collect();
+        let date_filter=q.date_from_ms.is_some()||q.date_before_ms.is_some();
+        let size_filter=q.size_min.is_some()||q.size_before.is_some();
+        let mut scratch=String::new();
+        let mut matches=Vec::new();
+        let mut check=|i:usize|{
+            let m=&self.base.items[i];
+            if !q.album.is_empty()&&m.album_id!=q.album{return;}
+            if q.kind=="image"&&!m.mime.starts_with("image/"){return;}
+            if q.kind=="video"&&!m.mime.starts_with("video/"){return;}
+            if date_filter{
+                let date=media_date(m);
+                if date<=0||q.date_from_ms.is_some_and(|x|date<x)||q.date_before_ms.is_some_and(|x|date>=x){return;}
+            }
+            if size_filter&&(m.size<0||q.size_min.is_some_and(|x|m.size<x)||q.size_before.is_some_and(|x|m.size>=x)){return;}
+            if q.favorites_only{
+                use std::fmt::Write;
+                if m.added<=0{return;}
+                scratch.clear();scratch.push_str(&m.uri);scratch.push('\n');
+                if write!(&mut scratch,"{}",m.added).is_err()||!favorites.contains(scratch.as_str()){return;}
+            }
+            if !formats.is_empty(){
+                scratch.clear();scratch.push_str(m.mime.trim());scratch.make_ascii_lowercase();
+                if !formats.contains(scratch.as_str()){return;}
+            }
+            if let Some(keys)=keys{
+                if !keys.names[i].contains(&needle)&&!keys.albums[i].contains(&needle){return;}
+            }
+            matches.push(i);
+        };
+        if let Some(order)=self.order(&q.sort){for &i in order{check(i);}}
+        else{for i in 0..self.base.items.len(){check(i);}}
+        matches
+    }
+}
+#[derive(Clone,Copy)]
+enum ResultRows<'a>{
+    Direct(&'a [Media]),
+    Indexed(&'a [Media],&'a [usize]),
+}
+impl<'a> ResultRows<'a>{
+    fn len(self)->usize{match self{Self::Direct(rows)=>rows.len(),Self::Indexed(_,indices)=>indices.len()}}
+    fn get(self,i:usize)->&'a Media{match self{Self::Direct(rows)=>&rows[i],Self::Indexed(rows,indices)=>&rows[indices[i]]}}
+    fn page(self,offset:usize,limit:usize)->Option<Self>{
+        if limit==0||limit>MAX_CATALOG_PAGE||offset>self.len(){return None;}
+        let end=offset.saturating_add(limit).min(self.len());
+        Some(match self{Self::Direct(rows)=>Self::Direct(&rows[offset..end]),Self::Indexed(rows,indices)=>Self::Indexed(rows,&indices[offset..end])})
+    }
+}
+impl Serialize for ResultRows<'_>{
+    fn serialize<S:serde::Serializer>(&self,serializer:S)->Result<S::Ok,S::Error>{
+        use serde::ser::SerializeSeq;
+        let mut seq=serializer.serialize_seq(Some(self.len()))?;
+        for i in 0..self.len(){seq.serialize_element(self.get(i))?;}
+        seq.end()
+    }
+}
+struct ResultIndex<'a>(ResultRows<'a>);
+impl Serialize for ResultIndex<'_>{
+    fn serialize<S:serde::Serializer>(&self,serializer:S)->Result<S::Ok,S::Error>{
+        use serde::ser::SerializeSeq;
+        let mut seq=serializer.serialize_seq(Some(self.0.len()))?;
+        for i in 0..self.0.len(){
+            let m=self.0.get(i);
+            seq.serialize_element(&(m.uri.as_str(),m.month.as_str(),m.mime.starts_with("image/")))?;
+        }
+        seq.end()
+    }
+}
+#[derive(Serialize)]
+struct ResultHeader<'a>{albums:&'a [Album],index:ResultIndex<'a>}
+enum NativeResult{
+    Owned(Catalog),
+    Prepared(Arc<PreparedCatalog>),
+    Filtered(Arc<PreparedCatalog>,Vec<usize>),
+}
+impl NativeResult{
+    fn rows(&self)->ResultRows<'_>{
+        match self{
+            Self::Owned(c)=>ResultRows::Direct(&c.items),
+            Self::Prepared(p)=>ResultRows::Direct(&p.base.items),
+            Self::Filtered(p,indices)=>ResultRows::Indexed(&p.base.items,indices),
+        }
+    }
+    fn albums(&self)->&[Album]{
+        match self{Self::Owned(c)=>&c.albums,Self::Prepared(p)|Self::Filtered(p,_)=>&p.base.albums}
+    }
+    fn header(&self)->ResultHeader<'_>{ResultHeader{albums:self.albums(),index:ResultIndex(self.rows())}}
+    fn derived(&self,q:Query)->Option<Self>{
+        match self{Self::Prepared(p)=>Some(Self::Filtered(Arc::clone(p),p.query(q))),_=>None}
+    }
+}
+#[cfg(any(target_os="android",test))]
+fn result_page_json(rows:ResultRows<'_>)->Result<String,serde_json::Error>{
+    // Pre-size a bounded page buffer; arbitrary long fields still grow normally.
+    let mut bytes=Vec::with_capacity(rows.len().saturating_mul(320));
+    serde_json::to_writer(&mut bytes,&rows)?;
+    // serde_json guarantees valid UTF-8. Keep safe checked conversion.
+    Ok(String::from_utf8(bytes).expect("serde_json produced invalid UTF-8"))
+}
+
 /// MediaStore is the authority. The database can only contribute a row for an
 /// exact, currently visible URI and generation, in the same provider epoch.
 #[derive(Debug, Deserialize)]
@@ -182,12 +324,12 @@ pub fn index_missing(live:Vec<IndexKey>, cached:Vec<Media>)->Result<Vec<String>,
 mod android {
     use super::*;
     use jni::{objects::{JClass, JString}, sys::{jstring,jlong,jint}, JNIEnv};
-    use std::sync::{Arc,Mutex,OnceLock};
+    use std::sync::Mutex;
     use std::sync::atomic::{AtomicI64,Ordering};
     static NEXT:AtomicI64=AtomicI64::new(1);
-    static CATALOGS:OnceLock<Mutex<HashMap<i64,Arc<Catalog>>>>=OnceLock::new();
-    fn catalogs()->&'static Mutex<HashMap<i64,Arc<Catalog>>>{CATALOGS.get_or_init(||Mutex::new(HashMap::new()))}
-    fn lookup(handle:jlong)->Option<Arc<Catalog>>{catalogs().lock().ok()?.get(&handle).cloned()}
+    static CATALOGS:OnceLock<Mutex<HashMap<i64,Arc<NativeResult>>>>=OnceLock::new();
+    fn catalogs()->&'static Mutex<HashMap<i64,Arc<NativeResult>>>{CATALOGS.get_or_init(||Mutex::new(HashMap::new()))}
+    fn lookup(handle:jlong)->Option<Arc<NativeResult>>{catalogs().lock().ok()?.get(&handle).cloned()}
     fn java_json(env:&mut JNIEnv,result:Option<String>)->jstring {
         match result {
             Some(json)=>match env.new_string(json){Ok(s)=>s.into_raw(),Err(_)=>std::ptr::null_mut()},
@@ -204,18 +346,43 @@ mod android {
         if let Ok(c)=result {
             if let Ok(mut store)=catalogs().lock(){
                 let id=NEXT.fetch_add(1,Ordering::Relaxed);
-                store.insert(id,Arc::new(c));return id;
+                store.insert(id,Arc::new(NativeResult::Owned(c)));return id;
             }
         }
         let _=env.throw_new("java/lang/IllegalArgumentException","Invalid paged catalog");0
     }
+    fn register(c:NativeResult)->Option<jlong>{
+        let mut store=catalogs().lock().ok()?;
+        let id=NEXT.fetch_add(1,Ordering::Relaxed);
+        store.insert(id,Arc::new(c));Some(id)
+    }
+    #[no_mangle]
+    pub extern "system" fn Java_io_galleryrs_app_NativeCore_openPreparedCatalog(mut env:JNIEnv,_:JClass,input:JString)->jlong{
+        let result=(||->Result<jlong,Box<dyn std::error::Error>>{
+            let input:String=env.get_string(&input)?.into();
+            let rows:Vec<Media>=serde_json::from_str(&input)?;
+            if rows.len()>30000{return Err("Prepared catalog exceeds row limit".into());}
+            register(NativeResult::Prepared(Arc::new(PreparedCatalog::new(rows)))).ok_or_else(||"Catalog registry unavailable".into())
+        })();
+        match result{Ok(id)=>id,Err(_)=>{let _=env.throw_new("java/lang/IllegalArgumentException","Invalid prepared catalog");0}}
+    }
+    #[no_mangle]
+    pub extern "system" fn Java_io_galleryrs_app_NativeCore_queryPreparedCatalog(mut env:JNIEnv,_:JClass,handle:jlong,query:JString)->jlong{
+        let result=(||->Result<jlong,Box<dyn std::error::Error>>{
+            let source=lookup(handle).ok_or("Invalid prepared handle")?;
+            let query:String=env.get_string(&query)?.into();
+            let derived=source.derived(serde_json::from_str(&query)?).ok_or("Not a prepared catalog")?;
+            register(derived).ok_or_else(||"Catalog registry unavailable".into())
+        })();
+        match result{Ok(id)=>id,Err(_)=>{let _=env.throw_new("java/lang/IllegalArgumentException","Invalid prepared query");0}}
+    }
     #[no_mangle]
     pub extern "system" fn Java_io_galleryrs_app_NativeCore_catalogHeader(mut env:JNIEnv,_:JClass,handle:jlong)->jstring {
-        java_json(&mut env,lookup(handle).and_then(|c|serde_json::to_string(&catalog_header(&c)).ok()))
+        java_json(&mut env,lookup(handle).and_then(|c|serde_json::to_string(&c.header()).ok()))
     }
     #[no_mangle]
     pub extern "system" fn Java_io_galleryrs_app_NativeCore_catalogPage(mut env:JNIEnv,_:JClass,handle:jlong,offset:jint,limit:jint)->jstring {
-        let result=lookup(handle).and_then(|c|catalog_page(&c,usize::try_from(offset).ok()?,usize::try_from(limit).ok()?).and_then(|p|serde_json::to_string(p).ok()));
+        let result=lookup(handle).and_then(|c|{let page=c.rows().page(usize::try_from(offset).ok()?,usize::try_from(limit).ok()?)?;result_page_json(page).ok()});
         java_json(&mut env,result)
     }
     #[no_mangle]
