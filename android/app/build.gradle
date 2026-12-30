@@ -134,3 +134,24 @@ tasks.register('galleryDependencyInventory') {
         ]))
     }
 }
+
+
+// The same pinned ONNX model is smoke-tested on the Docker host; this is not an Android benchmark.
+configurations { srHost }
+dependencies { srHost 'com.microsoft.onnxruntime:onnxruntime:1.22.0' }
+tasks.register('compileNeuralModelSmoke', JavaCompile) {
+    source rootProject.file('../scripts/tests/NeuralModelSmoke.java')
+    classpath = configurations.srHost
+    destinationDirectory = layout.buildDirectory.dir('sr-smoke')
+    options.release = 17
+}
+tasks.register('galleryNeuralSmoke', JavaExec) {
+    dependsOn 'compileNeuralModelSmoke'
+    classpath = files(layout.buildDirectory.dir('sr-smoke')) + configurations.srHost
+    mainClass = 'NeuralModelSmoke'
+    args file('src/main/assets/models/realesr-general-x4v3.onnx').absolutePath
+}
+// Weight redistribution has not been cleared. This branch is for private debug testing.
+tasks.matching { it.name == 'preReleaseBuild' }.configureEach {
+    doFirst { throw new GradleException('Super Resolution weights: public release blocked until redistribution is reviewed') }
+}
