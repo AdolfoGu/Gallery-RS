@@ -290,3 +290,9 @@ Unified RC1 review refinement: final confirmation lists selected names, sizes an
 
 ## v0.7.0 RC1.1 — Bulk selection
 User reported remaining RC1 functionality validated, no detailed checklist provided. Test groups with/without favorites, all-favorite groups, more than 200 eligible copies, earliest catalog addition retention, count and selection across groups, existing mixed selection replacement cancellation, manual adjustment and keep-one guard, confirm/cancel Android cleanup, fresh rescan and next batch, Android 10 read-only. CleanerRulesTest includes 214 eligible with first 100 selected. No local build/device test executed here.
+
+
+## v0.7.0 — LUMEN Gallery Cleaner internal closure
+- User reported RC1 functionality validated, then authorized RC1.1 merge and closure on 2026-12-29. No full individual checklist, Docker output or device benchmarks supplied; do not infer each test passed.
+- Final 0.7.0 (versionCode 63) build pending local Docker. Install as update using same signing key; verify catalog, media permissions, favorites, vault, trash, photo tools, duplicate groups, large-file thresholds, bulk selection and explicit cleanup/consent. Record BUILD-INFO and SHA256.
+- Outstanding: large-library timing, retained-file external-change window during consent, partial/revoked permissions, accessibility, Android/ABI matrix and device regression. No remote CI or independent device testing.

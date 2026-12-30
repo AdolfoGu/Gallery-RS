@@ -122,3 +122,7 @@ Native full-screen LUMEN dialog via main menu, scan only on explicit action; tab
 
 ## v0.7.0 RC1.1
 Explicit bulk selection in duplicates tab only. Deterministic group order; preserve favorites (all), otherwise oldest date_added, not asserted original. At most 100 per consent, visible eligible and remaining counts. Confirm replacement of existing selection. Manual review and revalidation unchanged. No automatic queue; fresh scan between batches.
+
+
+## v0.7.0 — internal development closure
+Consolidate the unified cleaner and explicit bulk selection. No change to scan, selection, or deletion algorithms in closure. Full authorized public catalog; SHA-256 of readable bytes; keep-one rule for detected groups; bulk preserves favorites; no automatic deletion or persistent queue. Next Local Experience: central settings, local storage and cache management, portable preferences. Validation remains documented in VALIDATION.md.

@@ -2,8 +2,19 @@
 
 Galería Android ligera, local y de código abierto con núcleo Rust y puente Java/JNI para MediaStore. Sin cuentas, backend, publicidad ni permiso INTERNET. Proyecto independiente de QuickPic, licencia MIT.
 
-**Estado:** v0.7.0 RC1.1 — LUMEN Gallery Cleaner (selección masiva por lotes en rama de validación). Main permanece v0.6.0.
+**Estado:** v0.7.0 — LUMEN Gallery Cleaner, cierre interno de desarrollo en main. RC1 y RC1.1 aceptadas por el usuario para integración; compilación final Docker y prueba de actualización pendientes. Próxima etapa: v0.8.0 — Local Experience.
 
+
+## Cierre interno v0.7.0 — LUMEN Gallery Cleaner
+
+- Análisis explícito de toda la biblioteca multimedia pública autorizada, en segundo plano, sin acceder a la bóveda privada ni a conversaciones.
+- Detección de coincidencias por tamaño y SHA-256 completo sobre los bytes legibles por Android; agrupación con miniaturas, rutas, tipo y tamaño. No detecta similitud visual ni garantiza igualdad de metadatos ocultos.
+- Archivos grandes ordenados por tamaño, umbrales de 25/50/100/250/500 MiB.
+- Selección manual y masiva de copias adicionales: hasta 100 archivos por operación, favoritos excluidos de la selección masiva y conservación del archivo de alta más antigua si no hay favoritos. No se afirma que sea el original. Conserva al menos un miembro de cada grupo detectado. Revisión y confirmación explícitas, revalidación de identidad y hash de seleccionados y un miembro conservado, solicitud de papelera o eliminación a Android 11+. Android 10 permite analizar, no eliminar desde esta herramienta.
+- Para más de 100 copias, volver a analizar y seleccionar el siguiente lote. No hay cola automática ni eliminación en segundo plano. La estimación no garantiza espacio físico recuperable, especialmente si se usa papelera.
+- RC1 y RC1.1 aceptadas por el usuario para cierre; no se adjuntaron resultados completos de pruebas, tiempos de hash ni registros de compilación final. versionName 0.7.0 / versionCode 63. Compilar localmente y actualizar con la misma firma, sin desinstalar.
+- Pendientes: mediciones con bibliotecas grandes, permisos parciales/revocados, cambios externos durante el consentimiento, compatibilidad, accesibilidad y auditoría de seguridad. No se crean etiquetas ni releases públicos, ni se utiliza CI remoto.
+- Próxima etapa: v0.8.0 — LUMEN Local Experience: configuración centralizada, estadísticas de almacenamiento, gestión de caché, exportación/importación de preferencias. Sin cuentas ni servicios externos.
 
 ## Cierre interno v0.6.0 — LUMEN Photo Tools
 

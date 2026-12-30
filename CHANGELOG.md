@@ -1,11 +1,19 @@
 # Changelog
 
-## 0.7.0 RC1.1 — Bulk Duplicate Selection (pending validation)
+## 0.7.0 — LUMEN Gallery Cleaner (internal development closure)
+
+- Integrates unified RC1 and RC1.1: readable-byte SHA-256 duplicate detection and grouping, large-file thresholds, explicit manual and bulk selection, favorite protection during bulk selection, retained-member verification and Android trash/delete consent.
+- User authorized integration and closure on 2026-12-29. Final versionName 0.7.0, versionCode 63; final local Docker build and upgrade smoke test pending. Detailed device test logs and benchmarks not supplied.
+- No automatic deletion, private vault access, new permissions, dependencies or remote CI. Android 10 analysis only. Maximum 100 selected files per operation; fresh scan for subsequent batches.
+- Next: v0.8.0 Local Experience. No public release or tag.
+
+
+## 0.7.0 RC1.1 — Bulk Duplicate Selection (user authorized merge and closure)
 
 - Explicit bulk selection of up to 100 additional copies, preserving all favorites or earliest catalog addition per group. Show eligible and remaining counts; confirm replacement of any existing selection.
 - Preserve manual review, keep-one guard, rehash and Android consent. Reopen and rescan for next batch. No automatic deletion. User reported other RC1 functionality validated.
 
-## 0.7.0 RC1 — LUMEN Gallery Cleaner (unified delivery; pending validation)
+## 0.7.0 RC1 — LUMEN Gallery Cleaner (unified delivery; user reported functionality validated)
 
 - On-demand full authorized public library scan: size buckets, streaming SHA-256 and readable-byte duplicate groups, large-file thresholds and review thumbnails.
 - Explicit bounded selection, retain one detected duplicate group member, revalidate selected and retained identities/hashes before Android trash/delete request. Android 10 read-only. No automatic deletion, new permissions or remote CI.
