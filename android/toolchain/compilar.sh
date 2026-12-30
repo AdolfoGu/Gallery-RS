@@ -57,6 +57,8 @@ java -cp /tmp/gallery-java-tests io.galleryrs.app.LocalPreferenceRulesTest
   python3 /work/scripts/performance_report.py /output/PERFORMANCE-RAW.txt /output/PERFORMANCE.csv
   cargo test --release --locked performance_paired -- --ignored --nocapture --test-threads=1 | tee /output/PERFORMANCE-AB-RAW.txt
   python3 /work/scripts/performance_ab_report.py /output/PERFORMANCE-AB-RAW.txt /output/PERFORMANCE-AB.csv
+  cargo test --release --locked performance_advanced -- --ignored --nocapture --test-threads=1 | tee /output/PERFORMANCE-ADV-RAW.txt
+  python3 /work/scripts/performance_ab_report.py /output/PERFORMANCE-ADV-RAW.txt /output/PERFORMANCE-ADV.csv --advanced
   cargo ndk -t arm64-v8a -t armeabi-v7a --platform 29 -o /work/android/app/src/main/jniLibs build --release --locked
   cargo metadata --locked --format-version 1 > /tmp/gallery-cargo-metadata.json
 )
