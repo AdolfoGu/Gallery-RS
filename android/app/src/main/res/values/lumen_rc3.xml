@@ -13,11 +13,8 @@
     <string name="lumen_wallpaper_success">Fondo de pantalla aplicado.</string>
     <string name="lumen_wallpaper_failure">No se pudo aplicar el fondo. Comprueba las restricciones del dispositivo e inténtalo de nuevo.</string>
     <string name="lumen_wallpaper_editor">Fondo de pantalla</string>
-    <string name="lumen_wallpaper_framing">Encuadre</string>
     <string name="lumen_wallpaper_gesture_hint">Arrastra la foto y pellizca para ampliar.</string>
     <string name="lumen_wallpaper_reset">Restablecer</string>
-    <string name="lumen_wallpaper_zoom">Nivel de zoom</string>
-    <string name="lumen_wallpaper_zoom_percent">%1$d%%</string>
     <string name="lumen_wallpaper_zoom_out">Reducir zoom</string>
     <string name="lumen_wallpaper_zoom_in">Aumentar zoom</string>
     <string name="lumen_wallpaper_left">Mover imagen a la izquierda</string>
