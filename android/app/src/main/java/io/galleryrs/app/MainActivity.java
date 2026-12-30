@@ -96,6 +96,7 @@ public final class MainActivity extends Activity {
     private static final int RENAME_CONSENT=84, MEDIA_METADATA_CONSENT=85, MOVE_CONSENT=86, TRASH_CONSENT=87, DIRECT_DELETE_CONSENT=88;
     private boolean pendingTrash=false;
     private String pendingTrashMessage="";
+    private String trashViewerOriginal="",trashViewerNext="";
     private Transfer pendingMove;
     private boolean moveApproved=false;
     private String renameViewerUri="";
@@ -507,9 +508,16 @@ public final class MainActivity extends Activity {
             }
             if(uris.isEmpty())return;
             android.app.PendingIntent consent=trash?MediaStore.createTrashRequest(getContentResolver(),uris,true):MediaStore.createDeleteRequest(getContentResolver(),uris);
+            trashViewerOriginal="";trashViewerNext="";
+            if(list.size()==1&&activePhotoView!=null&&activePhotoUri.equals(list.get(0).optString("uri"))){
+                List<JSONObject> photos=items.photos();int at=items.photoOrdinal(activePhotoUri);
+                trashViewerOriginal=activePhotoUri;
+                if(at>=0){int neighbor=at+1<photos.size()?at+1:at-1;
+                    if(neighbor>=0){JSONObject row=photos.get(neighbor);if(row!=null)trashViewerNext=row.optString("uri");}}
+            }
             pendingTrash=true;updateSelectionChrome();
             startIntentSenderForResult(consent.getIntentSender(),trash?TRASH_CONSENT:DIRECT_DELETE_CONSENT,null,0,0,0);
-        }catch(Exception e){pendingTrash=false;updateSelectionChrome();Toast.makeText(this,"No se pudo solicitar la eliminación a Android.",Toast.LENGTH_LONG).show();}
+        }catch(Exception e){trashViewerOriginal="";trashViewerNext="";pendingTrash=false;updateSelectionChrome();Toast.makeText(this,"No se pudo solicitar la eliminación a Android.",Toast.LENGTH_LONG).show();}
     }
     private void askRename(JSONObject item){
         if(!fileActionsAvailable(item))return;
@@ -582,6 +590,10 @@ public final class MainActivity extends Activity {
         super.onActivityResult(request,result,data);
         if(request==TRASH_CONSENT||request==DIRECT_DELETE_CONSENT){
             pendingTrash=false;
+            if(!trashViewerOriginal.isEmpty()){
+                restorePhotoUri=result==RESULT_OK?trashViewerNext:trashViewerOriginal;
+                trashViewerOriginal="";trashViewerNext="";
+            }
             if(!destroyed){pendingTrashMessage=result==RESULT_OK?(request==TRASH_CONSENT?tr(R.string.lumen_text_221):tr(R.string.lumen_text_220)):tr(R.string.lumen_text_218);if(foreground){Toast.makeText(this,pendingTrashMessage,Toast.LENGTH_LONG).show();pendingTrashMessage="";scan();}}
             return;
         }
@@ -1194,6 +1206,10 @@ public final class MainActivity extends Activity {
     private void scan(){scan("explicit");}
     private void scan(String reason){
         if(!foreground||destroyed||!initialized)return;
+        if(!scanning&&publishedScope.equals(accessSnapshot())){
+            if(timelineMode()&&restoreMedia<0){int first=firstTimelineMedia();if(first>=0)restoreMedia=first;}
+            else if(!timelineMode()&&restorePosition<0&&grid.getChildCount()>0){restorePosition=grid.getFirstVisiblePosition();restoreTop=grid.getChildAt(0).getTop();}
+        }
         invalidateMedia();
         Log.d("GalleryRSPerf","scan_reason="+reason);
         final int token=scanGeneration;
