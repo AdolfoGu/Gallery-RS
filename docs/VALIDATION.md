@@ -356,3 +356,11 @@ Owner rejected permanent filter chips after seeing the Android UI. Restore origi
 
 ## LUMEN RC1 — visual system
 Owner authorized continuation after compact-filter preference; comparative RC0 reports not supplied. Add semantic controlOutline, visible focus and selected states, icon tooltips, adaptive compact filter and navigation sizing. Pure LumenPaletteTest extends contrast checks for foreground/secondary/accent/destructive text and interactive outlines across surfaces; run local Docker. Device checks: four theme modes, ES/EN, font scales 100/150/200%, narrow/landscape and tablet, touch targets, keyboard focus and TalkBack. No claim of full WCAG compliance or 9.5 rating. No dependency/version/permission or vault storage changes. No remote CI.
+
+
+## LUMEN RC2 — gallery organization (device validation pending)
+- Open Albums, select All/Pinned/Other, pin and unpin in each view; confirm counts, empty groups and first visible anchor. Search albums, open one, return, rotate and verify restored group/search/scroll.
+- Open Filters > Jump to month on date-sorted timeline; verify first/latest/oldest months, featured photo, and no duplicate media. Name sort must hide the shortcut.
+- Combine date, size, format, type and text; remove each active criterion from the filter menu independently, compare result counts and confirm the compact selector remains unchanged structurally.
+- Test all density settings 2–6, favorites, last item of pages with 1,000/10,000 records, no duplicates, partial access/permission changes and Spanish/English. Verify no stale inaccessible media is shown.
+- Build and run tests/Lint using local Docker; do not trigger remote CI. RC1 owner functional approval recorded on 2026-12-30; RC2 remains pending APK validation. No release or merge until approval.
