@@ -87,7 +87,6 @@ public final class VaultActivity extends Activity {
     private int columns=4;
     private String filter="Todo", query="";
     private int background=0xff111318,foregroundColor=0xffeef1f8,surface=0xff1b1f27,accent=0xffa9c7ff;
-    private static final int AUTH=BiometricManager.Authenticators.BIOMETRIC_STRONG|BiometricManager.Authenticators.DEVICE_CREDENTIAL;
     @Override protected void attachBaseContext(android.content.Context base){super.attachBaseContext(LumenLocale.wrap(base));}
     private String tr(int id){return getString(id);}
     @Override protected void onCreate(Bundle state){
@@ -196,9 +195,9 @@ public final class VaultActivity extends Activity {
         BiometricManager bm=getSystemService(BiometricManager.class);
         return bm==null?-1:bm.canAuthenticate(authenticators);
     }
-    private boolean phoneAvailable(){return authStatus(AUTH)==BiometricManager.BIOMETRIC_SUCCESS;}
-    private boolean fingerprintAvailable(){return authStatus(BiometricManager.Authenticators.BIOMETRIC_STRONG)==BiometricManager.BIOMETRIC_SUCCESS;}
-    private boolean credentialAvailable(){return authStatus(BiometricManager.Authenticators.DEVICE_CREDENTIAL)==BiometricManager.BIOMETRIC_SUCCESS;}
+    private boolean phoneAvailable(){return Build.VERSION.SDK_INT>=30&&authStatus(BiometricManager.Authenticators.BIOMETRIC_STRONG|BiometricManager.Authenticators.DEVICE_CREDENTIAL)==BiometricManager.BIOMETRIC_SUCCESS;}
+    private boolean fingerprintAvailable(){return Build.VERSION.SDK_INT>=30&&authStatus(BiometricManager.Authenticators.BIOMETRIC_STRONG)==BiometricManager.BIOMETRIC_SUCCESS;}
+    private boolean credentialAvailable(){return Build.VERSION.SDK_INT>=30&&authStatus(BiometricManager.Authenticators.DEVICE_CREDENTIAL)==BiometricManager.BIOMETRIC_SUCCESS;}
     private void authNotice(String message){
         if(resumed){if(key==null){lockedScreen();authFeedback(message,false);}else notice(message);}
         else pendingAuthMessage=message;
