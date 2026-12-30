@@ -500,6 +500,107 @@ mod tests {
         assert_eq!(index_missing(keys(),data.clone()).unwrap().len(),n/10);
         assert_eq!(index_missing(keys(),Vec::new()).unwrap().len(),n-n/10);
     }
+    #[derive(Serialize)]
+    struct ReferenceHeader<'a>{
+        albums:&'a [Album],
+        index:Vec<(&'a str,&'a str,bool)>,
+    }
+    fn reference_header(c:&Catalog)->ReferenceHeader<'_>{
+        ReferenceHeader{albums:&c.albums,index:c.items.iter().map(|m|(m.uri.as_str(),m.month.as_str(),m.mime.starts_with("image/"))).collect()}
+    }
+    fn assert_catalog_equivalence(data:&[Media],query:&str){
+        let expected=reference_catalog(data.to_vec(),serde_json::from_str(query).unwrap());
+        let actual=catalog(data.to_vec(),serde_json::from_str(query).unwrap());
+        assert_eq!(actual.items,expected.items,"items for {query}");
+        assert_eq!(actual.albums,expected.albums,"albums for {query}");
+        assert_eq!(serde_json::to_string(&catalog_header(&actual)).unwrap(),
+            serde_json::to_string(&reference_header(&expected)).unwrap(),"header for {query}");
+        for offset in (0..actual.items.len()).step_by(MAX_CATALOG_PAGE){
+            assert_eq!(catalog_page(&actual,offset,MAX_CATALOG_PAGE),catalog_page(&expected,offset,MAX_CATALOG_PAGE));
+        }
+    }
+    #[test]
+    fn optimized_catalog_matches_reference_on_mixed_and_unicode_data(){
+        let mut data=performance_fixture(1000);
+        data[0].name="CÁMARA İ ΣΟΣ.jpg".into();data[0].album="Álbum".into();
+        data[1].name="cámara i Σοσ.JPG".into();data[1].album="  ".into();data[1].album_id.clear();
+        data[2].name="CAMERA.jpg".into();data[2].modified=data[3].modified;data[2].taken=data[3].taken;
+        data[3].name=data[2].name.clone();data[3].size=-1;
+        data[4].taken=i64::MAX;data[4].modified=i64::MAX;
+        let mut duplicate=data[5].clone();duplicate.name="first invalid occurrence".into();duplicate.mime="text/plain".into();
+        data.insert(0,duplicate);
+        let mut duplicate=data[6].clone();duplicate.name="later duplicate".into();data.push(duplicate);
+        let mut invalid=data[7].clone();invalid.uri="file:///private/a.jpg".into();data.push(invalid);
+        let favorite=format!("{}\n{}",data[1].uri,data[1].added);
+        let favorite_query=serde_json::json!({"favorites_only":true,"favorite_keys":[favorite,"bad\n1"],"kind":"video","text":"cámara"}).to_string();
+        let queries=["{}",r#"{"sort":"oldest"}"#,r#"{"sort":"name"}"#,r#"{"albums_only":true}"#,
+            r#"{"text":"  CÁMARA  "}"#,r#"{"text":"ΣΟΣ"}"#,r#"{"text":"İ"}"#,r#"{"text":"CAMERA"}"#,
+            r#"{"text":"not present"}"#,r#"{"kind":"video","sort":"name"}"#,
+            r#"{"format_mimes":[" IMAGE/JPEG "],"size_min":0,"size_before":3000000}"#,
+            r#"{"date_from_ms":1700000000000,"date_before_ms":1700000020000}"#,
+            favorite_query.as_str()];
+        for query in queries{assert_catalog_equivalence(&data,query);}
+        data.reverse();
+        for query in queries{assert_catalog_equivalence(&data,query);}
+        // Deterministic permutation, no dependency or machine-specific random fixture.
+        let mut seed=123456789u64;
+        for i in (1..data.len()).rev(){
+            seed=seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+            data.swap(i,(seed as usize)%(i+1));
+        }
+        for query in queries{assert_catalog_equivalence(&data,query);}
+        assert_catalog_equivalence(&[],r#"{"sort":"name"}"#);
+    }
+    #[test]
+    fn optimized_search_preserves_unicode_lowercase(){
+        let mut scratch=String::new();
+        for value in ["ABC","abC.jpg","CÁMARA","İstanbul","ΟΣ","ΣΟΣ","Straße","a\u{0301}","写真",""]{
+            for query in ["","a","ABC","cámara","i","İ","ος","σος","straße","写真","missing"]{
+                let needle=query.to_lowercase();
+                assert_eq!(contains_lowercase(value,&needle,&mut scratch),value.to_lowercase().contains(&needle));
+            }
+        }
+    }
+    // A/B comparison isolates CPU/load variance with the exact pre-RC8.2 catalog.
+    // It is separate from the historical baseline (same six phases, unchanged).
+    #[test]
+    #[ignore]
+    fn performance_paired(){
+        use std::{hint::black_box,time::Instant};
+        fn paired(n:usize,phase:&str,mut old:impl FnMut(),mut new:impl FnMut()){
+            fn time(f:&mut impl FnMut())->u128{let start=Instant::now();f();start.elapsed().as_micros()}
+            old();new();
+            let mut a=Vec::with_capacity(9);let mut b=Vec::with_capacity(9);
+            for i in 0..9{
+                if i%2==0{a.push(time(&mut old));b.push(time(&mut new));}
+                else{b.push(time(&mut new));a.push(time(&mut old));}
+            }
+            a.sort_unstable();b.sort_unstable();
+            println!("GALLERY_AB,{n},{phase},{},{},{},{}",a[4],b[4],a[8],b[8]);
+        }
+        for n in [1000usize,10000]{
+            let data=performance_fixture(n);
+            let raw=serde_json::to_string(&data).unwrap();
+            let c=catalog(data.clone(),Query::default());
+            paired(n,"decode_and_catalog",
+                ||{black_box(reference_catalog(serde_json::from_str(&raw).unwrap(),Query::default()));},
+                ||{black_box(catalog(serde_json::from_str(&raw).unwrap(),Query::default()));});
+            paired(n,"search_name",
+                ||{black_box(reference_catalog(data.clone(),Query{text:"Media-00042.jpg".into(),..Default::default()}));},
+                ||{black_box(catalog(data.clone(),Query{text:"Media-00042.jpg".into(),..Default::default()}));});
+            paired(n,"sort_name",
+                ||{black_box(reference_catalog(data.clone(),Query{sort:"name".into(),..Default::default()}));},
+                ||{black_box(catalog(data.clone(),Query{sort:"name".into(),..Default::default()}));});
+            paired(n,"header_json",
+                ||{black_box(serde_json::to_string(&reference_header(&c)).unwrap());},
+                ||{black_box(serde_json::to_string(&catalog_header(&c)).unwrap());});
+            let mut shuffled=data.clone();let mut seed=123456789u64;
+            for i in (1..shuffled.len()).rev(){seed=seed.wrapping_mul(6364136223846793005).wrapping_add(1);shuffled.swap(i,(seed as usize)%(i+1));}
+            paired(n,"sort_name_shuffled",
+                ||{black_box(reference_catalog(shuffled.clone(),Query{sort:"name".into(),..Default::default()}));},
+                ||{black_box(catalog(shuffled.clone(),Query{sort:"name".into(),..Default::default()}));});
+        }
+    }
     #[test] fn performance_regression_1000(){check_performance_catalog(1_000);}
     #[test] fn performance_regression_10000(){check_performance_catalog(10_000);}
     // Explicit benchmark, run in release mode and isolated from normal parallel tests.
