@@ -2035,7 +2035,10 @@ public final class MainActivity extends Activity {
         });
         closeAnimated[0]=()->{
             if(transition.running()){dialog.dismiss();return;}
-            if(!viewerCurrent(dialog,generation)||switching[0]||full.isPageAnimating()||!full.isAtFit()||!transition.run(body,full,toolbar,navigation,visiblePhotoBounds(photos.get(index[0])),false,dialog::dismiss)){dialog.dismiss();return;}
+            if(!viewerCurrent(dialog,generation)||switching[0]||full.isPageAnimating()){dialog.dismiss();return;}
+            boolean animated=full.isAtFit()&&transition.run(body,full,toolbar,navigation,visiblePhotoBounds(photos.get(index[0])),false,dialog::dismiss);
+            if(!animated)animated=transition.fadeExit(body,full,toolbar,navigation,dialog::dismiss);
+            if(!animated){dialog.dismiss();return;}
             full.setPageLoading(true);details.setVisibility(View.GONE);toolbar.setEnabled(false);navigation.setEnabled(false);
         };
         dialog.setContentView(body);activeViewer=dialog;activePhotoView=full;
@@ -2048,7 +2051,7 @@ public final class MainActivity extends Activity {
         if(window!=null){window.setLayout(-1,-1);window.setBackgroundDrawableResource(android.R.color.transparent);window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);window.setWindowAnimations(0);}
         immersiveViewer(window);body.requestApplyInsets();
         final java.util.function.IntConsumer loadPhoto=direction->{
-            if(!viewerCurrent(dialog,generation)||switching[0]||full.isPageAnimating()||transition.running()){full.rejectPage();return;}
+            if(!viewerCurrent(dialog,generation)||switching[0]||full.isPageAnimating()||transition.running())return;
             int target=index[0]+direction;
             if(target<0||target>=photos.size()){full.rejectPage();return;}
             JSONObject current=photos.get(target);
