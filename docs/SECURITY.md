@@ -21,3 +21,7 @@ Release gates: local Docker build and merged permission verification, media regr
 
 ## Owner decision — 2026-12-29
 The owner explicitly declined individual file encryption for current `.private` vault records. Keep existing Android app-private no-backup storage and PIN/biometric controls; no format migration or rewriting, preserve legacy `.vlt` support. Per-file encryption is not a release requirement. Disclose this distinction in README and release information; sandbox/device protections are not equivalent to app-level encryption and do not protect against a compromised OS/root or malicious code with app privileges. RC4 license/advisory reports and device checks remain open until evidenced.
+
+
+## LUMEN Experience RC3 — static wallpaper
+SET_WALLPAPER is a normal Android permission added for the explicitly confirmed wallpaper action; strict APK allowlist updated. Only public currently authorized still images; bounded local decode, MediaStore identity revalidation before apply, no source write, no read of existing wallpaper, no backup requested for supplied bitmap, no network or vault access. Preview closes on activity pause/viewer dismissal; once the confirmed system operation has started it may finish even if the activity closes. OEM restrictions and device validation pending.
