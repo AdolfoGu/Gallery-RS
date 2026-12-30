@@ -24,6 +24,8 @@ javac -d /tmp/gallery-java-tests android/app/src/main/java/io/galleryrs/app/Crop
 java -cp /tmp/gallery-java-tests io.galleryrs.app.CropViewportTest
 javac -d /tmp/gallery-java-tests android/app/src/main/java/io/galleryrs/app/FluidPaging.java scripts/tests/FluidPagingTest.java
 java -cp /tmp/gallery-java-tests io.galleryrs.app.FluidPagingTest
+javac -d /tmp/gallery-java-tests android/app/src/main/java/io/galleryrs/app/VaultPaging.java scripts/tests/VaultPagingTest.java
+java -cp /tmp/gallery-java-tests io.galleryrs.app.VaultPagingTest
 javac -d /tmp/gallery-java-tests android/app/src/main/java/io/galleryrs/app/PhotoMetadataPolicy.java scripts/tests/PhotoMetadataPolicyTest.java
 java -cp /tmp/gallery-java-tests io.galleryrs.app.PhotoMetadataPolicyTest
 javac -d /tmp/gallery-java-tests android/app/src/main/java/io/galleryrs/app/WhatsAppMediaName.java scripts/tests/WhatsAppMediaNameTest.java
