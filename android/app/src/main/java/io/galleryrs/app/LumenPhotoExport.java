@@ -50,10 +50,11 @@ final class LumenPhotoExport {
             check(cancelled);int w=full.getWidth(),h=full.getHeight();
             if(pw<=0||ph<=0||Math.abs((w/(double)h)/(pw/(double)ph)-1)>0.03)throw new IOException("Preview mismatch");
             PhotoExportPlan geometry=new PhotoExportPlan(w,h,axes,crop);
+            if(enhance&&!LumenSuperResolution.fits(geometry.width,geometry.height))throw new TooLarge();
             Runtime rt=Runtime.getRuntime();
             if((long)geometry.width*geometry.height*4>Math.max(0,rt.maxMemory()-(rt.totalMemory()-rt.freeMemory())-16*MIB))throw new TooLarge();
             output=Bitmap.createBitmap(geometry.width,geometry.height,Bitmap.Config.ARGB_8888);
-            Canvas canvas=new Canvas(output);if(!png)canvas.drawColor(Color.WHITE);
+            Canvas canvas=new Canvas(output);if(!png&&!enhance)canvas.drawColor(Color.WHITE);
             Matrix matrix=new Matrix();matrix.setValues(geometry.matrix);
             Paint colorPaint=new Paint();colorPaint.setColorFilter(new ColorMatrixColorFilter(color));canvas.drawBitmap(full,matrix,colorPaint);
             full.recycle();full=null;
