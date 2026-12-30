@@ -512,7 +512,7 @@ final class LumenPhotoEditor extends Dialog {
         exportWorker.submit(()->{
             int result;
             try{LumenPhotoExport.save(getContext(),resolver,identity,axes,rect,pw,ph,png,mode,colorMatrix,advancedSnapshot,exportCancelled,neural,p->previewHandler.post(()->{if(!stopped&&saving)progress.setMessage(getContext().getString(R.string.lumen_sr_progress,p));}));result=R.string.lumen_export_success;}
-            catch(LumenPhotoExport.TooLarge|OutOfMemoryError e){result=R.string.lumen_export_large;}
+            catch(LumenPhotoExport.TooLarge|OutOfMemoryError e){result=neural?R.string.lumen_sr_large:R.string.lumen_export_large;}
             catch(LumenPhotoExport.PublicationUncertain e){result=R.string.lumen_export_uncertain;}
             catch(LumenSuperResolution.Unsupported e){result=R.string.lumen_sr_unsupported;}
             catch(LumenSuperResolution.ModelFailure e){result=R.string.lumen_sr_error;}
