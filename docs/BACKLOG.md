@@ -115,3 +115,5 @@ User authorized RC4.3 merge and requested closure. RC4.3 source d1857596b6dc56cc
 
 ## v0.7.0 unified RC1
 User requested all planned Gallery Cleaner stages in a single deliverable. Duplicate detection, group comparison, large-file thresholds and selective Android cleanup implemented together in feature/v0.7.0-rc1-gallery-cleaner. Final 0.7.0 closure remains dependent on user validation. Exact equality applies to readable provider bytes; no perceptual matching. Do not delete automatically, do not access vault. Tests and timing pending.
+
+- RC1 user reported other functions validated; requested easier selection with more than 200 files. RC1.1 explicit batch selection with favorites excluded, oldest catalog addition retained if no favorites, maximum 100, fresh scan per batch. Pending local validation before closure.

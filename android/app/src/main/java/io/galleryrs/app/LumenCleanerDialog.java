@@ -23,6 +23,11 @@ final class LumenCleanerDialog extends Dialog {
     private final Consumer<ArrayList<CleanerScan.Entry>> onApproved;
     private final Runnable onClosed;
     private final boolean trash;
+    private final Set<String> favorites;
+    private Button bulkButton;
+    private TextView bulkHint;
+    private CleanerRules.Bulk bulkPlan;
+    private final Map<String,CleanerScan.Entry> bulkEntries=new HashMap<>();
     private final LumenPalette palette;
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private final ThreadPoolExecutor thumbnailWorker=new ThreadPoolExecutor(1,1,0,TimeUnit.SECONDS,new LinkedBlockingQueue<>(24),new ThreadPoolExecutor.AbortPolicy());
@@ -46,9 +51,9 @@ final class LumenCleanerDialog extends Dialog {
         final String header;final CleanerScan.Entry entry;
         Row(String header,CleanerScan.Entry e){this.header=header;entry=e;}
     }
-    LumenCleanerDialog(Context c,String catalog,BooleanSupplier authorized,boolean trash,Consumer<ArrayList<CleanerScan.Entry>> onApproved,Runnable onClosed){
+    LumenCleanerDialog(Context c,String catalog,BooleanSupplier authorized,boolean trash,Set<String> favorites,Consumer<ArrayList<CleanerScan.Entry>> onApproved,Runnable onClosed){
         super(c,android.R.style.Theme_Material_NoActionBar);
-        this.catalog=catalog;this.authorized=authorized;this.trash=trash;this.onApproved=onApproved;this.onClosed=onClosed;palette=LumenUi.palette(c);
+        this.catalog=catalog;this.authorized=authorized;this.trash=trash;this.favorites=new HashSet<>(favorites);this.onApproved=onApproved;this.onClosed=onClosed;palette=LumenUi.palette(c);
     }
     private int dp(float n){return LumenUi.dp(getContext(),n);}
     private String tr(int id){return getContext().getString(id);}
@@ -78,6 +83,8 @@ final class LumenCleanerDialog extends Dialog {
         LinearLayout navigation=new LinearLayout(c);duplicatesTab=button(R.string.lumen_cleaner_duplicates,()->switchMode(false),false);largeTab=button(R.string.lumen_cleaner_large,()->switchMode(true),false);
         addWeighted(navigation,duplicatesTab);addWeighted(navigation,largeTab);root.addView(navigation);
         LinearLayout options=new LinearLayout(c);scanButton=button(R.string.lumen_cleaner_scan,this::startScan,false);thresholdButton=button(R.string.lumen_cleaner_threshold,this::chooseThreshold,false);addWeighted(options,scanButton);addWeighted(options,thresholdButton);root.addView(options);
+        LinearLayout bulkRow=new LinearLayout(c);bulkButton=button(R.string.lumen_cleaner_bulk,this::selectBulk,false);addWeighted(bulkRow,bulkButton);root.addView(bulkRow);
+        bulkHint=label("",12,palette.secondary);bulkHint.setPadding(dp(5),0,dp(5),dp(5));root.addView(bulkHint);
         status=label(tr(R.string.lumen_cleaner_ready),13,palette.secondary);status.setPadding(dp(5),dp(4),dp(5),dp(4));root.addView(status);
         progress=new ProgressBar(c,null,android.R.attr.progressBarStyleHorizontal);progress.setIndeterminate(true);progress.setVisibility(View.GONE);root.addView(progress,new LinearLayout.LayoutParams(-1,dp(8)));
         list=new ListView(c);list.setDivider(null);list.setCacheColorHint(android.graphics.Color.TRANSPARENT);list.setChoiceMode(ListView.CHOICE_MODE_NONE);
@@ -92,12 +99,12 @@ final class LumenCleanerDialog extends Dialog {
     @Override public void show(){super.show();Window w=getWindow();if(w!=null)w.setLayout(-1,-1);}
     private void closeResources(){
         if(closed)return;closed=true;worker.shutdownNow();thumbSignal.cancel();thumbnailWorker.shutdownNow();thumbnails.evictAll();ui.removeCallbacksAndMessages(null);
-        if(confirmation!=null){confirmation.dismiss();confirmation=null;}selected.clear();rows.clear();result=null;
+        if(confirmation!=null){confirmation.dismiss();confirmation=null;}selected.clear();rows.clear();result=null;bulkPlan=null;bulkEntries.clear();
     }
     @Override protected void onStop(){closeResources();super.onStop();}
     private boolean stopped(){return closed||Thread.currentThread().isInterrupted()||!authorized.getAsBoolean();}
     private void startScan(){
-        if(busy||closed)return;busy=true;selected.clear();rows.clear();result=null;adapter.notifyDataSetChanged();refreshSelection();progress.setVisibility(View.VISIBLE);status.setText(R.string.lumen_cleaner_scanning);
+        if(busy||closed)return;busy=true;selected.clear();rows.clear();result=null;bulkPlan=null;bulkEntries.clear();adapter.notifyDataSetChanged();refreshSelection();progress.setVisibility(View.VISIBLE);status.setText(R.string.lumen_cleaner_scanning);
         final android.content.ContentResolver resolver=getContext().getContentResolver();
         worker.submit(()->{
             try{
@@ -107,7 +114,7 @@ final class LumenCleanerDialog extends Dialog {
                     ui.post(()->{if(!closed&&busy&&authorized.getAsBoolean())status.setText(fmt(R.string.lumen_cleaner_progress,done,total));});
                 });
                 ui.post(()->{
-                    if(closed||!authorized.getAsBoolean())return;result=found;busy=false;progress.setVisibility(View.GONE);
+                    if(closed||!authorized.getAsBoolean())return;result=found;buildBulkPlan();busy=false;progress.setVisibility(View.GONE);
                     summary.setText(fmt(R.string.lumen_cleaner_summary,found.scanned,found.groups.size(),bytes(found.duplicateBytes)));
                     status.setText(fmt(R.string.lumen_cleaner_report,found.hashed,found.skipped));rebuild();
                 });
@@ -144,6 +151,34 @@ final class LumenCleanerDialog extends Dialog {
         }
         adapter.notifyDataSetChanged();list.setSelection(0);refreshSelection();
     }
+    private void buildBulkPlan(){
+        bulkEntries.clear();
+        List<List<String>> groups=new ArrayList<>();
+        Set<String> protectedUris=new HashSet<>();
+        if(result!=null)for(List<CleanerScan.Entry> group:result.groups){
+            List<String> uris=new ArrayList<>();
+            for(CleanerScan.Entry e:group){
+                uris.add(e.uri());bulkEntries.put(e.uri(),e);
+                if(favorites.contains(OrganizationStore.key(e.item)))protectedUris.add(e.uri());
+            }
+            groups.add(uris);
+        }
+        bulkPlan=CleanerRules.bulk(groups,protectedUris);
+    }
+    private void selectBulk(){
+        if(busy||largeMode||bulkPlan==null||bulkPlan.selected.isEmpty()||Build.VERSION.SDK_INT<30||!authorized.getAsBoolean())return;
+        final Runnable apply=()->{
+            if(busy||largeMode||bulkPlan==null||!authorized.getAsBoolean())return;
+            selected.clear();
+            for(String uri:bulkPlan.selected){CleanerScan.Entry entry=bulkEntries.get(uri);if(entry!=null)selected.put(uri,entry);}
+            refreshSelection();adapter.notifyDataSetChanged();
+        };
+        if(selected.isEmpty()){apply.run();return;}
+        AlertDialog dialog=new AlertDialog.Builder(getContext()).setTitle(R.string.lumen_cleaner_bulk)
+            .setMessage(R.string.lumen_cleaner_bulk_replace).setNegativeButton(R.string.lumen_text_044,null)
+            .setPositiveButton(R.string.lumen_cleaner_bulk,(x,which)->apply.run()).create();
+        confirmation=dialog;dialog.setOnDismissListener(x->{if(confirmation==dialog)confirmation=null;});dialog.show();
+    }
     private void toggle(CleanerScan.Entry e){
         if(busy||!authorized.getAsBoolean())return;
         if(selected.containsKey(e.uri()))selected.remove(e.uri());
@@ -161,6 +196,11 @@ final class LumenCleanerDialog extends Dialog {
         selectionText.setText(fmt(R.string.lumen_cleaner_selected,selected.size(),bytes(total)));
         cleanButton.setEnabled(!busy&&!selected.isEmpty()&&Build.VERSION.SDK_INT>=30);cleanButton.setAlpha(cleanButton.isEnabled()?1f:.45f);
         scanButton.setEnabled(!busy);duplicatesTab.setEnabled(!busy);largeTab.setEnabled(!busy);thresholdButton.setEnabled(!busy);
+        boolean available=!largeMode&&bulkPlan!=null&&bulkPlan.eligible>0&&Build.VERSION.SDK_INT>=30;
+        bulkButton.setVisibility(available?View.VISIBLE:View.GONE);bulkButton.setEnabled(available&&!busy);
+        bulkHint.setVisibility(available?View.VISIBLE:View.GONE);
+        if(available){bulkButton.setText(fmt(R.string.lumen_cleaner_bulk_count,bulkPlan.selected.size()));
+            bulkHint.setText(fmt(R.string.lumen_cleaner_bulk_hint,bulkPlan.eligible,Math.max(0,bulkPlan.eligible-bulkPlan.selected.size())));}
     }
     private void confirmCleanup(){
         if(busy||selected.isEmpty()||Build.VERSION.SDK_INT<30)return;
@@ -207,7 +247,7 @@ final class LumenCleanerDialog extends Dialog {
                 CheckBox box=new CheckBox(getContext());box.setButtonTintList(android.content.res.ColorStateList.valueOf(palette.accent));box.setMinWidth(dp(48));box.setMinHeight(dp(48));item.addView(box);
                 holder=new Holder(thumb,title,detail,box);item.setTag(holder);convert=item;
             }else holder=(Holder)convert.getTag();
-            CleanerScan.Entry e=row.entry;holder.title.setText(e.identity.name);holder.detail.setText(bytes(e.identity.size)+" · "+e.identity.mime+"\n"+e.identity.path+(e.group.isEmpty()?"":"\n"+tr(R.string.lumen_cleaner_duplicate_member)));
+            CleanerScan.Entry e=row.entry;holder.title.setText(e.identity.name);holder.detail.setText(bytes(e.identity.size)+" · "+e.identity.mime+"\n"+e.identity.path+(e.group.isEmpty()?"":"\n"+tr(R.string.lumen_cleaner_duplicate_member))+(favorites.contains(OrganizationStore.key(e.item))?" · "+tr(R.string.lumen_cleaner_bulk_favorite):""));
             holder.box.setOnCheckedChangeListener(null);holder.box.setChecked(selected.containsKey(e.uri()));holder.box.setEnabled(!busy&&Build.VERSION.SDK_INT>=30);holder.box.setContentDescription(e.identity.name);
             holder.box.setOnCheckedChangeListener((button,checked)->toggle(e));
             bindThumb(holder.thumb,e);return convert;

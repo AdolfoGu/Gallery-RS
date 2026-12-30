@@ -151,7 +151,7 @@ public final class MainActivity extends Activity {
         final int generation=scanGeneration;final String scope=accessSnapshot();
         if(!cleanerIdle()||!cleanerAllowed(generation,scope)){Toast.makeText(this,R.string.lumen_cleaner_not_ready,Toast.LENGTH_LONG).show();return;}
         final boolean trash=useTrash();
-        LumenCleanerDialog cleaner=new LumenCleanerDialog(this,rawJson,()->cleanerAllowed(generation,scope),trash,
+        LumenCleanerDialog cleaner=new LumenCleanerDialog(this,rawJson,()->cleanerAllowed(generation,scope),trash,organization.favoriteKeys(),
             chosen->requestCleanerConsent(chosen,generation,scope,trash),()->activeCleaner=null);
         activeCleaner=cleaner;cleaner.show();
     }

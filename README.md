@@ -2,7 +2,7 @@
 
 Galería Android ligera, local y de código abierto con núcleo Rust y puente Java/JNI para MediaStore. Sin cuentas, backend, publicidad ni permiso INTERNET. Proyecto independiente de QuickPic, licencia MIT.
 
-**Estado:** v0.7.0 RC1 — LUMEN Gallery Cleaner (entrega unificada en rama de validación). Main permanece v0.6.0.
+**Estado:** v0.7.0 RC1.1 — LUMEN Gallery Cleaner (selección masiva por lotes en rama de validación). Main permanece v0.6.0.
 
 
 ## Cierre interno v0.6.0 — LUMEN Photo Tools
@@ -198,3 +198,7 @@ RC4.2 user-approved and merged. Advanced tonal controls (highlights, shadows, wh
 
 ## v0.7.0 RC1 — Gallery Cleaner (entrega unificada)
 Acceso desde menú principal. Analiza bajo demanda la biblioteca multimedia pública autorizada completa, sin importar filtro/álbum, en segundo plano. Revalida identidad y agrupa por tamaño; SHA-256 completo en candidatos, longitud exacta, revalidación antes/después. Coincidencias de bytes legibles por Android, no similitud visual ni garantía de EXIF oculto idéntico. Grupos con nombres, ruta, tipo, tamaño y miniaturas de muestra; archivos grandes ordenados por tamaño con umbrales 25/50/100/250/500 MiB. Selección explícita vacía al comenzar, máximo 100, al menos un miembro conservado por grupo detectado, revalidación y hash de seleccionados y un miembro conservado antes de solicitar papelera/eliminación a Android 11+. Android 10 solo análisis. Respeta ajuste de papelera y confirma antes de continuar; el sistema puede omitir su diálogo según permisos. No acceso a bóveda ni chats, eliminación automática, permisos nuevos ni CI. Resultados en RAM, se descartan al cerrar/pausar/invalidar; escaneo completo puede tardar por tamaño/volumen. La estimación de copias adicionales no garantiza espacio físico recuperable, especialmente en papelera. JVM y dispositivo pendientes.
+
+
+## v0.7.0 RC1.1 — Bulk Duplicate Selection
+User reported remaining RC1 functionality validated, requested easier selection for more than 200 files. Explicit Select copies button marks at most 100 extra copies in a deterministic batch across detected groups. All favorite entries are excluded from bulk selection; when none are favorites, retain earliest MediaStore date_added (not proof of original). Manual review/changes and existing keep-one, hash revalidation, confirmation and Android consent remain. Existing mixed selection replaced only after explicit confirmation. Eligible and later-batch counts shown. After each completed batch, reopen Cleaner, scan again and select next batch from fresh results; no persistent deletion queue or automatic cleanup. Build/device validation pending.

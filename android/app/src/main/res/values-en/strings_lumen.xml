@@ -440,4 +440,9 @@
     <string name="lumen_cleaner_duplicate_member">Readable-byte match</string>
     <string name="lumen_cleaner_not_ready">Wait until the library is ready and close other operations.</string>
     <string name="lumen_cleaner_request_failed">Could not request deletion from Android.</string>
+    <string name="lumen_cleaner_bulk">Select copies</string>
+    <string name="lumen_cleaner_bulk_count">Select %1$d copies</string>
+    <string name="lumen_cleaner_bulk_hint">%1$d selectable copies · %2$d for later batches. Keep favorites and, if none, the earliest catalog addition in each group. Review before deleting.</string>
+    <string name="lumen_cleaner_bulk_replace">The current selection, including files marked on the other tab, will be replaced by a batch of extra copies. Nothing will be deleted yet.</string>
+    <string name="lumen_cleaner_bulk_favorite">Favorite</string>
 </resources>

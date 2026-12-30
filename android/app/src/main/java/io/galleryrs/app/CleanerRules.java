@@ -22,6 +22,26 @@ final class CleanerRules {
     static boolean canSelect(int selectedTotal,int groupSize,int groupSelected){
         return selectedTotal<MAX_SELECTION&&(groupSize<2||groupSelected<groupSize-1);
     }
+    /** Groups are ordered oldest catalog addition first. Never auto-select favorites.
+     * If no favorite is present, retain the first member; this is not proof of originality. */
+    static final class Bulk {
+        final java.util.ArrayList<String> selected=new java.util.ArrayList<>();
+        int eligible;
+    }
+    static Bulk bulk(java.util.List<? extends java.util.List<String>> groups,java.util.Set<String> favorites){
+        Bulk result=new Bulk();
+        for(java.util.List<String> group:groups){
+            if(group.size()<2)continue;
+            String keep=group.get(0);
+            for(String uri:group)if(favorites.contains(uri)){keep=uri;break;}
+            for(String uri:group){
+                if(uri.equals(keep)||favorites.contains(uri))continue;
+                if(result.eligible<Integer.MAX_VALUE)result.eligible++;
+                if(result.selected.size()<MAX_SELECTION)result.selected.add(uri);
+            }
+        }
+        return result;
+    }
     static long plus(long a,long b){return b>0&&a>Long.MAX_VALUE-b?Long.MAX_VALUE:a+Math.max(0,b);}
     private CleanerRules(){}
 }

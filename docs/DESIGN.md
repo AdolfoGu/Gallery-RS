@@ -118,3 +118,7 @@ Consolidate existing editor and inspector (RC1–RC4.3); no visual or algorithmi
 
 ## v0.7.0 RC1 — Gallery Cleaner
 Native full-screen LUMEN dialog via main menu, scan only on explicit action; tabs for grouped readable-byte duplicates and large files, virtualized list with bounded thumbnail worker, count/byte summary and persistent manual cleanup. Authorized full catalog snapshot, size grouping, streaming SHA-256, identity checks, memory-only results; discard on permission/lifecycle/observer changes. Keep-one guard across tabs and selection cap; explicit review, reverify chosen and retained siblings, then existing MediaStore consent result path. No background deletion or direct file mutations. Android 10 analysis only.
+
+
+## v0.7.0 RC1.1
+Explicit bulk selection in duplicates tab only. Deterministic group order; preserve favorites (all), otherwise oldest date_added, not asserted original. At most 100 per consent, visible eligible and remaining counts. Confirm replacement of existing selection. Manual review and revalidation unchanged. No automatic queue; fresh scan between batches.

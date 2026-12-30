@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.0 RC1.1 — Bulk Duplicate Selection (pending validation)
+
+- Explicit bulk selection of up to 100 additional copies, preserving all favorites or earliest catalog addition per group. Show eligible and remaining counts; confirm replacement of any existing selection.
+- Preserve manual review, keep-one guard, rehash and Android consent. Reopen and rescan for next batch. No automatic deletion. User reported other RC1 functionality validated.
+
 ## 0.7.0 RC1 — LUMEN Gallery Cleaner (unified delivery; pending validation)
 
 - On-demand full authorized public library scan: size buckets, streaming SHA-256 and readable-byte duplicate groups, large-file thresholds and review thumbnails.

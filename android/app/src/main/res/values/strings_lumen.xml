@@ -440,4 +440,9 @@
     <string name="lumen_cleaner_duplicate_member">Coincidencia de bytes legibles</string>
     <string name="lumen_cleaner_not_ready">Espera a que la biblioteca esté lista y cierra otras operaciones.</string>
     <string name="lumen_cleaner_request_failed">No se pudo solicitar la eliminación a Android.</string>
+    <string name="lumen_cleaner_bulk">Seleccionar copias</string>
+    <string name="lumen_cleaner_bulk_count">Seleccionar %1$d copias</string>
+    <string name="lumen_cleaner_bulk_hint">%1$d copias seleccionables · %2$d para lotes siguientes. Conserva los favoritos y, si no hay favoritos, el archivo con alta más antigua en cada grupo. Revisa antes de eliminar.</string>
+    <string name="lumen_cleaner_bulk_replace">Se reemplazará la selección actual por un lote de copias adicionales, incluidos los archivos que marcaste en la otra pestaña. No se eliminará nada todavía.</string>
+    <string name="lumen_cleaner_bulk_favorite">Favorito</string>
 </resources>

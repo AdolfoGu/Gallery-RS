@@ -12,6 +12,15 @@ public final class CleanerRulesTest {
         ok(CleanerRules.canSelect(0,2,0)&&!CleanerRules.canSelect(1,2,1));
         ok(CleanerRules.canSelect(99,0,0)&&!CleanerRules.canSelect(100,0,0));
         ok(CleanerRules.plus(Long.MAX_VALUE,1)==Long.MAX_VALUE);
+        java.util.List<java.util.List<String>> groups=new java.util.ArrayList<>();
+        groups.add(java.util.Arrays.asList("old","new","favorite"));
+        groups.add(java.util.Arrays.asList("a","b","c"));
+        CleanerRules.Bulk bulk=CleanerRules.bulk(groups,java.util.Collections.singleton("favorite"));
+        ok(bulk.eligible==4&&bulk.selected.equals(java.util.Arrays.asList("old","new","b","c")));
+        for(int i=0;i<210;i++)groups.add(java.util.Arrays.asList("keep"+i,"copy"+i));
+        bulk=CleanerRules.bulk(groups,java.util.Collections.singleton("favorite"));
+        ok(bulk.eligible==214&&bulk.selected.size()==100&&!bulk.selected.contains("favorite")&&!bulk.selected.contains("a")&&!bulk.selected.contains("keep0"));
+        ok(CleanerRules.bulk(java.util.Collections.singletonList(java.util.Arrays.asList("x","y")),new java.util.HashSet<>(java.util.Arrays.asList("x","y"))).selected.isEmpty());
         System.out.println("CleanerRulesTest OK");
     }
 }
