@@ -8,14 +8,13 @@
     <string name="experience_denied">PIN incorrecto o acceso no disponible.</string>
     <string name="experience_alternative">OTRAS FORMAS DE ACCESO</string>
     <string name="experience_warning">Crea un PIN de 6 a 12 dígitos. Si pierdes el PIN y el acceso del teléfono, no podremos recuperar las copias. Desinstalar o borrar datos elimina la bóveda.</string>
-    <string name="experience_retry">Espera %1$d segundos antes de volver a intentar.</string>
-    <string name="experience_attempts">Demasiados intentos. Espera %1$d segundos.</string>
-    <string name="experience_preview">Vista previa de tema y columnas</string>
-    <string name="experience_clear_filter">Quitar filtro de %1$s</string>
+    <string name="experience_retry">Vuelve a intentarlo cuando termine la espera (s): %1$d.</string>
+    <string name="experience_attempts">Demasiados intentos. Tiempo de espera (s): %1$d.</string>
+
     <string name="experience_featured">Destacada</string>
     <string name="experience_empty_trash">Vaciar papelera visible</string>
     <string name="experience_review">Revisar selección</string>
     <string name="experience_matching">Comparar copias</string>
     <string name="experience_listing">Revisar archivos</string>
-    <string name="experience_columns">%1$d columnas</string>
+
 </resources>
