@@ -69,6 +69,10 @@ class VerifyApkTest(unittest.TestCase):
     def test_wallpaper_permission_required(self):
         with self.assertRaises(ValueError):
             verify_permissions(permissions_text(ALLOWED-{"android.permission.SET_WALLPAPER"}))
+    def test_required_export_permissions(self):
+        for name in ('WAKE_LOCK','FOREGROUND_SERVICE','FOREGROUND_SERVICE_DATA_SYNC','FOREGROUND_SERVICE_MEDIA_PROCESSING','POST_NOTIFICATIONS'):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                verify_permissions(permissions_text(ALLOWED-{'android.permission.'+name}))
     def test_missing_permission(self):
         with self.assertRaises(ValueError):
             verify_permissions(permissions_text(ALLOWED-{"android.permission.READ_MEDIA_IMAGES"}))
