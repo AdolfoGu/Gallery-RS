@@ -158,9 +158,9 @@ final class LumenWallpaperDialog {
                 WallpaperManager manager=WallpaperManager.getInstance(activity);
                 if(!allowed()||!supported(manager))throw new java.io.IOException("Unavailable");
                 MediaFileOps.verifySnapshot(activity.getContentResolver(),MediaFileOps.snapshot(item));
-                decoded=ImageDecoder.decodeBitmap(ImageDecoder.createSource(activity.getContentResolver(),uri),(decoder,header,src)->{
-                    if(header.isAnimated())throw new IllegalArgumentException("Animated wallpaper unsupported");
-                    int w=header.getSize().getWidth(),h=header.getSize().getHeight();
+                decoded=ImageDecoder.decodeBitmap(ImageDecoder.createSource(activity.getContentResolver(),uri),(decoder,imageInfo,src)->{
+                    if(imageInfo.isAnimated())throw new IllegalArgumentException("Animated wallpaper unsupported");
+                    int w=imageInfo.getSize().getWidth(),h=imageInfo.getSize().getHeight();
                     if(w<=0||h<=0)throw new IllegalArgumentException("Invalid image");
                     double scale=Math.min(1.0,Math.min(4096.0/Math.max(w,h),Math.sqrt(8_000_000.0/((double)w*h))));
                     decoder.setTargetSize(Math.max(1,(int)(w*scale)),Math.max(1,(int)(h*scale)));
