@@ -64,3 +64,21 @@ Use Python 3.11+ for the local check (the Docker image uses Debian bookworm). Ne
 ## 5. Implemented validation
 
 Local Python tests executed on exact Git blobs rc8_evidence.py 753c5e9e9b794a304c73970207199185e8794ce0 and test_rc8_evidence.py 281ec3e3f6ba86a4418891427ad7b548cb3cce3f: 9/9 passed, synthetic fixtures only. Includes blank ledger, minimum per-view and task threshold, regression, missing report, changed commit, changed APK and original loss. Integrated into Docker. Android compilation, real measurements, five-participant evaluation, Lint warning review, security/compatibility and public-license clearance are not performed by this test.
+
+## 6. RC8.1 — Final Polish & Hardening
+
+Input: owner-supplied RC8 build from commit f902c079ef6920cf3117dc0d4c5b8c2af930e51c, version 0.9.0/74, exact APK verification passed, Lint 0 errors / 96 warnings, OSV not_run for 193 components. RC8.1 is a single follow-up deliverable on the same candidate branch; no release or automatic merge.
+
+| Lint category (RC8 baseline) | Count | RC8.1 treatment |
+|---|---:|---|
+| SetTextI18n | 34 | localized resource placeholders for public/private counters, filters, dimensions, editor values, storage and cleaner; fixed album/destination names are non-translatable to preserve filesystem behavior |
+| PluralsCandidate | 22 | quantity-neutral labels and actual singular/plural resources for variable file/album counts; no change to deletion scope |
+| UnusedResources | 19 | removed 18 obsolete string IDs in both locales and unused restore drawable from the reported list |
+| InlinedApi | 4 | explicit SDK >=30 guards at biometric capability checks; Android 10 PIN remains unchanged |
+| UseRequiresApi | 3 | require API 30 on trash components and the index generation operations, not the entire SmartIndex utility class |
+| ClickableViewAccessibility | 4 | wallpaper/comparison stationary tap calls performClick; comparison exposes guarded zoom actions; public/private image and video taps already use GestureDetector.onSingleTapConfirmed -> performClick (review remaining findings without disabling Lint or breaking double-tap/long-press) |
+| DrawAllocation | 2 | reuse wallpaper Rect/int[4] and comparison RectF; additionally reuse adjacent-photo swipe Matrix |
+| MonochromeLauncherIcon | 1 | connect existing monochrome layer; normal colored icon unchanged |
+| Other | 7 | defensive SDK guard and resource qualifier, programmatic View constructors, bundle language split already disabled, Spanish word 'momento' correct, conservative usable-space check intentionally avoids evicting other apps' caches; review actual residual report |
+
+Validation in assistant environment: javac + WallpaperCropTest passed using exact Git blobs cd3507864ed599cd741c9ce4b8cedf462d3162a9 and 766129f9d66d42a545f94c2f88d170f0e21ece2a; 500 dimensions, 1,000 buffer/allocating-result equivalence checks, bounded crops, original fixtures and rejected short buffer. Static review verified all 25 new resource IDs referenced in changed Java, ES/EN format signatures or explicit non-translatable names, no removed ID references in changed Java. This is not Android Lint, resource linking, device verification or measured rendering performance. No Android SDK/Docker available in assistant environment. Preserve Lint configuration and run normal local build with -AuditOnline; inspect new warning counts, OSV status, regression tests and actual device evidence. Do not assert zero vulnerabilities when not_run/incomplete. Original license/public signing blocker and 9.5 acceptance criteria unchanged.
