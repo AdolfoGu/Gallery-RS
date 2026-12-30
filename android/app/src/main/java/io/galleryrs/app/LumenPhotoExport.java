@@ -28,6 +28,10 @@ final class LumenPhotoExport {
     }
     static Uri save(ContentResolver resolver,MediaIdentity expected,int[] axes,double[] crop,int pw,int ph,
                     boolean png,PhotoMetadataPolicy.Mode mode,float[] color,PhotoAdvanced.Snapshot advanced,AtomicBoolean cancelled)throws Exception{
+        return save(null,resolver,expected,axes,crop,pw,ph,png,mode,color,advanced,cancelled,false,n->{});
+    }
+    static Uri save(android.content.Context context,ContentResolver resolver,MediaIdentity expected,int[] axes,double[] crop,int pw,int ph,
+                    boolean png,PhotoMetadataPolicy.Mode mode,float[] color,PhotoAdvanced.Snapshot advanced,AtomicBoolean cancelled,boolean enhance,java.util.function.IntConsumer progress)throws Exception{
         Uri source=Uri.parse(expected.uri);
         check(cancelled);MediaFileOps.verifySnapshot(resolver,expected);
         if(!expected.mime.startsWith("image/"))throw new IOException("Not an image");
@@ -54,6 +58,11 @@ final class LumenPhotoExport {
             Paint colorPaint=new Paint();colorPaint.setColorFilter(new ColorMatrixColorFilter(color));canvas.drawBitmap(full,matrix,colorPaint);
             full.recycle();full=null;
             LumenAdvancedRender.apply(output,advanced,cancelled::get);
+            int outputWidth=geometry.width,outputHeight=geometry.height;
+            if(enhance){
+                Bitmap neural=LumenSuperResolution.enhance(context,output,cancelled::get,progress);
+                output.recycle();output=neural;outputWidth=geometry.width*2;outputHeight=geometry.height*2;
+            }
             check(cancelled);MediaFileOps.verifySnapshot(resolver,expected);
             ContentValues values=new ContentValues();
             values.put(MediaStore.MediaColumns.DISPLAY_NAME,"LUMEN-"+UUID.randomUUID()+(png?".png":".jpg"));
@@ -81,7 +90,7 @@ final class LumenPhotoExport {
             try(InputStream in=resolver.openInputStream(created)){
                 if(in==null)throw new IOException("No verification stream");
                 BitmapFactory.Options opts=new BitmapFactory.Options();opts.inJustDecodeBounds=true;BitmapFactory.decodeStream(in,null,opts);
-                if(opts.outWidth!=geometry.width||opts.outHeight!=geometry.height||!(png?"image/png":"image/jpeg").equals(opts.outMimeType))throw new IOException("Output mismatch");
+                if(opts.outWidth!=outputWidth||opts.outHeight!=outputHeight||!(png?"image/png":"image/jpeg").equals(opts.outMimeType))throw new IOException("Output mismatch");
             }
             if(!png){
                 try(InputStream in=resolver.openInputStream(created)){
@@ -107,6 +116,30 @@ final class LumenPhotoExport {
             if(output!=null&&!output.isRecycled())output.recycle();
             if(created!=null&&!created.equals(source)&&!published&&!attempted){try{resolver.delete(created,null,null);}catch(RuntimeException ignored){}}
         }
+    }
+    /** Render the actual edited source at original scale and infer on a representative center crop. */
+    static Bitmap previewRegion(ContentResolver resolver,MediaIdentity expected,int[] axes,double[] crop,float[] color,PhotoAdvanced.Snapshot advanced,AtomicBoolean cancelled)throws Exception{
+        Uri source=Uri.parse(expected.uri);check(cancelled);MediaFileOps.verifySnapshot(resolver,expected);
+        Bitmap full=null,edited=null;
+        try{
+            full=ImageDecoder.decodeBitmap(ImageDecoder.createSource(resolver,source),(decoder,header,src)->{
+                if(header.isAnimated()||!fits(header.getSize().getWidth(),header.getSize().getHeight()))throw new IllegalArgumentException("Unsupported preview");
+                decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);decoder.setTargetColorSpace(ColorSpace.get(ColorSpace.Named.SRGB));
+            });
+            check(cancelled);
+            PhotoExportPlan plan=new PhotoExportPlan(full.getWidth(),full.getHeight(),axes,crop);
+            if(!LumenSuperResolution.fits(plan.width,plan.height))throw new TooLarge();
+            edited=Bitmap.createBitmap(plan.width,plan.height,Bitmap.Config.ARGB_8888);
+            Matrix matrix=new Matrix();matrix.setValues(plan.matrix);
+            Paint paint=new Paint();paint.setColorFilter(new ColorMatrixColorFilter(color));
+            new Canvas(edited).drawBitmap(full,matrix,paint);full.recycle();full=null;
+            LumenAdvancedRender.apply(edited,advanced,cancelled::get);
+            check(cancelled);MediaFileOps.verifySnapshot(resolver,expected);
+            int w=Math.min(160,plan.width),h=Math.min(160,plan.height);
+            Bitmap patch=Bitmap.createBitmap(edited,(plan.width-w)/2,(plan.height-h)/2,w,h);
+            if(patch==edited)edited=null;
+            return patch;
+        }finally{if(full!=null)full.recycle();if(edited!=null)edited.recycle();}
     }
     private LumenPhotoExport(){}
 }
