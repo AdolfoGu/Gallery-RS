@@ -109,3 +109,9 @@ Sustituir el diálogo anterior por una pantalla nativa completa con LumenPalette
 
 ### RC3.2 — Encuadre táctil directo
 El propietario solicita encuadrar directamente con la mano, no mediante controles. Se eliminan barra, botones +/- y flechas visibles; se amplía la vista previa. Arrastre con un dedo, zoom y desplazamiento simultáneo con dos dedos, continuidad al levantar un dedo. Conservar Restablecer, destinos y Aplicar; acciones equivalentes no visuales para TalkBack. Sin cambios en el recorte final, versión ni permisos. Pendiente validar APK.
+
+### RC3 — Aceptación funcional
+El propietario confirmó el funcionamiento de RC3.2 tras corregir el error de compilación en 64a6694; main integrado por fast-forward. La matriz formal sigue pendiente. Se solicita retirar gesto vertical de información en el visor de fotos en RC4 por conflicto con navegación Android.
+
+### RC4 — Editor fotográfico (implementación para validar)
+Eliminar únicamente el gesto ascendente del visor de fotos, conservar botón de información, zoom y deslizamiento lateral; no modificar gesto de video. Ampliar lienzo con modo ocultar herramientas, panel adaptable a horizontal/tablet, menor altura de controles desplazables en vertical, contraste de histograma y foco de botones. Comparación original completo/edición en todas las pestañas sin cambiar geometría, color ni curvas, sin recalcular solo por alternar. Exportación JPEG/PNG como copia y protección del original se conservan. Historial deshacer/rehacer evaluado, no incorporado todavía: requiere aprobación y diseño de snapshots para todas las herramientas. Pendiente compilación local y dispositivo, cancelación y simulación de memoria insuficiente; no fusionar automáticamente.
