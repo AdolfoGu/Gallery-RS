@@ -1017,25 +1017,25 @@ public final class MainActivity extends Activity {
         bar.setMinimumHeight(dp(LumenPalette.BAR));content.addView(bar,new LinearLayout.LayoutParams(-1,-2));
         selectionBar=new LinearLayout(this);selectionBar.setGravity(Gravity.CENTER_VERTICAL);selectionBar.setBackgroundColor(PANEL);selectionBar.setPadding(dp(4),0,dp(4),0);
         ImageButton selectionClose=iconButton(R.drawable.ic_lumen_close,tr(R.string.lumen_text_018),this::exitSelection);selectionBar.addView(selectionClose,new LinearLayout.LayoutParams(dp(48),dp(48)));
-        selectionTitle=new TextView(this);selectionTitle.setTextColor(FG);selectionTitle.setTextSize(18);selectionTitle.setSingleLine(true);selectionTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);selectionBar.addView(selectionTitle,new LinearLayout.LayoutParams(0,-2,1));
+        selectionTitle=new TextView(this);selectionTitle.setTextColor(FG);selectionTitle.setTextSize(18);selectionTitle.setMaxLines(LumenUi.largeText(this)?3:1);selectionTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);selectionBar.addView(selectionTitle,new LinearLayout.LayoutParams(0,-2,1));
         selectionAll=iconButton(R.drawable.ic_lumen_select_all,tr(R.string.lumen_text_019),this::selectAllMedia);selectionBar.addView(selectionAll,new LinearLayout.LayoutParams(dp(48),dp(48)));
         selectionShare=iconButton(R.drawable.ic_lumen_share,tr(R.string.lumen_text_021),this::shareSelected);selectionBar.addView(selectionShare,new LinearLayout.LayoutParams(dp(48),dp(48)));
         selectionDelete=iconButton(R.drawable.ic_lumen_delete,tr(R.string.lumen_text_022),this::trashSelected);
         selectionDelete.setVisibility(Build.VERSION.SDK_INT>=30?View.VISIBLE:View.GONE);
         selectionBar.addView(selectionDelete,new LinearLayout.LayoutParams(dp(48),dp(48)));
         selectionActions=iconButton(R.drawable.ic_lumen_more,tr(R.string.lumen_text_027),()->openFileActions(selectionActions));selectionBar.addView(selectionActions,new LinearLayout.LayoutParams(dp(48),dp(48)));
-        selectionBar.setVisibility(View.GONE);content.addView(selectionBar,new LinearLayout.LayoutParams(-1,dp(LumenPalette.BAR)));
+        selectionBar.setVisibility(View.GONE);selectionBar.setMinimumHeight(dp(LumenPalette.BAR));content.addView(selectionBar,new LinearLayout.LayoutParams(-1,-2));
         searchRow=new LinearLayout(this);searchRow.setGravity(Gravity.CENTER_VERTICAL);searchRow.setPadding(dp(12),0,dp(12),0);
-        search=new EditText(this);LumenUi.search(search,FG,SECONDARY,PANEL);
+        search=new EditText(this);LumenUi.search(search,FG,SECONDARY,PANEL);search.setContentDescription(tr(R.string.lumen_text_009));
         searchRow.addView(search,new LinearLayout.LayoutParams(0,-2,1));
         searchRow.addView(iconButton(R.drawable.ic_lumen_close,tr(R.string.lumen_text_018),this::toggleSearch),
                 new LinearLayout.LayoutParams(dp(48),dp(48)));
         content.addView(searchRow,new LinearLayout.LayoutParams(-1,-2));
         search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int before,int count){search.removeCallbacks(searchAction);search.postDelayed(searchAction,250);}public void afterTextChanged(Editable e){}});
-        LinearLayout summary=new LinearLayout(this);summary.setGravity(Gravity.CENTER_VERTICAL);summary.setPadding(dp(8),0,dp(8),0);
-        status=new TextView(this);status.setTextColor(SECONDARY);status.setTextSize(13);status.setPadding(dp(4),dp(3),dp(8),dp(5));summary.addView(status,new LinearLayout.LayoutParams(0,-2,1));status.setOnClickListener(v->{if(!(photosAccess()&&videosAccess()))requestAccess();});
+        LinearLayout summary=new LinearLayout(this);summary.setOrientation(LumenUi.largeText(this)?LinearLayout.VERTICAL:LinearLayout.HORIZONTAL);summary.setGravity(Gravity.CENTER_VERTICAL);summary.setPadding(dp(8),0,dp(8),0);
+        status=new TextView(this);status.setTextColor(SECONDARY);status.setTextSize(13);status.setPadding(dp(4),dp(3),dp(8),dp(5));summary.addView(status,LumenUi.largeText(this)?new LinearLayout.LayoutParams(-1,-2):new LinearLayout.LayoutParams(0,-2,1));status.setOnClickListener(v->{if(!(photosAccess()&&videosAccess()))requestAccess();});
         mediaFilter=new TextView(this);mediaFilter.setTextSize(13);mediaFilter.setGravity(Gravity.CENTER);mediaFilter.setPadding(dp(12),0,dp(12),0);mediaFilter.setMinWidth(dp(84));mediaFilter.setMinHeight(dp(LumenPalette.TOUCH));mediaFilter.setMaxLines(2);mediaFilter.setClickable(true);mediaFilter.setFocusable(true);mediaFilter.setOnClickListener(v->{if(albumScreen)chooseAlbumGroup();else chooseMediaKind();});
-        summary.addView(mediaFilter,new LinearLayout.LayoutParams(-2,-2));content.addView(summary,new LinearLayout.LayoutParams(-1,-2));
+        summary.addView(mediaFilter,new LinearLayout.LayoutParams(LumenUi.largeText(this)?-1:-2,-2));content.addView(summary,new LinearLayout.LayoutParams(-1,-2));
         libraryBody=new FrameLayout(this);content.addView(libraryBody,new LinearLayout.LayoutParams(-1,0,1));
         grid=new SelectionGrid();grid.setNumColumns(GridView.AUTO_FIT);grid.setHorizontalSpacing(dp(3));grid.setVerticalSpacing(dp(3));grid.setPadding(dp(4),0,dp(4),dp(4));grid.setClipToPadding(false);grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);grid.setAdapter(new MediaAdapter());libraryBody.addView(grid,new FrameLayout.LayoutParams(-1,-1));
         grid.setRecyclerListener(v->{if(v instanceof LinearLayout&&((LinearLayout)v).getChildCount()>0&&((LinearLayout)v).getChildAt(0) instanceof FrameLayout){View child=((FrameLayout)((LinearLayout)v).getChildAt(0)).getChildAt(0);if(child instanceof ImageView)cancelThumb((ImageView)child);}});
@@ -1687,7 +1687,7 @@ public final class MainActivity extends Activity {
                     String key=uri+":"+o.optLong("modified")+":"+size;
                     image.setTag(key);
                     organizationBadge(tile,organization.favorite(o),"♥",tr(R.string.lumen_text_054));
-                    tile.setContentDescription((row.hero?tr(R.string.experience_featured)+", ":"")+o.optString("name")+(organization.favorite(o)?tr(R.string.lumen_text_133):""));tile.setFocusable(true);tile.setClickable(true);tile.setOnClickListener(v->{if(!foreground||!publishedScope.equals(accessSnapshot()))return;if(selecting)toggleSelected(o);else open(o);});
+                    tile.setContentDescription((row.hero?tr(R.string.experience_featured)+", ":"")+o.optString("name")+(organization.favorite(o)?tr(R.string.lumen_text_133):""));tile.setFocusable(true);tile.setClickable(true);tile.setDefaultFocusHighlightEnabled(true);tile.setOnClickListener(v->{if(!foreground||!publishedScope.equals(accessSnapshot()))return;if(selecting)toggleSelected(o);else open(o);});
                     tile.setOnLongClickListener(v->toggleSelected(o));
                     Bitmap hit=cache.get(key);
                     if(!uri.isEmpty()&&foreground&&!destroyed&&publishedScope.equals(accessSnapshot())){
@@ -1944,7 +1944,7 @@ public final class MainActivity extends Activity {
         ImageButton close=viewerButton(R.drawable.ic_lumen_back,tr(R.string.lumen_text_014),()->{if(closeAnimated[0]!=null)closeAnimated[0].run();else dialog.dismiss();});
         toolbar.addView(close,new LinearLayout.LayoutParams(dp(48),dp(48)));
         LinearLayout labels=new LinearLayout(this);labels.setOrientation(LinearLayout.VERTICAL);labels.setGravity(Gravity.CENTER_VERTICAL);
-        TextView heading=new TextView(this);heading.setText(name);heading.setTextColor(Color.WHITE);heading.setTextSize(16);heading.setSingleLine(true);heading.setEllipsize(android.text.TextUtils.TruncateAt.END);labels.addView(heading);
+        TextView heading=new TextView(this);heading.setText(name);heading.setTextColor(Color.WHITE);heading.setTextSize(16);heading.setMaxLines(LumenUi.largeText(this)?3:1);heading.setEllipsize(android.text.TextUtils.TruncateAt.END);labels.addView(heading);
         TextView subtitle=new TextView(this);subtitle.setText(tr(R.string.lumen_text_142));subtitle.setTextColor(0xffb9c2d0);subtitle.setTextSize(12);labels.addView(subtitle);
         toolbar.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
 
