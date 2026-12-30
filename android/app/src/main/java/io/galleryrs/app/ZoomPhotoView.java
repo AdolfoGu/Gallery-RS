@@ -105,7 +105,7 @@ final class ZoomPhotoView extends ImageView {
         }
         outgoing.setImageDrawable(old);outgoing.setImageMatrix(oldMatrix);outgoing.setVisibility(View.VISIBLE);
         float distance=getWidth()*direction;
-        float start=Math.max(0f,Math.min(1f,-initialOffset/distance));
+        float start=FluidPaging.progress(initialOffset,distance);
         setTranslationX(distance*(1f-start));outgoing.setTranslationX(-distance*start);
         ValueAnimator motion=ValueAnimator.ofFloat(start,1f);pageAnimator=motion;
         motion.setDuration(Math.max(90,Math.round(250*(1f-start))));motion.setInterpolator(easing);
@@ -185,14 +185,14 @@ final class ZoomPhotoView extends ImageView {
         pinch.onTouchEvent(e);
         if(!multi&&!startedZoomed&&!doubleTap&&zoom<=1.001f&&action==MotionEvent.ACTION_MOVE){
             float dx=e.getRawX()-downX,dy=e.getRawY()-downY;
-            if(!dragging&&Math.abs(dx)>slop&&Math.abs(dx)>Math.abs(dy)*1.3f){
+            if(!dragging&&FluidPaging.horizontal(dx,dy,slop)){
                 dragging=true;MotionEvent cancel=MotionEvent.obtain(e);cancel.setAction(MotionEvent.ACTION_CANCEL);taps.onTouchEvent(cancel);cancel.recycle();
             }
             if(dragging){
                 int direction=dx<0?1:-1;
                 boolean available=neighbors!=null&&neighbors.exists(direction)&&neighbors.preview(direction)!=null;
                 // Keep the current image on screen if the neighbor has not been decoded.
-                float offset=available?Math.max(-getWidth(),Math.min(getWidth(),dx)):Math.max(-getWidth()*.10f,Math.min(getWidth()*.10f,dx*.18f));
+                float offset=FluidPaging.offset(dx,getWidth(),available);
                 if(ValueAnimator.areAnimatorsEnabled())drawDrag(offset);return true;
             }
         }
@@ -203,9 +203,7 @@ final class ZoomPhotoView extends ImageView {
             recycleVelocity();
             if(action==MotionEvent.ACTION_UP&&!multi&&!doubleTap&&!startedZoomed&&zoom<=1.001f){
                 int direction=dx<0?1:-1;
-                float threshold=Math.max(slop*3f,getWidth()*.16f);
-                boolean fling=Math.abs(dx)>slop*2&&Math.abs(vx)>750&&Math.signum(vx)==Math.signum(dx);
-                if((Math.abs(dx)>threshold||fling)&&Math.abs(dx)>Math.abs(dy)*1.3f&&pageListener!=null&&neighbors!=null&&neighbors.exists(direction)){
+                if(FluidPaging.commit(dx,dy,vx,getWidth(),slop)&&pageListener!=null&&neighbors!=null&&neighbors.exists(direction)){
                     dragging=false;pageListener.onPage(direction);return true;
                 }
             }
