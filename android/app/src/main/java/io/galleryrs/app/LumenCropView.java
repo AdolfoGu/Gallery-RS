@@ -26,7 +26,7 @@ final class LumenCropView extends View {
     private boolean croppedPreview,cropEditing=true,compareOriginal;
     private android.graphics.ColorMatrixColorFilter colorFilter;
     private Bitmap processed;
-    void setProcessed(Bitmap value){Bitmap old=processed;processed=value;invalidate();if(old!=null&&old!=value&&!old.isRecycled())old.recycle();}
+    void setProcessed(Bitmap value){processed=value;invalidate();}
     void setColor(float[] values){colorFilter=new android.graphics.ColorMatrixColorFilter(values);invalidate();}
     void setCompareOriginal(boolean value){compareOriginal=value;invalidate();}
     void setCropEditing(boolean value){cropEditing=value;drag=-2;pointer=-1;start=null;invalidate();}
