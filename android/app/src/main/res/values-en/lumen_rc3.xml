@@ -13,11 +13,8 @@
     <string name="lumen_wallpaper_success">Wallpaper applied.</string>
     <string name="lumen_wallpaper_failure">Could not apply wallpaper. Check device restrictions and try again.</string>
     <string name="lumen_wallpaper_editor">Wallpaper</string>
-    <string name="lumen_wallpaper_framing">Framing</string>
     <string name="lumen_wallpaper_gesture_hint">Drag the photo and pinch to zoom.</string>
     <string name="lumen_wallpaper_reset">Reset</string>
-    <string name="lumen_wallpaper_zoom">Zoom level</string>
-    <string name="lumen_wallpaper_zoom_percent">%1$d%%</string>
     <string name="lumen_wallpaper_zoom_out">Zoom out</string>
     <string name="lumen_wallpaper_zoom_in">Zoom in</string>
     <string name="lumen_wallpaper_left">Move image left</string>
