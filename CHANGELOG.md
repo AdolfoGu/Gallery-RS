@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.0 — Performance & Security (internal closure)
+
+- Consolidate RC1–RC6.2, versionCode 74. RC6.1 supplied OSV scan: 192 coordinates, zero matches; Lint 0 errors/57 warnings. RC6.2 license evidence reviewed, distribution notices not yet cleared.
+- Preserve app-private vault storage without per-file encryption, per owner decision. No migration.
+- Internal closure, final Docker build/upgrade and device matrix pending. UX/UI audit and prototype before 1.0.0, followed by approved native implementation, distribution signing and third-party notices. No public release/tag or remote CI.
+
 ## 0.9.0 RC6.2 — License Evidence (pending local build)
 
 - Record verified RC6.1 audit: 192 components, zero OSV matches, Lint 0 errors and 57 warnings.

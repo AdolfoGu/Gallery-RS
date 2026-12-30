@@ -149,3 +149,7 @@ User authorized proceeding after RC3. Inventory exact selected Maven versions an
 
 ## RC6
 RC5 local reports reviewed. Targeted security overrides for Maven runtime/build findings; actual Gradle/OSV resolution pending. Lint 77 warnings before RC6, plural/RTL/API/locale candidates addressed; residual warnings require triage, not suppressed. License/notice distribution review still open (36 missing explicit declarations pre-RC6); device matrix and stable signing/release pending. No remote CI.
+
+
+## v0.9.0 internal closure
+Owner authorized internal closure of RC6.2 plus license evidence review. versionName 0.9.0 / versionCode 74; no new functionality. Remaining release gates: final local build, actual Android device/ABI/upgrade matrix, third-party notice completeness, current OSV evidence for final build, signed distribution APK, README and release. Before v1.0.0 perform MagicPath read-only UX/UI audit and prototype; prioritize improvements and approve before implementing in native Java/Rust. No remote CI or public release yet.

@@ -2,7 +2,7 @@
 
 Galería Android ligera, local y de código abierto con núcleo Rust y puente Java/JNI para MediaStore. Sin cuentas, backend, publicidad ni permiso INTERNET. Proyecto independiente de QuickPic, licencia MIT.
 
-**Estado:** v0.9.0 RC6.2 — License Evidence (rama de validación). Main permanece v0.8.0.
+**Estado:** v0.9.0 — Performance & Security, cierre interno en main. Próxima etapa: auditoría UX/UI de LUMEN con MagicPath antes de v1.0.0. Distribución pública pendiente.
 
 
 ## Cierre interno v0.8.0 — LUMEN Local Experience
@@ -257,3 +257,14 @@ RC6.1: RC6 OSV completo (192 componentes, un aviso exclusivamente de compilació
 
 
 RC6.1 verificada: 192 componentes, cero coincidencias OSV, 0 errores y 57 advertencias Lint. RC6.2 recopila textos y avisos originales disponibles en artefactos Maven y fuentes Cargo (`LICENSE-EVIDENCE.json` y `.zip`); revisión documental todavía necesaria antes de distribuir. Sin cambios de funciones, permisos, dependencias ni formato de bóveda. Compilación y pruebas locales pendientes.
+
+
+## Cierre interno v0.9.0 — Performance & Security
+
+- RC1–RC6.2 consolidadas. versionName 0.9.0 / versionCode 74.
+- Benchmark Rust en Docker: RC2 frente a RC1, mediana del catálogo de 10,000 registros 17.507 → 10.872 ms (37.9% menos tiempo), reconciliación 19.918 → 6.395 ms (67.9% menos), pico RSS 32,732 → 29,148 KiB (10.9% menos). Comparación de ejecuciones, no medición Android; RC1 BUILD-INFO no disponible.
+- RC6.1 OSV: 192 coordenadas, cero coincidencias de avisos en el ámbito consultado; Lint 0 errores/57 advertencias, frente a 92 en RC1. No es garantía de ausencia de vulnerabilidades. RC6.2 recopilación de evidencias de licencia: 157 entradas verificadas; revisión de avisos y atribuciones originales aún pendiente.
+- Bóveda: almacenamiento privado de Android sin cifrado individual en registros .private, por decisión explícita del propietario; conserva PIN/biometría, soporte .vlt existente y exclusiones de respaldo. No migración de archivos.
+- Cierre interno autorizado por el propietario; no certificación de estabilidad pública. Pendientes compilación final local de 0.9.0, actualización con misma firma, matriz de dispositivos/ABI, revisión final de licencias, firma de distribución y nueva auditoría de la versión publicada.
+- Antes de v1.0.0: auditoría UX/UI integral de LUMEN en MagicPath, basada en main, inicialmente en modo lectura y prototipo. No aplicar cambios sin aprobación y validación local. Mantener Java nativo + núcleo Rust, operación local, permisos actuales, protección de datos y compatibilidad. No GitHub Actions, no tag/release público.
+

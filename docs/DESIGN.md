@@ -138,3 +138,7 @@ Consolidate Local Experience without changing implementation in closure. Preserv
 
 ## v0.9.0 RC3
 Explicit app backup exclusions for old and new Android rules; no implicit migration of private records. Secure windows for media details and review; strict streaming JSON import limited to existing portable preference schema. Vault authentication state uses durable checked writes. AndroidX EXIF reader/writer pinned to 1.4.2; existing allowlist and source-preserving export remain. Current `.private` files are app-private, not individually encrypted; legacy `.vlt` encrypted. See SECURITY.md for limits and testing requirements.
+
+
+## v0.9.0 internal closure and pre-1.0 UX/UI review
+Performance/privacy/dependency work consolidated; preserve native Java Android interface, Rust engine, MediaStore permission boundaries, offline behavior, original-preserving photo editing, explicit cleanup consent, private vault format and authentication. MagicPath review is initially design/audit and prototype only: no changes to main or production code until owner approves. Validate both languages, themes, large text, adaptive navigation, edge-to-edge and small phones in Android. See VALIDATION.md for distribution gates.

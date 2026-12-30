@@ -344,3 +344,7 @@ OSV complete, 192 coordinates and zero matches; Lint 0 errors/57 warnings (35 Se
 
 ## RC6.2 license evidence validation
 Owner supplied JSON/ZIP for d2cb0c9; all 157 hashes and embedded index verified, ZIP CRC passed. Collection succeeds; source notice completeness remains pending. See LICENSE-REVIEW.md. Documentation-only review commit, no versionCode change or independent APK/device test; no merge until authorized.
+
+
+## v0.9.0 — internal development closure
+RC6.1 reports 192 audited coordinates / zero OSV matches, Lint 0 errors/57 warnings. RC6.2 supplied license evidence verified (157/157 hashes); no complete notice clearance. Final versionCode 74 and versionName 0.9.0; final local build and same-signature update not executed here. Device matrix, accessibility/biometric API warnings, final distribution signature and license obligations remain open. Prior to v1.0.0 conduct UX/UI audit and approved prototype, then native implementation and regression checks. No new media storage or permission changes, no remote CI.
