@@ -7,9 +7,25 @@
     <string name="lumen_wallpaper_lock">Pantalla de bloqueo</string>
     <string name="lumen_wallpaper_both">Ambas pantallas</string>
     <string name="lumen_wallpaper_apply">Aplicar fondo</string>
-    <string name="lumen_wallpaper_note">Vista previa con recorte centrado. Android puede ajustar el encuadre según tu dispositivo. No se modifica la foto original.</string>
+    <string name="lumen_wallpaper_note">Ajusta el encuadre a tu gusto. El sistema puede adaptar el resultado al dispositivo. La foto original no se modifica.</string>
     <string name="lumen_wallpaper_unavailable">No se puede usar esta imagen o el dispositivo restringe los fondos.</string>
     <string name="lumen_wallpaper_applying">Aplicando fondo…</string>
     <string name="lumen_wallpaper_success">Fondo de pantalla aplicado.</string>
     <string name="lumen_wallpaper_failure">No se pudo aplicar el fondo. Comprueba las restricciones del dispositivo e inténtalo de nuevo.</string>
+    <string name="lumen_wallpaper_editor">Fondo de pantalla</string>
+    <string name="lumen_wallpaper_framing">Encuadre</string>
+    <string name="lumen_wallpaper_gesture_hint">Arrastra la foto y pellizca para ampliar.</string>
+    <string name="lumen_wallpaper_reset">Restablecer</string>
+    <string name="lumen_wallpaper_zoom">Nivel de zoom</string>
+    <string name="lumen_wallpaper_zoom_percent">%1$d%%</string>
+    <string name="lumen_wallpaper_zoom_out">Reducir zoom</string>
+    <string name="lumen_wallpaper_zoom_in">Aumentar zoom</string>
+    <string name="lumen_wallpaper_left">Mover imagen a la izquierda</string>
+    <string name="lumen_wallpaper_right">Mover imagen a la derecha</string>
+    <string name="lumen_wallpaper_up">Mover imagen hacia arriba</string>
+    <string name="lumen_wallpaper_down">Mover imagen hacia abajo</string>
+    <string name="lumen_wallpaper_destination">Aplicar en</string>
+    <string name="lumen_wallpaper_home_short">Inicio</string>
+    <string name="lumen_wallpaper_lock_short">Bloqueo</string>
+    <string name="lumen_wallpaper_both_short">Ambas</string>
 </resources>
