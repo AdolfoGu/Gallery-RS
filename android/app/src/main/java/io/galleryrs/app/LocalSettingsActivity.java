@@ -25,7 +25,11 @@ public final class LocalSettingsActivity extends Activity {
     private boolean busy;
     private LumenPalette palette;
     private TextView storage,cache,operation;
-    private Button refresh,clear,exportButton,importButton,saveButton;
+    private Button refresh,clear,clearRam,exportButton,importButton,saveButton,discardButton;
+    private SettingsPreview appearancePreview;
+    private TextView draftStatus,previewDescription;
+    private boolean previewWide,skipDraftState;
+    private Map<String,Object> savedAppearance;
     private Switch featured,trash;
     private Spinner themes,languages,starts,navs,density,vaultDensity;
     private Uri pendingUri;
@@ -61,40 +65,58 @@ public final class LocalSettingsActivity extends Activity {
             @Override public View getView(int pos,View old,ViewGroup group){View v=super.getView(pos,old,group);if(v instanceof TextView)((TextView)v).setTextColor(palette.foreground);return v;}
         };adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);spinner.setAdapter(adapter);spinner.setSelection(index);parent.addView(spinner,new LinearLayout.LayoutParams(-1,-2));return spinner;
     }
+    private Map<String,Object> draft(){
+        Map<String,Object> p=new LinkedHashMap<>();
+        p.put("language",LumenLanguage.MODES[Math.max(0,languages.getSelectedItemPosition())]);
+        p.put("theme",LumenCustomization.THEMES[Math.max(0,themes.getSelectedItemPosition())]);
+        p.put("start_section",LumenCustomization.START[Math.max(0,starts.getSelectedItemPosition())]);
+        p.put("navigation_mode",LumenCustomization.NAV[Math.max(0,navs.getSelectedItemPosition())]);
+        p.put("timeline_density",2+Math.max(0,density.getSelectedItemPosition()));
+        p.put("vault_density",2+Math.max(0,vaultDensity.getSelectedItemPosition()));p.put("featured_photo",featured.isChecked());
+        return LocalPreferenceRules.normalize(p);
+    }
+    private boolean dirty(){return savedAppearance!=null&&!savedAppearance.equals(draft());}
+    private void setDraft(Map<String,Object> p){
+        themes.setSelection(LumenCustomization.choice(LumenCustomization.THEMES,(String)p.get("theme"),2));
+        languages.setSelection(LumenCustomization.choice(LumenLanguage.MODES,(String)p.get("language"),0));
+        starts.setSelection(LumenCustomization.choice(LumenCustomization.START,(String)p.get("start_section"),0));
+        navs.setSelection(LumenCustomization.choice(LumenCustomization.NAV,(String)p.get("navigation_mode"),0));
+        density.setSelection((Integer)p.get("timeline_density")-2);vaultDensity.setSelection((Integer)p.get("vault_density")-2);
+        featured.setChecked((Boolean)p.get("featured_photo"));updateDraft();
+    }
+    private void updateDraft(){
+        if(appearancePreview==null||draftStatus==null||saveButton==null||discardButton==null)return;
+        Map<String,Object> p=draft();
+        boolean night=(getResources().getConfiguration().uiMode&android.content.res.Configuration.UI_MODE_NIGHT_MASK)==android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        appearancePreview.render(p,previewWide?720:360,previewWide,night);
+        previewDescription.setText(getString(R.string.lumen_rc6_preview_description,p.get("timeline_density"),p.get("vault_density"),
+            tr(LumenCustomization.sideNavigation((String)p.get("navigation_mode"),previewWide?720:360,previewWide)?R.string.lumen_rc6_side:R.string.lumen_rc6_bottom)));
+        boolean changed=dirty();draftStatus.setText(changed?R.string.lumen_rc6_unsaved:R.string.lumen_rc6_saved);
+        saveButton.setEnabled(changed&&!busy);discardButton.setEnabled(changed&&!busy);
+    }
     private void addAppearancePreview(LinearLayout parent){
-        LinearLayout sample=vertical();
-        sample.setPadding(dp(10),dp(10),dp(10),dp(10));
-        sample.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-        TextView heading=text(tr(R.string.experience_preview),14,palette.foreground);
-        sample.addView(heading);
-        LinearLayout tiles=new LinearLayout(this);
-        tiles.setGravity(Gravity.CENTER);
-        sample.addView(tiles);
-        parent.addView(sample,new LinearLayout.LayoutParams(-1,-2));
+        note(parent,R.string.lumen_rc6_preview_note);
+        LinearLayout layouts=new LinearLayout(this);
+        TextView compact=LumenUi.pill(this,tr(R.string.lumen_rc6_phone),()->{previewWide=false;updateDraft();},palette,false);
+        TextView wide=LumenUi.pill(this,tr(R.string.lumen_rc6_wide),()->{previewWide=true;updateDraft();},palette,false);
+        layouts.addView(compact,new LinearLayout.LayoutParams(0,-2,1));layouts.addView(wide,new LinearLayout.LayoutParams(0,-2,1));parent.addView(layouts);
+        appearancePreview=new SettingsPreview(this);parent.addView(appearancePreview,new LinearLayout.LayoutParams(-1,-2));
+        previewDescription=text("",13,palette.secondary);previewDescription.setPadding(0,dp(6),0,dp(6));parent.addView(previewDescription);
+        draftStatus=text("",13,palette.accent);draftStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);parent.addView(draftStatus);
         AdapterView.OnItemSelectedListener listener=new AdapterView.OnItemSelectedListener(){
             @Override public void onNothingSelected(AdapterView<?> view){}
-            @Override public void onItemSelected(AdapterView<?> view,View row,int position,long id){
-                int mode=themes.getSelectedItemPosition();
-                int columns=density.getSelectedItemPosition()+2;
-                if(mode<0||mode>=LumenCustomization.THEMES.length||columns<2)return;
-                boolean night=(getResources().getConfiguration().uiMode
-                        &android.content.res.Configuration.UI_MODE_NIGHT_MASK)
-                        ==android.content.res.Configuration.UI_MODE_NIGHT_YES;
-                LumenPalette demo=LumenPalette.resolve(LumenCustomization.THEMES[mode],night);
-                sample.setBackground(LumenUi.shape(LocalSettingsActivity.this,demo.background,16,demo.outline));
-                heading.setTextColor(demo.foreground);
-                tiles.removeAllViews();
-                for(int i=0;i<columns;i++){
-                    View tile=new View(LocalSettingsActivity.this);
-                    tile.setBackground(LumenUi.shape(LocalSettingsActivity.this,i==0?demo.accent:demo.selected,6,0));
-                    LinearLayout.LayoutParams layout=new LinearLayout.LayoutParams(0,dp(38),1);
-                    layout.setMargins(dp(2),dp(8),dp(2),0);tiles.addView(tile,layout);
-                }
-            }
+            @Override public void onItemSelected(AdapterView<?> view,View row,int position,long id){updateDraft();}
         };
-        themes.setOnItemSelectedListener(listener);
-        density.setOnItemSelectedListener(listener);
+        for(Spinner spinner:new Spinner[]{themes,languages,starts,navs,density,vaultDensity})spinner.setOnItemSelectedListener(listener);
+        featured.setOnCheckedChangeListener((button,checked)->updateDraft());
     }
+    private void leaveSettings(){
+        if(busy){toast(R.string.lumen_rc6_busy);return;}
+        if(!dirty()){finish();return;}
+        showPrompt(new AlertDialog.Builder(this).setTitle(R.string.lumen_rc6_unsaved).setMessage(R.string.lumen_rc6_discard_message)
+            .setNegativeButton(R.string.lumen_text_044,null).setPositiveButton(R.string.lumen_rc6_discard,(d,w)->finish()).create());
+    }
+    @Override public void onBackPressed(){leaveSettings();}
     private Switch toggle(LinearLayout parent,int label,boolean checked){
         Switch sw=new Switch(this);sw.setText(label);sw.setTextColor(palette.foreground);sw.setMinHeight(dp(48));sw.setChecked(checked);parent.addView(sw,new LinearLayout.LayoutParams(-1,-2));return sw;
     }
@@ -109,11 +131,18 @@ public final class LocalSettingsActivity extends Activity {
             return insets.consumeSystemWindowInsets();
         });
         LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);header.setPadding(dp(8),dp(4),dp(8),dp(4));
-        header.addView(LumenUi.icon(this,R.drawable.ic_lumen_back,tr(R.string.lumen_editor_close),this::finish,palette.foreground,palette.ripple),new LinearLayout.LayoutParams(dp(48),dp(48)));
+        header.addView(LumenUi.icon(this,R.drawable.ic_lumen_back,tr(R.string.lumen_editor_close),this::leaveSettings,palette.foreground,palette.ripple),new LinearLayout.LayoutParams(dp(48),dp(48)));
         header.addView(LumenUi.heading(this,tr(R.string.lumen_local_title),palette.foreground),new LinearLayout.LayoutParams(0,-2,1));root.addView(header);
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);LinearLayout body=vertical();body.setPadding(dp(12),dp(8),dp(12),dp(12));scroll.addView(body);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        Map<String,Object> p=LocalPreferences.read(this);
-        LinearLayout appearance=card(body,R.string.lumen_local_appearance);
+        Map<String,Object> p=LocalPreferences.read(this);savedAppearance=p;
+        android.content.res.Configuration config=getResources().getConfiguration();
+        boolean wide=config.screenWidthDp>=720&&config.fontScale<=1.3f;
+        previewWide=LumenCustomization.wideMosaic(config.screenWidthDp,config.orientation==android.content.res.Configuration.ORIENTATION_LANDSCAPE);
+        LinearLayout primary=body,secondary=body;
+        if(wide){LinearLayout columns=new LinearLayout(this);columns.setGravity(Gravity.TOP);body.addView(columns,new LinearLayout.LayoutParams(-1,-2));
+            primary=vertical();secondary=vertical();LinearLayout.LayoutParams left=new LinearLayout.LayoutParams(0,-2,1);left.setMargins(0,0,dp(6),0);columns.addView(primary,left);
+            LinearLayout.LayoutParams right=new LinearLayout.LayoutParams(0,-2,1);right.setMargins(dp(6),0,0,0);columns.addView(secondary,right);}
+        LinearLayout appearance=card(primary,R.string.lumen_local_appearance);
         languages=choice(appearance,R.string.lumen_text_254,new String[]{tr(R.string.lumen_text_255),tr(R.string.lumen_text_256),tr(R.string.lumen_text_257)},LumenCustomization.choice(LumenLanguage.MODES,(String)p.get("language"),0));
         themes=choice(appearance,R.string.lumen_text_060,new String[]{tr(R.string.lumen_text_061),tr(R.string.lumen_text_062),tr(R.string.lumen_text_063),"AMOLED"},LumenCustomization.choice(LumenCustomization.THEMES,(String)p.get("theme"),2));
         starts=choice(appearance,R.string.lumen_text_064,new String[]{tr(R.string.lumen_text_001),tr(R.string.lumen_text_002),tr(R.string.lumen_text_003)},LumenCustomization.choice(LumenCustomization.START,(String)p.get("start_section"),0));
@@ -124,31 +153,37 @@ public final class LocalSettingsActivity extends Activity {
         featured=toggle(appearance,R.string.lumen_text_075,(Boolean)p.get("featured_photo"));
         addAppearancePreview(appearance);
         saveButton=action(appearance,R.string.lumen_text_048,this::saveAppearance,true);
-        LinearLayout privacy=card(body,R.string.lumen_local_privacy);
+        discardButton=action(appearance,R.string.lumen_rc6_discard,()->setDraft(savedAppearance),false);
+        LinearLayout privacy=card(secondary,R.string.lumen_local_privacy);
         trash=toggle(privacy,R.string.lumen_local_trash,LocalPreferences.prefs(this).getBoolean("public_trash_enabled",true));
         trash.setEnabled(Build.VERSION.SDK_INT>=30);trash.setOnClickListener(v->{if(!resumed||busy){trash.setChecked(LocalPreferences.prefs(this).getBoolean("public_trash_enabled",true));return;}changeTrash(trash.isChecked());});
         note(privacy,R.string.lumen_local_trash_note);
         action(privacy,R.string.lumen_local_permissions,()->{
             try{startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName())));}catch(RuntimeException e){toast(R.string.lumen_local_failed);}
         },false);
-        LinearLayout space=card(body,R.string.lumen_local_storage);
+        LinearLayout space=card(secondary,R.string.lumen_local_storage);
         storage=text(tr(R.string.lumen_local_loading),14,palette.foreground);storage.setPadding(0,dp(8),0,dp(8));space.addView(storage);
         refresh=action(space,R.string.lumen_local_refresh,this::refreshStats,false);
-        LinearLayout caches=card(body,R.string.lumen_local_cache);
+        LinearLayout caches=card(secondary,R.string.lumen_local_cache);
         cache=text(tr(R.string.lumen_local_loading),14,palette.foreground);cache.setPadding(0,dp(8),0,dp(8));caches.addView(cache);note(caches,R.string.lumen_local_cache_note);
-        clear=action(caches,R.string.lumen_local_clear,this::confirmClear,false);
-        LinearLayout backup=card(body,R.string.lumen_local_backup);
-        note(backup,R.string.lumen_local_backup_note);
+        note(caches,R.string.lumen_rc6_cache_scope);
+        clearRam=action(caches,R.string.lumen_rc6_clear_ram,()->confirmClear(false),false);
+        clear=action(caches,R.string.lumen_rc6_rebuild_index,()->confirmClear(true),false);
+        LinearLayout backup=card(secondary,R.string.lumen_local_backup);
+        note(backup,R.string.lumen_local_backup_note);note(backup,R.string.lumen_rc6_saved_only);
         exportButton=action(backup,R.string.lumen_local_export,()->pick(EXPORT),false);
         importButton=action(backup,R.string.lumen_local_import,()->pick(IMPORT),false);
         operation=text("",13,palette.secondary);backup.addView(operation);
-        LinearLayout about=card(body,R.string.lumen_local_about);String version="";
+        LinearLayout about=card(secondary,R.string.lumen_local_about);String version="";
         try{version=getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception ignored){}
         about.addView(text("Gallery RS · "+version,15,palette.foreground));note(about,R.string.lumen_local_offline);
         setContentView(root);root.requestApplyInsets();
-        if(state!=null){pendingAction=state.getInt("pending_action");pendingUri=state.getParcelable("pending_uri");}
+        if(state!=null){pendingAction=state.getInt("pending_action");pendingUri=state.getParcelable("pending_uri");previewWide=state.getBoolean("preview_wide",previewWide);
+            Bundle saved=state.getBundle("draft");if(saved!=null){Map<String,Object> restored=new LinkedHashMap<>();for(String key:LocalPreferenceRules.KEYS)restored.put(key,saved.get(key));try{setDraft(LocalPreferenceRules.normalize(restored));}catch(IllegalArgumentException ignored){}}}
+        updateDraft();
     }
-    @Override protected void onSaveInstanceState(Bundle out){super.onSaveInstanceState(out);out.putInt("pending_action",pendingAction);out.putParcelable("pending_uri",pendingUri);}
+    @Override protected void onSaveInstanceState(Bundle out){super.onSaveInstanceState(out);out.putInt("pending_action",pendingAction);out.putParcelable("pending_uri",pendingUri);out.putBoolean("preview_wide",previewWide);
+        if(!skipDraftState){Bundle state=new Bundle();for(Map.Entry<String,Object> e:draft().entrySet()){Object v=e.getValue();if(v instanceof String)state.putString(e.getKey(),(String)v);else if(v instanceof Integer)state.putInt(e.getKey(),(Integer)v);else state.putBoolean(e.getKey(),(Boolean)v);}out.putBundle("draft",state);}}
     @Override protected void onResume(){
         super.onResume();resumed=true;
         trash.setChecked(LocalPreferences.prefs(this).getBoolean("public_trash_enabled",true));
@@ -164,15 +199,12 @@ public final class LocalSettingsActivity extends Activity {
     }
     @Override protected void onDestroy(){destroyed=true;worker.shutdownNow();super.onDestroy();}
     private void toast(int id){Toast.makeText(this,id,Toast.LENGTH_LONG).show();}
-    private void setBusy(boolean value){busy=value;for(Button b:new Button[]{refresh,clear,exportButton,importButton,saveButton})b.setEnabled(!value);trash.setEnabled(!value&&Build.VERSION.SDK_INT>=30);}
-    private void saveAppearance(){
-        Map<String,Object> p=new LinkedHashMap<>();p.put("language",LumenLanguage.MODES[languages.getSelectedItemPosition()]);p.put("theme",LumenCustomization.THEMES[themes.getSelectedItemPosition()]);
-        p.put("start_section",LumenCustomization.START[starts.getSelectedItemPosition()]);p.put("navigation_mode",LumenCustomization.NAV[navs.getSelectedItemPosition()]);
-        p.put("timeline_density",2+density.getSelectedItemPosition());p.put("vault_density",2+vaultDensity.getSelectedItemPosition());p.put("featured_photo",featured.isChecked());apply(p);
-    }
+    private void setBusy(boolean value){busy=value;for(View v:new View[]{refresh,clear,clearRam,exportButton,importButton,themes,languages,starts,navs,density,vaultDensity,featured})v.setEnabled(!value);trash.setEnabled(!value&&Build.VERSION.SDK_INT>=30);updateDraft();}
+    private void saveAppearance(){if(dirty())apply(draft());}
     private void apply(Map<String,Object> p){
-        if(!resumed||destroyed)return;
-        if(!LocalPreferences.save(this,p)){toast(R.string.lumen_local_failed);return;}toast(R.string.lumen_local_saved);recreate();
+        if(!resumed||destroyed||busy)return;
+        if(!LocalPreferences.save(this,p)){toast(R.string.lumen_local_failed);return;}
+        savedAppearance=LocalPreferences.read(this);setDraft(savedAppearance);skipDraftState=true;toast(R.string.lumen_local_saved);recreate();
     }
     private void changeTrash(boolean enabled){
         if(Build.VERSION.SDK_INT<30)return;
@@ -202,13 +234,14 @@ public final class LocalSettingsActivity extends Activity {
             getString(R.string.lumen_local_unknown,s.unknown,s.failedCollections)+"\n\n"+getString(R.string.lumen_local_device_stats,size(s.internalFree),size(s.internalTotal))+"\n"+tr(R.string.lumen_local_storage_note));
         cache.setText(getString(R.string.lumen_local_index_size,size(s.indexBytes))+"\n"+getString(R.string.lumen_local_ram_size,size(s.thumbnailBytes)));
     }
-    private void confirmClear(){
-        showPrompt(new AlertDialog.Builder(this).setTitle(R.string.lumen_local_clear).setMessage(R.string.lumen_local_clear_confirm).setNegativeButton(R.string.lumen_text_044,null).setPositiveButton(R.string.lumen_local_clear,(d,w)->clearCache()).create());
+    private void confirmClear(boolean index){
+        int title=index?R.string.lumen_rc6_rebuild_index:R.string.lumen_rc6_clear_ram;
+        showPrompt(new AlertDialog.Builder(this).setTitle(title).setMessage(index?R.string.lumen_local_clear_confirm:R.string.lumen_rc6_clear_ram_confirm).setNegativeButton(R.string.lumen_text_044,null).setPositiveButton(title,(d,w)->clearCache(index)).create());
     }
-    private void clearCache(){
+    private void clearCache(boolean index){
         if(!resumed||busy)return;generation++;if(statsSignal!=null)statsSignal.cancel();if(statsTask!=null)statsTask.cancel(true);setBusy(true);cache.setText(R.string.lumen_local_loading);
         worker.submit(()->{
-            boolean ok=SmartIndex.clearPublicCache(getApplicationContext());
+            boolean ok=index?SmartIndex.clearPublicCache(getApplicationContext()):SmartIndex.clearPublicThumbnails();
             ui.post(()->{if(destroyed)return;setBusy(false);if(resumed){toast(ok?R.string.lumen_local_cleared:R.string.lumen_local_failed);refreshStats();}});
         });
     }
@@ -240,10 +273,27 @@ public final class LocalSettingsActivity extends Activity {
             });
         });
     }
+    private String valueLabel(String key,Object value){
+        switch(key){
+            case "theme":return tr(new int[]{R.string.lumen_text_061,R.string.lumen_text_062,R.string.lumen_text_063,R.string.lumen_rc6_amoled}[LumenCustomization.choice(LumenCustomization.THEMES,(String)value,2)]);
+            case "language":return tr(new int[]{R.string.lumen_text_255,R.string.lumen_text_256,R.string.lumen_text_257}[LumenCustomization.choice(LumenLanguage.MODES,(String)value,0)]);
+            case "start_section":return tr(new int[]{R.string.lumen_text_001,R.string.lumen_text_002,R.string.lumen_text_003}[LumenCustomization.choice(LumenCustomization.START,(String)value,0)]);
+            case "navigation_mode":return tr(new int[]{R.string.lumen_text_066,R.string.lumen_text_067}[LumenCustomization.choice(LumenCustomization.NAV,(String)value,0)]);
+            case "featured_photo":return tr((Boolean)value?R.string.lumen_local_yes:R.string.lumen_local_no);
+            default:return String.valueOf(value);
+        }
+    }
     private void confirmImport(Map<String,Object> p){
-        String message=tr(R.string.lumen_local_import_confirm)+"\n\n"+
-            tr(R.string.lumen_text_060)+": "+p.get("theme")+"\n"+tr(R.string.lumen_text_254)+": "+p.get("language")+"\n"+tr(R.string.lumen_text_064)+": "+p.get("start_section")+"\n"+tr(R.string.lumen_text_065)+": "+p.get("navigation_mode")+"\n"+
-            tr(R.string.lumen_text_068)+": "+p.get("timeline_density")+"\n"+tr(R.string.lumen_local_vault_density)+": "+p.get("vault_density")+"\n"+tr(R.string.lumen_text_075)+": "+tr((Boolean)p.get("featured_photo")?R.string.lumen_local_yes:R.string.lumen_local_no);
-        showPrompt(new AlertDialog.Builder(this).setTitle(R.string.lumen_local_import).setMessage(message).setNegativeButton(R.string.lumen_text_044,null).setPositiveButton(R.string.lumen_text_048,(d,w)->apply(p)).create());
+        Map<String,Object> before=LocalPreferences.read(this);
+        int[] labels={R.string.lumen_text_060,R.string.lumen_text_254,R.string.lumen_text_064,R.string.lumen_text_065,R.string.lumen_text_068,R.string.lumen_text_075,R.string.lumen_local_vault_density};
+        StringBuilder message=new StringBuilder(tr(R.string.lumen_local_import_confirm));
+        if(dirty())message.append("\n\n").append(tr(R.string.lumen_rc6_import_draft));
+        int changes=0;
+        for(int i=0;i<LocalPreferenceRules.KEYS.length;i++){
+            String key=LocalPreferenceRules.KEYS[i];if(Objects.equals(before.get(key),p.get(key)))continue;
+            changes++;message.append("\n\n").append(tr(labels[i])).append(": ").append(valueLabel(key,before.get(key))).append(" → ").append(valueLabel(key,p.get(key)));
+        }
+        if(changes==0)message.append("\n\n").append(tr(R.string.lumen_rc6_no_changes));
+        showPrompt(new AlertDialog.Builder(this).setTitle(R.string.lumen_local_import).setMessage(message.toString()).setNegativeButton(R.string.lumen_text_044,null).setPositiveButton(R.string.lumen_text_048,(d,w)->apply(p)).create());
     }
 }
