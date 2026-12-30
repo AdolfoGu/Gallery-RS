@@ -340,3 +340,7 @@ RC6 user supplied matching dependency/license/OSV reports. One build-only adviso
 
 ## RC6.1 accepted audit evidence / RC6.2 notice collection
 OSV complete, 192 coordinates and zero matches; Lint 0 errors/57 warnings (35 SetTextI18n, 6 UnusedResources, 4 InlinedApi, 3 UseRequiresApi, 2 ObsoleteSdkInt, 2 ViewConstructor, 2 ClickableViewAccessibility, 1 AppBundleLocaleChanges, 1 UsableSpace, 1 MonochromeLauncherIcon). Biometric API warnings, SmartIndex/Trash API annotations, gesture accessibility and Android 10/11 device behavior remain verification items; do not hide or remove guards. Other warnings are UI/maintenance or conservative disk-space policy, not observed runtime failures. RC6.2 local license collector/test and evidence artifacts added; rerun Docker -AuditOnline, inspect LICENSE-EVIDENCE.json/zip and review actual notice coverage. No new dependency or functional changes. Device tests, notices and public release gates remain open. Owner decision retains unencrypted individual vault records. No remote CI.
+
+
+## RC6.2 license evidence validation
+Owner supplied JSON/ZIP for d2cb0c9; all 157 hashes and embedded index verified, ZIP CRC passed. Collection succeeds; source notice completeness remains pending. See LICENSE-REVIEW.md. Documentation-only review commit, no versionCode change or independent APK/device test; no merge until authorized.
