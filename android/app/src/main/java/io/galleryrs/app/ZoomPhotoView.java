@@ -41,7 +41,7 @@ final class ZoomPhotoView extends ImageView {
     void setNeighbors(Neighbors n){neighbors=n;}
     ZoomPhotoView(Context context){
         super(context);
-        setScaleType(ScaleType.MATRIX);setClickable(true);
+        setScaleType(ScaleType.MATRIX);setClickable(true);setFocusable(true);
         slop=ViewConfiguration.get(context).getScaledTouchSlop();
         pinch=new ScaleGestureDetector(context,new ScaleGestureDetector.SimpleOnScaleGestureListener(){
             @Override public boolean onScaleBegin(ScaleGestureDetector detector){cancelZoom();return getDrawable()!=null;}
@@ -75,6 +75,46 @@ final class ZoomPhotoView extends ImageView {
     void suspendForShare(){animationWanted=false;stopAnimation();cancelZoom();cancelPage();}
     void toggleAnimation(){if(!hasAnimation())return;animationWanted=!animationWanted;if(animationWanted)startAnimationIfReady();else stopAnimation();}
     @Override public boolean performClick(){super.performClick();return true;}
+    private boolean canNavigate(){return isEnabled()&&!pageLoading&&!isPageAnimating()&&!dragging&&getDrawable()!=null;}
+    private boolean canPage(int direction){return canNavigate()&&pageListener!=null&&neighbors!=null&&neighbors.exists(direction);}
+    private boolean accessiblePage(int direction){if(!canPage(direction))return false;cancelZoom();pageListener.onPage(direction);return true;}
+    private boolean accessibleZoom(float target){
+        if(!canNavigate())return false;
+        cancelZoom();scaleTo(target,getWidth()/2f,getHeight()/2f);
+        sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);return true;
+    }
+    private void addAction(android.view.accessibility.AccessibilityNodeInfo info,int id,int label){
+        info.addAction(new android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction(id,getContext().getString(label)));
+    }
+    @Override public void onInitializeAccessibilityNodeInfo(android.view.accessibility.AccessibilityNodeInfo info){
+        super.onInitializeAccessibilityNodeInfo(info);
+        if(!canNavigate())return;
+        if(android.os.Build.VERSION.SDK_INT>=30)info.setStateDescription(getContext().getString(R.string.lumen_rc7_zoom_state,Math.round(zoom*100)));
+        if(canPage(-1))addAction(info,R.id.viewer_previous,R.string.lumen_rc7_previous);
+        if(canPage(1))addAction(info,R.id.viewer_next,R.string.lumen_rc7_next);
+        if(zoom<MAX_ZOOM-.001f)addAction(info,R.id.viewer_zoom_in,R.string.lumen_rc7_zoom_in);
+        if(zoom>1.001f){addAction(info,R.id.viewer_zoom_out,R.string.lumen_rc7_zoom_out);addAction(info,R.id.viewer_zoom_reset,R.string.lumen_rc7_zoom_reset);}
+    }
+    @Override public boolean performAccessibilityAction(int action,android.os.Bundle args){
+        if(action==R.id.viewer_previous)return accessiblePage(-1);
+        if(action==R.id.viewer_next)return accessiblePage(1);
+        if(action==R.id.viewer_zoom_in)return accessibleZoom(zoom*1.25f);
+        if(action==R.id.viewer_zoom_out)return accessibleZoom(zoom/1.25f);
+        if(action==R.id.viewer_zoom_reset)return accessibleZoom(1f);
+        return super.performAccessibilityAction(action,args);
+    }
+    @Override public boolean onKeyDown(int code,android.view.KeyEvent event){
+        if(canNavigate()){
+            switch(code){
+                case android.view.KeyEvent.KEYCODE_PAGE_UP:return accessiblePage(-1);
+                case android.view.KeyEvent.KEYCODE_PAGE_DOWN:return accessiblePage(1);
+                case android.view.KeyEvent.KEYCODE_PLUS:case android.view.KeyEvent.KEYCODE_EQUALS:case android.view.KeyEvent.KEYCODE_NUMPAD_ADD:return accessibleZoom(zoom*1.25f);
+                case android.view.KeyEvent.KEYCODE_MINUS:case android.view.KeyEvent.KEYCODE_NUMPAD_SUBTRACT:return accessibleZoom(zoom/1.25f);
+                case android.view.KeyEvent.KEYCODE_0:return accessibleZoom(1f);
+            }
+        }
+        return super.onKeyDown(code,event);
+    }
     private void cancelZoom(){if(zoomAnimator!=null){zoomAnimator.cancel();zoomAnimator=null;}}
     private void finishPage(){
         dragOffset=0;dragging=false;
