@@ -23,6 +23,7 @@ final class ZoomPhotoView extends ImageView {
     interface Neighbors { Bitmap preview(int direction); boolean exists(int direction); }
     private static final float MAX_ZOOM=5f;
     private final Matrix matrix=new Matrix();
+    private final Matrix neighborMatrix=new Matrix();
     private final ScaleGestureDetector pinch;
     private final GestureDetector taps;
     private final int slop;
@@ -54,7 +55,7 @@ final class ZoomPhotoView extends ImageView {
         pinch.setQuickScaleEnabled(false);pinch.setStylusScaleEnabled(false);
         taps=new GestureDetector(context,new GestureDetector.SimpleOnGestureListener(){
             @Override public boolean onDown(MotionEvent e){return true;}
-            @Override public boolean onSingleTapConfirmed(MotionEvent e){return performClick();}
+            @Override public boolean onSingleTapConfirmed(MotionEvent e){return canNavigate()&&performClick();}
             @Override public boolean onDoubleTap(MotionEvent e){
                 doubleTap=true;if(getDrawable()!=null)animateZoom(zoom>1.01f?1f:2.5f,e.getX(),e.getY());return true;
             }
@@ -199,9 +200,9 @@ final class ZoomPhotoView extends ImageView {
         if(bitmap==null||bitmap.isRecycled()){outgoing.setVisibility(View.GONE);return;}
         Drawable d=outgoing.getDrawable();
         if(!(d instanceof BitmapDrawable)||((BitmapDrawable)d).getBitmap()!=bitmap)outgoing.setImageBitmap(bitmap);
-        Matrix m=new Matrix();float fit=Math.min(getWidth()/(float)bitmap.getWidth(),getHeight()/(float)bitmap.getHeight());
-        m.setScale(fit,fit);m.postTranslate((getWidth()-bitmap.getWidth()*fit)/2f,(getHeight()-bitmap.getHeight()*fit)/2f);
-        outgoing.setImageMatrix(m);outgoing.setTranslationX(offset+direction*getWidth());outgoing.setVisibility(View.VISIBLE);
+        float fit=Math.min(getWidth()/(float)bitmap.getWidth(),getHeight()/(float)bitmap.getHeight());
+        neighborMatrix.setScale(fit,fit);neighborMatrix.postTranslate((getWidth()-bitmap.getWidth()*fit)/2f,(getHeight()-bitmap.getHeight()*fit)/2f);
+        outgoing.setImageMatrix(neighborMatrix);outgoing.setTranslationX(offset+direction*getWidth());outgoing.setVisibility(View.VISIBLE);
     }
     private void returnPage(){
         if(dragOffset==0||!ValueAnimator.areAnimatorsEnabled()){finishPage();return;}
