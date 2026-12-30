@@ -33,11 +33,13 @@ final class WallpaperCrop {
         if(!Double.isFinite(dx)||!Double.isFinite(dy))return;
         cx-=dx*baseWidth/zoom;cy-=dy*baseHeight/zoom;clamp();
     }
-    int[] bounds(){
+    int[] bounds(){int[] result=new int[4];bounds(result);return result;}
+    void bounds(int[] result){
+        if(result==null||result.length<4)throw new IllegalArgumentException("Invalid crop buffer");
         int w=Math.max(1,Math.min(width,(int)Math.round(baseWidth/zoom)));
         int h=Math.max(1,Math.min(height,(int)Math.round(baseHeight/zoom)));
         int left=Math.max(0,Math.min(width-w,(int)Math.round(cx-w/2.0)));
         int top=Math.max(0,Math.min(height-h,(int)Math.round(cy-h/2.0)));
-        return new int[]{left,top,left+w,top+h};
+        result[0]=left;result[1]=top;result[2]=left+w;result[3]=top+h;
     }
 }
