@@ -33,8 +33,6 @@ final class ZoomPhotoView extends ImageView {
     private boolean pageLoading;
     private boolean animationWanted;
     private PageListener pageListener;
-    private Runnable infoListener;
-    void setInfoListener(Runnable listener){infoListener=listener;}
     ZoomPhotoView(Context context){
         super(context);
         setScaleType(ScaleType.MATRIX);setClickable(true);
@@ -149,7 +147,6 @@ final class ZoomPhotoView extends ImageView {
             float dx=e.getX()-downX,dy=e.getY()-downY;
             float threshold=Math.max(slop*3f,getWidth()*0.12f);
             if(Math.abs(dx)>threshold&&Math.abs(dx)>Math.abs(dy)*1.5f&&pageListener!=null)pageListener.onPage(dx<0?1:-1);
-            else if(dy<-Math.max(slop*3f,getHeight()*0.10f)&&-dy>Math.abs(dx)*1.5f&&infoListener!=null)infoListener.run();
         }
         return true;
     }
