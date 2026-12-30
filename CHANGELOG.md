@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0 — Smart Organization (internal closure; final build pending)
+
+- Persistent local SQLite metadata index, Rust incremental reconciliation and current MediaStore authorization checks.
+- Local favorites, pinned albums, advanced search by text, album, type, date, size and MIME format.
+- Revalidated process snapshot/thumbnail reuse and demand-driven Rust/JNI pages (128 items, four decoded pages per query), preserving global navigation and selection.
+- RC4 user-reported working and merged to main; final versionName 0.4.0, versionCode 47. Final local Docker build and upgrade smoke test pending; no tag, public release or remote CI.
+- Limits: initial scan after process death, full Rust query results and raw input metadata still in memory, SQL-side pagination and measured large-library performance pending.
+
 ## 0.4.0 RC4 — LUMEN Catalog Pagination (pending validation)
 
 - Keep sorted query results in Rust; transfer compact navigation index and albums, retrieve full media rows in pages of 128 through JNI, with up to four decoded pages per result.

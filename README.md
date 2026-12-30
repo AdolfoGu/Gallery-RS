@@ -2,8 +2,19 @@
 
 Galería Android ligera, local y de código abierto con núcleo Rust y puente Java/JNI para MediaStore. Sin cuentas, backend, publicidad ni permiso INTERNET. Proyecto independiente de QuickPic, licencia MIT.
 
-**Estado:** v0.4.0 RC4 — LUMEN Catalog Pagination, rama de validación. RC3.2 confirmada por el usuario y fusionada a `main`. RC4 pendiente de Docker local y teléfono.
+**Estado:** v0.4.0 — LUMEN Smart Organization, cierre interno preparado. RC4 reportada funcionando por el usuario y fusionada a `main`; compilación y prueba de actualización de la versión final pendientes. Sin publicación pública.
 
+
+## Cierre interno v0.4.0 — Smart Organization
+
+- Índice multimedia público SQLite local, reconciliación incremental desde Rust y validación de URI/generación/permisos actuales antes de presentar el catálogo.
+- Favoritos locales y álbumes fijados; independientes de los favoritos Android y de la bóveda.
+- Búsqueda por nombre, álbum, tipo, fecha, tamaño y 17 grupos de formato MIME.
+- Reutilización de instantáneas y miniaturas en RAM tras revalidación; la primera apertura con proceso cerrado requiere escaneo. No se garantiza una latencia determinada.
+- Paginación bajo demanda Rust/JNI de 128 fichas, hasta cuatro páginas decodificadas por consulta; índice compacto para mosaico, selección y visor. Rust todavía ordena el resultado completo y SQLite no ejecuta las consultas paginadas de extremo a extremo.
+- RC4 reportada funcionando y autorizada para fusión en main (c6bb357). No se adjuntaron registros completos de las 33 pruebas Rust ni mediciones de rendimiento de esta versión. Cierre interno condicionado a Docker y prueba de actualización, con misma firma y sin borrar datos.
+- Pendientes de arquitectura y verificación: paginación SQL integral y métricas en bibliotecas de 1,000/10,000 archivos, RAM, CPU, permisos revocados/parciales y matriz Android/ABI, a evaluar en v0.9.0 sin afirmar que ya están completados.
+- Próxima etapa tras aceptación final: v0.5.0 RC1 — Visual System, consolidar LUMEN existente sin reconstruir la interfaz ni alterar operaciones de archivos.
 
 ## Cierre interno v0.3.0 — LUMEN File Management & Privacy
 
