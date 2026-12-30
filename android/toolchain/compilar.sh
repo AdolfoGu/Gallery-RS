@@ -4,6 +4,7 @@ cd /work
 bash -n android/toolchain/compilar.sh
 python3 -m py_compile scripts/verify_apk.py
 python3 -m unittest discover -s scripts -p 'test_verify_apk.py'
+python3 -m unittest discover -s scripts -p 'test_rc8_evidence.py'
 mkdir -p /tmp/gallery-java-tests
 javac -d /tmp/gallery-java-tests android/app/src/main/java/io/galleryrs/app/MediaIdentity.java scripts/tests/MediaIdentityTest.java android/app/src/main/java/io/galleryrs/app/LumenMosaic.java scripts/tests/LumenMosaicTest.java
 java -cp /tmp/gallery-java-tests io.galleryrs.app.MediaIdentityTest
@@ -58,18 +59,24 @@ java -cp /tmp/gallery-java-tests io.galleryrs.app.LocalPreferenceRulesTest
 )
 python3 scripts/prepare_super_resolution.py
 # The model is private-development only; do not publish this APK.
-gradle -p android --no-daemon :app:galleryNeuralSmoke :app:assembleDebug :app:lintDebug :app:galleryDependencyInventory
+# Keep diagnostics even if the build fails; never publish a failed APK.
+lint_report=android/app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt
+if gradle -p android --no-daemon :app:galleryNeuralSmoke :app:assembleDebug :app:lintDebug :app:galleryDependencyInventory 2>&1 | tee /output/GRADLE-REPORT.txt; then
+  gradle_status=0
+else
+  gradle_status=1
+fi
+if [ -f "$lint_report" ]; then cp "$lint_report" /output/LINT-REPORT.txt; fi
+if [ "$gradle_status" -ne 0 ]; then exit "$gradle_status"; fi
 python3 -m unittest discover -s scripts -p 'test_dependency_audit.py'
 python3 scripts/dependency_audit.py /tmp/gallery-cargo-metadata.json /output/GRADLE-INVENTORY.json /output
 python3 -m unittest discover -s scripts -p 'test_license_evidence.py'
 python3 scripts/license_evidence.py /tmp/gallery-cargo-metadata.json /tmp/gallery-license-artifacts.json /output/DEPENDENCIES.json /output
 dpkg-query -W -f='${Package}\t${Version}\n' > /output/TOOLCHAIN-PACKAGES.tsv
-# Preserve warnings for the next audit, without disabling Lint.
-lint_report=android/app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt
-if [ -f "$lint_report" ]; then cp "$lint_report" /output/LINT-REPORT.txt; fi
 apk=android/app/build/outputs/apk/debug/app-debug.apk
-apksigner verify --verbose "$apk"
-zipalign -c -P 16 4 "$apk"
+apksigner verify --verbose --print-certs "$apk" | tee /output/APK-SIGNATURE.txt
+zipalign -c -P 16 4 "$apk" > /output/APK-ALIGNMENT.txt
+printf 'zipalign verification passed\n' >> /output/APK-ALIGNMENT.txt
 for abi in arm64-v8a armeabi-v7a; do
   unzip -Z1 "$apk" | grep -Fx "lib/$abi/libgallery_core.so"
 done
@@ -79,11 +86,12 @@ if grep -Eq 'android[.]permission[.](INTERNET|MANAGE_EXTERNAL_STORAGE|CAMERA|REC
   echo 'Permiso no permitido en Gallery RS' >&2
   exit 1
 fi
-printf '%s\n' "$permissions" > /tmp/gallery-apk-permissions.txt
-python3 scripts/verify_apk.py "$apk" --permissions /tmp/gallery-apk-permissions.txt
+printf '%s\n' "$permissions" > /output/APK-PERMISSIONS.txt
+python3 scripts/verify_apk.py "$apk" --permissions /output/APK-PERMISSIONS.txt | tee /output/APK-VERIFICATION.txt
 {
   printf 'source_commit=%s\n' "${GALLERY_SOURCE_COMMIT:-unknown}"
   printf 'docker_image=%s\n' "${GALLERY_DOCKER_IMAGE:-unknown}"
+  printf 'artifact_class=private_debug\nversion_name=0.9.0\nversion_code=74\n'
   rustc --version
   cargo --version
   cargo ndk --version
@@ -94,3 +102,4 @@ python3 scripts/verify_apk.py "$apk" --permissions /tmp/gallery-apk-permissions.
 cp core/Cargo.lock /output/Cargo.lock
 cp "$apk" /output/Gallery-RS.apk
 (cd /output && sha256sum Gallery-RS.apk > Gallery-RS.apk.sha256)
+python3 scripts/rc8_evidence.py init /output/RC8-EVIDENCE.template.json --artifacts /output
