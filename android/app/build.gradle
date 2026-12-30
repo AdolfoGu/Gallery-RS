@@ -2,7 +2,7 @@ plugins { id 'com.android.application' }
 android {
     namespace 'io.galleryrs.app'
     compileSdk 35
-    defaultConfig { applicationId 'io.galleryrs.app'; minSdk 29; targetSdk 35; versionCode 71; versionName '0.9.0-rc6' }
+    defaultConfig { applicationId 'io.galleryrs.app'; minSdk 29; targetSdk 35; versionCode 72; versionName '0.9.0-rc6.1' }
     bundle { language { enableSplit = false } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
@@ -98,6 +98,7 @@ tasks.register('galleryDependencyInventory') {
             'com.google.protobuf:protobuf-java':'3.25.5',
             'com.google.protobuf:protobuf-java-util':'3.25.5',
             'org.apache.commons:commons-compress':'1.26.2',
+            'org.apache.commons:commons-lang3':'3.18.0',
             'org.bitbucket.b_c:jose4j':'0.9.6',
             'org.jdom:jdom2':'2.0.6.1',
             'org.bouncycastle:bcprov-jdk18on':'1.87',

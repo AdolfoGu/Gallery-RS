@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.0 RC6.1 — Dependency Follow-up (pending local validation)
+
+- RC6 reports confirm previous advisory matches removed; one new build-only Commons Lang advisory remains. Pin Commons Lang 3.18.0 and check resolved version.
+- 192 components audited; 36 missing explicit license declarations still require notice review. No RC6 Lint report supplied. No application permission or vault format changes.
+
 ## 0.9.0 RC6 — Final Fixes & Dependency Remediation (pending local validation)
 
 - Review RC5 OSV, dependency and license reports: 192 components, 14 affected versions, 53 unique advisory IDs, 36 absent explicit license declarations; Lint 0 errors/77 warnings.

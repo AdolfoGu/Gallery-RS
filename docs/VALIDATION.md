@@ -332,3 +332,7 @@ Owner authorized continuation after RC4, declined vault per-file encryption. No 
 
 ## RC6 — Final fixes and dependency remediation
 RC5 supplied Lint 0 errors/77 warnings, OSV complete, 192 components / 14 affected coordinates / 53 distinct advisory IDs; 36 license declarations need review. RC6 targeted dependency version updates, resolved-version checks and plural/RTL/API/bundle locale changes. Run local Docker -AuditOnline, confirm actual resolved graph and compare advisory IDs, review licenses and notice obligations; do not assume all findings fixed. Test video playback, photo export, cleaner singular/plural dialogs (0/1/many), Android 10 MediaStore branches, language switch, same-signature update, vault and permission regression. No new local compilation or device results supplied. Vault stays app-private without individual encryption per owner decision; no migration.
+
+
+## RC6.1
+RC6 user supplied matching dependency/license/OSV reports. One build-only advisory remains (Commons Lang 3.14.0). Pin 3.18.0 and verify resolved graph. Run Docker -AuditOnline, retain LINT-REPORT, BUILD-INFO and VULNERABILITIES; confirm no new advisories. No RC6 lint report, no RC6.1 execution or device test independently performed. License notices and final release gates still pending.
