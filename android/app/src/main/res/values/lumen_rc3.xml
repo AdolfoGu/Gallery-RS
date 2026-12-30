@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lumen_wallpaper_title">Establecer como fondo de pantalla</string>
+    <string name="lumen_wallpaper_preview">Vista previa del fondo</string>
+    <string name="lumen_wallpaper_loading">Preparando vista previa…</string>
+    <string name="lumen_wallpaper_home">Pantalla de inicio</string>
+    <string name="lumen_wallpaper_lock">Pantalla de bloqueo</string>
+    <string name="lumen_wallpaper_both">Ambas pantallas</string>
+    <string name="lumen_wallpaper_apply">Aplicar fondo</string>
+    <string name="lumen_wallpaper_note">Vista previa con recorte centrado. Android puede ajustar el encuadre según tu dispositivo. No se modifica la foto original.</string>
+    <string name="lumen_wallpaper_unavailable">No se puede usar esta imagen o el dispositivo restringe los fondos.</string>
+    <string name="lumen_wallpaper_applying">Aplicando fondo…</string>
+    <string name="lumen_wallpaper_success">Fondo de pantalla aplicado.</string>
+    <string name="lumen_wallpaper_failure">No se pudo aplicar el fondo. Comprueba las restricciones del dispositivo e inténtalo de nuevo.</string>
+</resources>
