@@ -98,3 +98,7 @@ Information icon in public photo/video viewer opens secure-lifecycle read-only i
 
 ## 0.6 RC4 — Save Edited Copy
 Explicit export in editor with format confirmation. JPEG 95 or PNG lossless, new MediaStore pending row, full source-resolution decode within conservative memory guard, normalized crop converted to integer pixel bounds and exact orthogonal transform, no overwrite. JPEG allowlist re-encoded only, PNG strips source metadata. Verify dimensions/MIME/selected JPEG tag presence and source identity before publish; no automatic date correction.
+
+
+## 0.6 RC4.1 — Editor polish
+Dark LUMEN media workspace with black canvas, compact title and original-safe subtitle, separate three-tool navigation, scrolled tool panel, fixed prominent save action and condensed export confirmation. Reuse LumenUi shapes/ripples and palette, native accessible controls with labels and 48dp minimum, no external libraries. No change to image processing.

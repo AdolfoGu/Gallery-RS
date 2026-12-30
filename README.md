@@ -169,3 +169,7 @@ Inspector de lectura bajo demanda desde información de visor público de foto/v
 
 ## v0.6.0 RC4 — Save Edited Copy
 Guardar copia explícita JPEG calidad 95 (fondo blanco si transparencia) o PNG sin pérdida, en Pictures/Gallery RS Edited con UUID. Decodificación de origen, transformación y recorte en píxeles, sin reducción silenciosa; límite de 24 MP y presupuesto dinámico de memoria (puede ser inferior). PNG elimina metadatos de origen; JPEG aplica política de quitar metadatos o lista de cámara/fecha sin GPS. MediaStore IS_PENDING, verificación de dimensiones, formato y presencia/ausencia de etiquetas JPEG, revalidación de identidad antes de publicación. Cancelación/segundo plano limpia fila pendiente cuando posible; publicación incierta se informa sin borrar una copia posiblemente publicada. No se modifica el original. Recuperación individual/por lotes de fechas diferida. RC3/RC3.1 incluidas sin validación separada; Docker y dispositivo pendientes.
+
+
+## v0.6.0 RC4.1 — Photo Editor Visual Polish
+After RC4 functional acceptance, refine only the editor presentation: grouped Crop/Transform/Metadata tabs, persistent primary Save Copy, dark LUMEN tokens, vector icons, compact preview dimensions, reset, adaptive scroll/landscape rail, one format confirmation dialog. Original export engine and metadata/crop operations unchanged. Local visual/build regression pending.

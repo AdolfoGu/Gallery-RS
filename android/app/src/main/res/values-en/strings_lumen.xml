@@ -356,4 +356,12 @@
     <string name="lumen_export_uncertain">Publication could not be confirmed. Check Gallery RS Edited before saving again.</string>
     <string name="lumen_export_failed">Could not save the copy. The original was not modified.</string>
     <string name="lumen_export_cancelled">Export canceled.</string>
+    <string name="lumen_editor_safe">Non-destructive editing</string>
+    <string name="lumen_editor_tab_crop">Crop</string>
+    <string name="lumen_editor_tab_transform">Transform</string>
+    <string name="lumen_editor_tab_metadata">Metadata</string>
+    <string name="lumen_editor_crop_help">Drag the frame or its corners to adjust the crop.</string>
+    <string name="lumen_editor_privacy">Privacy</string>
+    <string name="lumen_editor_privacy_help">The original is preserved. Choose which data is included in the JPEG copy.</string>
+    <string name="lumen_editor_preview_size">Preview</string>
 </resources>

@@ -38,7 +38,13 @@ final class LumenPhotoEditor extends Dialog {
     private final PhotoTransform transform=new PhotoTransform();
     private final PhotoCrop crop=new PhotoCrop();
     private LumenCropView preview;
-    private Button reset,ratioButton,previewButton;
+    private Button reset,ratioButton,previewButton,policyButton;
+    private final LumenPalette editorPalette=LumenPalette.resolve("dark",true);
+    private final TextView[] tabs=new TextView[3];
+    private final LinearLayout[] panels=new LinearLayout[3];
+    private TextView dimensions;
+    private int selectedTab;
+    private boolean isLandscape;
     private boolean croppedPreview;
     private final int[] ratios={R.string.lumen_crop_free,R.string.lumen_crop_original,R.string.lumen_crop_square,R.string.lumen_crop_4_3,R.string.lumen_crop_3_4,R.string.lumen_crop_16_9,R.string.lumen_crop_9_16};
     LumenPhotoEditor(Context context,Bitmap bitmap,MediaIdentity identity,BooleanSupplier authorized,Runnable onSaved){
@@ -53,9 +59,9 @@ final class LumenPhotoEditor extends Dialog {
         Window window=getWindow();
         if(window!=null){
             window.addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-            window.setStatusBarColor(Color.BLACK);window.setNavigationBarColor(Color.BLACK);
+            window.setStatusBarColor(editorPalette.background);window.setNavigationBarColor(editorPalette.background);
         }
-        LinearLayout root=new LinearLayout(c);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(Color.BLACK);
+        LinearLayout root=new LinearLayout(c);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(editorPalette.background);
         root.setOnApplyWindowInsetsListener((view,insets)->{
             if(Build.VERSION.SDK_INT>=30){
                 android.graphics.Insets bars=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
@@ -63,79 +69,149 @@ final class LumenPhotoEditor extends Dialog {
             }else view.setPadding(insets.getSystemWindowInsetLeft(),insets.getSystemWindowInsetTop(),insets.getSystemWindowInsetRight(),insets.getSystemWindowInsetBottom());
             return insets.consumeSystemWindowInsets();
         });
-        LinearLayout top=new LinearLayout(c);top.setGravity(Gravity.CENTER_VERTICAL);
-        top.addView(LumenUi.icon(c,R.drawable.ic_lumen_back,tr(R.string.lumen_editor_close),this::dismiss,Color.WHITE,LumenPalette.MEDIA_RIPPLE),new LinearLayout.LayoutParams(dp(48),dp(48)));
-        TextView title=LumenUi.heading(c,tr(R.string.lumen_editor_title),Color.WHITE);
-        top.addView(title,new LinearLayout.LayoutParams(0,-2,1));
-        top.addView(LumenUi.icon(c,R.drawable.ic_lumen_info,tr(R.string.lumen_exif_title),this::showMetadata,Color.WHITE,LumenPalette.MEDIA_RIPPLE),new LinearLayout.LayoutParams(dp(48),dp(48)));
+        LinearLayout top=new LinearLayout(c);top.setGravity(Gravity.CENTER_VERTICAL);top.setPadding(dp(8),dp(4),dp(8),dp(4));
+        top.addView(LumenUi.icon(c,R.drawable.ic_lumen_back,tr(R.string.lumen_editor_close),this::dismiss,editorPalette.foreground,editorPalette.ripple),new LinearLayout.LayoutParams(dp(48),dp(48)));
+        LinearLayout titleBlock=new LinearLayout(c);titleBlock.setOrientation(LinearLayout.VERTICAL);titleBlock.setPadding(dp(4),0,dp(4),0);
+        TextView title=LumenUi.heading(c,tr(R.string.lumen_editor_title),editorPalette.foreground);title.setTextSize(20);title.setPadding(0,0,0,0);
+        titleBlock.addView(title);
+        TextView sub=new TextView(c);sub.setText(R.string.lumen_editor_safe);sub.setTextSize(12);sub.setTextColor(editorPalette.secondary);
+        titleBlock.addView(sub);top.addView(titleBlock,new LinearLayout.LayoutParams(0,-2,1));
+        top.addView(LumenUi.icon(c,R.drawable.ic_lumen_info,tr(R.string.lumen_exif_title),this::showMetadata,editorPalette.foreground,editorPalette.ripple),new LinearLayout.LayoutParams(dp(48),dp(48)));
         root.addView(top,new LinearLayout.LayoutParams(-1,-2));
-        boolean landscape=c.getResources().getConfiguration().orientation==android.content.res.Configuration.ORIENTATION_LANDSCAPE;
-        LinearLayout body=new LinearLayout(c);body.setOrientation(landscape?LinearLayout.HORIZONTAL:LinearLayout.VERTICAL);
+        isLandscape=c.getResources().getConfiguration().orientation==android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+        LinearLayout body=new LinearLayout(c);body.setOrientation(isLandscape?LinearLayout.HORIZONTAL:LinearLayout.VERTICAL);
         root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
+        android.widget.FrameLayout stage=new android.widget.FrameLayout(c);stage.setBackgroundColor(Color.BLACK);
         preview=new LumenCropView(c,bitmap,transform,crop,authorized,this::updateControls);
-        body.addView(preview,landscape?new LinearLayout.LayoutParams(0,-1,1):new LinearLayout.LayoutParams(-1,0,1));
+        stage.addView(preview,new android.widget.FrameLayout.LayoutParams(-1,-1));
+        body.addView(stage,isLandscape?new LinearLayout.LayoutParams(0,-1,1):new LinearLayout.LayoutParams(-1,0,1));
+
+        LinearLayout panel=new LinearLayout(c);panel.setOrientation(LinearLayout.VERTICAL);panel.setPadding(dp(12),dp(8),dp(12),dp(8));
+        panel.setBackground(LumenUi.shape(c,editorPalette.background,20,0));
+        body.addView(panel,isLandscape?new LinearLayout.LayoutParams(dp(300),-1):new LinearLayout.LayoutParams(-1,-2));
+        LinearLayout summary=new LinearLayout(c);summary.setGravity(Gravity.CENTER_VERTICAL);
+        dimensions=new TextView(c);dimensions.setTextSize(12);dimensions.setTextColor(editorPalette.secondary);
+        summary.addView(dimensions,new LinearLayout.LayoutParams(0,-2,1));
+        reset=addAction(summary,R.string.lumen_editor_reset,()->{transform.reset();crop.reset();croppedPreview=false;preview.showCropped(false);});
+        reset.setTextSize(12);
+        LinearLayout.LayoutParams resetParams=new LinearLayout.LayoutParams(-2,-2);resetParams.setMargins(dp(4),0,0,0);reset.setLayoutParams(resetParams);
+        panel.addView(summary,new LinearLayout.LayoutParams(-1,-2));
+
+        LinearLayout navigation=new LinearLayout(c);navigation.setGravity(Gravity.CENTER);
+        int[] tabLabels={R.string.lumen_editor_tab_crop,R.string.lumen_editor_tab_transform,R.string.lumen_editor_tab_metadata};
+        int[] tabIcons={R.drawable.ic_lumen_editor_crop,R.drawable.ic_lumen_editor_rotate_right,R.drawable.ic_lumen_info};
+        for(int i=0;i<tabs.length;i++){
+            final int tab=i;tabs[i]=LumenUi.navTab(c,tr(tabLabels[i]),tabIcons[i],()->selectTab(tab),editorPalette);
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.setMargins(dp(2),0,dp(2),0);navigation.addView(tabs[i],lp);
+        }
+        panel.addView(navigation,new LinearLayout.LayoutParams(-1,-2));
         android.widget.ScrollView scroll=new android.widget.ScrollView(c){
             @Override protected void onMeasure(int widthSpec,int heightSpec){
-                if(!landscape){
-                    int limit=Math.max(dp(96),Math.round(getContext().getResources().getDisplayMetrics().heightPixels*0.46f));
+                if(!isLandscape){
+                    int limit=Math.max(dp(80),Math.round(getContext().getResources().getDisplayMetrics().heightPixels*0.24f));
                     int available=View.MeasureSpec.getMode(heightSpec)==View.MeasureSpec.UNSPECIFIED?limit:Math.min(limit,View.MeasureSpec.getSize(heightSpec));
                     heightSpec=View.MeasureSpec.makeMeasureSpec(available,View.MeasureSpec.AT_MOST);
                 }
                 super.onMeasure(widthSpec,heightSpec);
             }
         };
-        LinearLayout controls=new LinearLayout(c);controls.setOrientation(LinearLayout.VERTICAL);
-        scroll.addView(controls,new android.widget.ScrollView.LayoutParams(-1,-2));
-        body.addView(scroll,landscape?new LinearLayout.LayoutParams(dp(280),-1):new LinearLayout.LayoutParams(-1,-2));
-        TextView note=new TextView(c);note.setText(tr(R.string.lumen_crop_hint));note.setTextColor(0xffb9c2d0);note.setTextSize(13);note.setGravity(Gravity.CENTER);note.setPadding(dp(12),dp(6),dp(12),dp(6));controls.addView(note,new LinearLayout.LayoutParams(-1,-2));
+        scroll.setFillViewport(false);scroll.setVerticalScrollBarEnabled(false);
+        LinearLayout sections=new LinearLayout(c);sections.setOrientation(LinearLayout.VERTICAL);
+        scroll.addView(sections,new android.widget.ScrollView.LayoutParams(-1,-2));
+        panel.addView(scroll,isLandscape?new LinearLayout.LayoutParams(-1,0,1):new LinearLayout.LayoutParams(-1,-2));
+        for(int i=0;i<panels.length;i++){
+            panels[i]=new LinearLayout(c);panels[i].setOrientation(LinearLayout.VERTICAL);panels[i].setPadding(0,dp(6),0,dp(4));
+            sections.addView(panels[i],new LinearLayout.LayoutParams(-1,-2));
+        }
         LinearLayout cropActions=new LinearLayout(c);cropActions.setGravity(Gravity.CENTER);
         ratioButton=addAction(cropActions,R.string.lumen_crop_free,this::chooseRatio);
+        decorateIcon(ratioButton,R.drawable.ic_lumen_editor_crop);
         previewButton=addAction(cropActions,R.string.lumen_crop_show,()->{croppedPreview=!croppedPreview;preview.showCropped(croppedPreview);});
+        decorateIcon(previewButton,R.drawable.ic_lumen_editor_preview);
+        panels[0].addView(cropActions,new LinearLayout.LayoutParams(-1,-2));
+        addNote(panels[0],R.string.lumen_editor_crop_help);
+
+        LinearLayout rotations=new LinearLayout(c);
+        decorateIcon(addAction(rotations,R.string.lumen_editor_left,()->{transform.rotateLeft();crop.rotateLeft();}),R.drawable.ic_lumen_editor_rotate_left);
+        decorateIcon(addAction(rotations,R.string.lumen_editor_right,()->{transform.rotateRight();crop.rotateRight();}),R.drawable.ic_lumen_editor_rotate_right);
+        panels[1].addView(rotations,new LinearLayout.LayoutParams(-1,-2));
+        LinearLayout flips=new LinearLayout(c);
+        decorateIcon(addAction(flips,R.string.lumen_editor_horizontal,()->{transform.flipHorizontal();crop.flipHorizontal();}),R.drawable.ic_lumen_editor_flip_h);
+        decorateIcon(addAction(flips,R.string.lumen_editor_vertical,()->{transform.flipVertical();crop.flipVertical();}),R.drawable.ic_lumen_editor_flip_v);
+        panels[1].addView(flips,new LinearLayout.LayoutParams(-1,-2));
+
+        LinearLayout metadataActions=new LinearLayout(c);
+        decorateIcon(addAction(metadataActions,R.string.lumen_exif_title,this::showMetadata),R.drawable.ic_lumen_info);
+        policyButton=addAction(metadataActions,R.string.lumen_editor_privacy,this::chooseMetadataPolicy);
+        decorateIcon(policyButton,R.drawable.ic_lumen_editor_shield);
+        panels[2].addView(metadataActions,new LinearLayout.LayoutParams(-1,-2));
+        TextView policyNote=addNote(panels[2],R.string.lumen_editor_privacy_help);
         LinearLayout saveRow=new LinearLayout(c);
         saveButton=addAction(saveRow,R.string.lumen_export_save,this::chooseExport);
-        controls.addView(saveRow,new LinearLayout.LayoutParams(-1,-2));
-        controls.addView(cropActions,new LinearLayout.LayoutParams(-1,-2));
-        LinearLayout rotations=new LinearLayout(c);rotations.setGravity(Gravity.CENTER);
-        addAction(rotations,R.string.lumen_editor_left,()->{transform.rotateLeft();crop.rotateLeft();});
-        addAction(rotations,R.string.lumen_editor_right,()->{transform.rotateRight();crop.rotateRight();});
-        controls.addView(rotations,new LinearLayout.LayoutParams(-1,-2));
-        LinearLayout flips=new LinearLayout(c);flips.setGravity(Gravity.CENTER);
-        addAction(flips,R.string.lumen_editor_horizontal,()->{transform.flipHorizontal();crop.flipHorizontal();});
-        addAction(flips,R.string.lumen_editor_vertical,()->{transform.flipVertical();crop.flipVertical();});
-        controls.addView(flips,new LinearLayout.LayoutParams(-1,-2));
-        LinearLayout metadataActions=new LinearLayout(c);
-        addAction(metadataActions,R.string.lumen_exif_policy,this::chooseMetadataPolicy);
-        controls.addView(metadataActions,new LinearLayout.LayoutParams(-1,-2));
-        LinearLayout footer=new LinearLayout(c);footer.setGravity(Gravity.CENTER);
-        reset=addAction(footer,R.string.lumen_editor_reset,()->{transform.reset();crop.reset();croppedPreview=false;preview.showCropped(false);});
-        Button close=new Button(c);close.setAllCaps(false);close.setText(R.string.lumen_editor_close);close.setMinHeight(dp(48));close.setOnClickListener(v->dismiss());footer.addView(close,new LinearLayout.LayoutParams(0,-2,1));
-        controls.addView(footer,new LinearLayout.LayoutParams(-1,-2));
+        styleButton(saveButton,true);
+        panel.addView(saveRow,new LinearLayout.LayoutParams(-1,-2));
+        selectTab(0);
         setContentView(root);root.requestApplyInsets();
         if(!authorized.getAsBoolean()){dismiss();return;}
         updatePreview();
     }
+    private TextView addNote(LinearLayout parent,int label){
+        TextView note=new TextView(getContext());note.setText(label);note.setTextColor(editorPalette.secondary);note.setTextSize(12);
+        note.setPadding(dp(6),dp(4),dp(6),dp(6));parent.addView(note,new LinearLayout.LayoutParams(-1,-2));return note;
+    }
+    private void selectTab(int tab){
+        if(saving)return;
+        selectedTab=tab;
+        for(int i=0;i<tabs.length;i++){
+            LumenUi.selectTab(tabs[i],i==tab,editorPalette);panels[i].setVisibility(i==tab?View.VISIBLE:View.GONE);
+        }
+    }
+    private void styleButton(Button b,boolean primary){
+        b.setAllCaps(false);b.setTextSize(primary?15:13);b.setGravity(Gravity.CENTER);b.setMinHeight(dp(48));b.setMinimumHeight(dp(48));b.setMinWidth(0);b.setMinimumWidth(0);
+        b.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));
+        int fg=primary?editorPalette.onAccent:editorPalette.foreground;
+        b.setTextColor(new android.content.res.ColorStateList(new int[][]{new int[]{-android.R.attr.state_enabled},new int[]{}},new int[]{editorPalette.secondary,fg}));
+        b.setBackgroundTintList(null);
+        b.setBackground(LumenUi.ripple(getContext(),primary?editorPalette.accent:editorPalette.surface,primary?16:14,primary?0:editorPalette.outline,editorPalette.ripple));
+        b.setPadding(dp(8),dp(8),dp(8),dp(8));b.setStateListAnimator(null);
+    }
+    private void decorateIcon(Button b,int resource){
+        android.graphics.drawable.Drawable icon=getContext().getDrawable(resource).mutate();
+        icon.setTint(editorPalette.accent);icon.setBounds(0,0,dp(20),dp(20));b.setCompoundDrawables(null,icon,null,null);b.setCompoundDrawablePadding(dp(4));
+    }
     private Button addAction(LinearLayout row,int label,Runnable action){
-        Button b=new Button(getContext());b.setAllCaps(false);b.setText(label);b.setMinHeight(dp(48));b.setOnClickListener(v->{
-            if(!authorized.getAsBoolean()){dismiss();return;}
-            if(saving)return;
-            action.run();updatePreview();
-        });
-        row.addView(b,new LinearLayout.LayoutParams(0,-2,1));return b;
+        Button b=new Button(getContext());b.setText(label);styleButton(b,false);
+        b.setOnClickListener(v->{if(!authorized.getAsBoolean()){dismiss();return;}if(saving)return;action.run();updatePreview();});
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.setMargins(dp(3),dp(3),dp(3),dp(3));row.addView(b,lp);return b;
     }
     private void chooseExport(){
         if(stopped||saving||!authorized.getAsBoolean())return;
-        String[] choices={tr(R.string.lumen_export_jpeg),tr(R.string.lumen_export_png)};
-        String detail=tr(R.string.lumen_export_note)+"\n\n"+tr(R.string.lumen_exif_policy)+": "+tr(metadataMode==PhotoMetadataPolicy.Mode.STRIP?R.string.lumen_exif_strip:R.string.lumen_exif_keep);
-        android.app.AlertDialog format=new android.app.AlertDialog.Builder(getContext()).setTitle(R.string.lumen_export_save)
-            .setItems(choices,(d,i)->confirmExport(i==1,detail)).setNegativeButton(R.string.lumen_text_044,null).create();
-        exportDialog=format;format.setOnDismissListener(d->{if(exportDialog==format)exportDialog=null;});format.show();
+        Context c=getContext();
+        LinearLayout content=new LinearLayout(c);content.setOrientation(LinearLayout.VERTICAL);content.setPadding(dp(20),dp(8),dp(20),dp(8));
+        TextView destination=new TextView(c);destination.setText("Pictures/Gallery RS Edited/");destination.setTextSize(14);destination.setTextColor(editorPalette.accent);
+        content.addView(destination);
+        addNote(content,R.string.lumen_export_note);
+        android.widget.RadioGroup formats=new android.widget.RadioGroup(c);formats.setOrientation(LinearLayout.VERTICAL);
+        android.widget.RadioButton jpeg=new android.widget.RadioButton(c),png=new android.widget.RadioButton(c);
+        jpeg.setId(View.generateViewId());png.setId(View.generateViewId());jpeg.setText(R.string.lumen_export_jpeg);png.setText(R.string.lumen_export_png);
+        for(android.widget.RadioButton radio:new android.widget.RadioButton[]{jpeg,png}){
+            radio.setTextSize(15);radio.setTextColor(editorPalette.foreground);radio.setButtonTintList(android.content.res.ColorStateList.valueOf(editorPalette.accent));radio.setMinHeight(dp(48));formats.addView(radio,new android.widget.RadioGroup.LayoutParams(-1,-2));
+        }
+        content.addView(formats,new LinearLayout.LayoutParams(-1,-2));formats.check(jpeg.getId());
+        TextView privacy=addNote(content,R.string.lumen_exif_strip);
+        Runnable summary=()->privacy.setText(formats.getCheckedRadioButtonId()==png.getId()?R.string.lumen_export_png_strip:metadataMode==PhotoMetadataPolicy.Mode.STRIP?R.string.lumen_exif_strip:R.string.lumen_exif_keep);
+        formats.setOnCheckedChangeListener((group,id)->summary.run());summary.run();
+        android.widget.ScrollView scroll=new android.widget.ScrollView(c);scroll.addView(content);
+        android.app.AlertDialog confirm=new android.app.AlertDialog.Builder(c).setTitle(R.string.lumen_export_save).setView(scroll)
+            .setNegativeButton(R.string.lumen_text_044,null).setPositiveButton(R.string.lumen_export_save,(d,w)->startExport(formats.getCheckedRadioButtonId()==png.getId())).create();
+        exportDialog=confirm;confirm.setOnDismissListener(d->{if(exportDialog==confirm)exportDialog=null;});confirm.show();styleDialog(confirm);
     }
-    private void confirmExport(boolean png,String detail){
-        if(stopped||saving||!authorized.getAsBoolean())return;
-        android.app.AlertDialog confirm=new android.app.AlertDialog.Builder(getContext()).setTitle(png?R.string.lumen_export_png:R.string.lumen_export_jpeg)
-            .setMessage(detail+(png?"\n\n"+tr(R.string.lumen_export_png_strip):""))
-            .setNegativeButton(R.string.lumen_text_044,null).setPositiveButton(R.string.lumen_export_save,(d,w)->startExport(png)).create();
-        exportDialog=confirm;confirm.setOnDismissListener(d->{if(exportDialog==confirm)exportDialog=null;});confirm.show();
+    private void styleDialog(android.app.AlertDialog dialog){
+        Window w=dialog.getWindow();if(w!=null)w.setBackgroundDrawable(LumenUi.shape(getContext(),editorPalette.surface,24,editorPalette.outline));
+        Button positive=dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE);
+        Button negative=dialog.getButton(android.content.DialogInterface.BUTTON_NEGATIVE);
+        if(positive!=null){positive.setAllCaps(false);positive.setTextColor(editorPalette.accent);positive.setMinHeight(dp(48));}
+        if(negative!=null){negative.setAllCaps(false);negative.setTextColor(editorPalette.secondary);negative.setMinHeight(dp(48));}
     }
     private void startExport(boolean png){
         if(stopped||saving||!authorized.getAsBoolean())return;
@@ -147,7 +223,7 @@ final class LumenPhotoEditor extends Dialog {
         android.app.ProgressDialog progress=new android.app.ProgressDialog(getContext());
         progress.setMessage(tr(R.string.lumen_export_progress));progress.setIndeterminate(true);progress.setCancelable(false);
         progress.setButton(android.content.DialogInterface.BUTTON_NEGATIVE,tr(R.string.lumen_text_044),(d,w)->exportCancelled.set(true));
-        progress.show();exportDialog=progress;
+        progress.show();styleDialog(progress);exportDialog=progress;
         exportWorker.submit(()->{
             int result;
             try{LumenPhotoExport.save(resolver,identity,axes,rect,pw,ph,png,mode,exportCancelled);result=R.string.lumen_export_success;}
@@ -173,17 +249,17 @@ final class LumenPhotoEditor extends Dialog {
                 crop.choose(i,transform.width(bitmap.getWidth(),bitmap.getHeight()),transform.height(bitmap.getWidth(),bitmap.getHeight()));
                 croppedPreview=false;preview.showCropped(false);updatePreview();
             }).setNegativeButton(R.string.lumen_text_044,null).create();
-        ratioDialog=dialog;dialog.setOnDismissListener(d->{if(ratioDialog==dialog)ratioDialog=null;});dialog.show();
+        ratioDialog=dialog;dialog.setOnDismissListener(d->{if(ratioDialog==dialog)ratioDialog=null;});dialog.show();styleDialog(dialog);
     }
     private void chooseMetadataPolicy(){
         if(stopped||saving||!authorized.getAsBoolean())return;
         String[] labels={tr(R.string.lumen_exif_strip),tr(R.string.lumen_exif_keep)};
         android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(getContext())
             .setTitle(R.string.lumen_exif_policy).setSingleChoiceItems(labels,metadataMode.ordinal(),(d,i)->{
-                if(authorized.getAsBoolean()&&!stopped)metadataMode=PhotoMetadataPolicy.Mode.values()[i];
+                if(authorized.getAsBoolean()&&!stopped){metadataMode=PhotoMetadataPolicy.Mode.values()[i];updateControls();}
                 d.dismiss();
             }).setNegativeButton(R.string.lumen_text_044,null).create();
-        metadataDialog=dialog;dialog.setOnDismissListener(d->{if(metadataDialog==dialog)metadataDialog=null;});dialog.show();
+        metadataDialog=dialog;dialog.setOnDismissListener(d->{if(metadataDialog==dialog)metadataDialog=null;});dialog.show();styleDialog(dialog);
     }
     private void showMetadata(){
         if(stopped||saving||!authorized.getAsBoolean()||metadataDialog!=null)return;
@@ -193,7 +269,7 @@ final class LumenPhotoEditor extends Dialog {
         android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(getContext()).setTitle(R.string.lumen_exif_title)
             .setView(scroll).setPositiveButton(R.string.lumen_text_045,null).create();
         metadataDialog=dialog;dialog.setOnDismissListener(d->{if(metadataDialog==dialog){metadataDialog=null;if(metadataTask!=null){metadataTask.cancel(true);metadataTask=null;}}});
-        dialog.show();
+        dialog.show();styleDialog(dialog);
         if(metadata!=null){text.setText(metadataText(metadata));return;}
         android.content.ContentResolver resolver=getContext().getContentResolver();
         metadataTask=metadataWorker.submit(()->{
@@ -224,7 +300,9 @@ final class LumenPhotoEditor extends Dialog {
     private void updateControls(){
         if(reset!=null)reset.setEnabled(!transform.identity()||!crop.full()||crop.mode()!=PhotoCrop.FREE);
         if(ratioButton!=null)ratioButton.setText(ratios[crop.mode()]);
-        if(previewButton!=null)previewButton.setText(croppedPreview?R.string.lumen_crop_adjust:R.string.lumen_crop_show);
+        if(previewButton!=null){previewButton.setText(croppedPreview?R.string.lumen_crop_adjust:R.string.lumen_crop_show);previewButton.setSelected(croppedPreview);}
+        if(policyButton!=null)policyButton.setContentDescription(tr(R.string.lumen_editor_privacy)+": "+tr(metadataMode==PhotoMetadataPolicy.Mode.STRIP?R.string.lumen_exif_strip:R.string.lumen_exif_keep));
+        if(dimensions!=null)dimensions.setText(tr(R.string.lumen_editor_preview_size)+" · "+transform.width(bitmap.getWidth(),bitmap.getHeight())+" × "+transform.height(bitmap.getWidth(),bitmap.getHeight())+" px");
     }
     private void updatePreview(){
         if(!authorized.getAsBoolean()){dismiss();return;}

@@ -262,3 +262,7 @@ Run local Docker including PhotoExportPlanTest and earlier RC3/RC3.1 tests. Test
 
 ### RC4 compile fix
 User's local Docker build reached compileDebugJavaWithJavac and failed on the incorrect android.app.DialogInterface namespace in LumenPhotoEditor. Corrected to android.content.DialogInterface.BUTTON_NEGATIVE. AndroidX annotation and deprecation warnings were nonfatal in the supplied log; no dependency changes. Rebuild locally required; no APK published by the failed build.
+
+
+## 0.6 RC4.1 — Photo editor polish
+RC4 reported working by user after compile fix; no detailed checklist supplied. Rebuild locally and check editor sections, save in JPEG/PNG, privacy choices, reset, portrait/landscape, large text, small display, English, cancellation and gallery refresh. Export engine unchanged. No APK compiled here.

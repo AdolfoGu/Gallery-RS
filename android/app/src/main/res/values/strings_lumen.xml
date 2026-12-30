@@ -356,4 +356,12 @@
     <string name="lumen_export_uncertain">No se pudo confirmar la publicación. Revisa Gallery RS Edited antes de volver a guardar.</string>
     <string name="lumen_export_failed">No se pudo guardar la copia. El original no se modificó.</string>
     <string name="lumen_export_cancelled">Exportación cancelada.</string>
+    <string name="lumen_editor_safe">Edición no destructiva</string>
+    <string name="lumen_editor_tab_crop">Recorte</string>
+    <string name="lumen_editor_tab_transform">Transformar</string>
+    <string name="lumen_editor_tab_metadata">Metadatos</string>
+    <string name="lumen_editor_crop_help">Arrastra el marco o sus esquinas para ajustar el recorte.</string>
+    <string name="lumen_editor_privacy">Privacidad</string>
+    <string name="lumen_editor_privacy_help">El original se conserva. Configura qué datos se incluyen en la copia JPEG.</string>
+    <string name="lumen_editor_preview_size">Vista previa</string>
 </resources>

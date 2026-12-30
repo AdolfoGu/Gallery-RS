@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.0 RC4.1 — Photo Editor Visual Polish (pending validation)
+
+- Reorganize photo editing into three tool sections, LUMEN-styled buttons and icons, persistent primary save action and consolidated export dialog.
+- Keep crop/transform/metadata/export behavior and local storage unchanged. RC4 user reported working; visual regression pending.
+
 ## 0.6.0 RC4 — Save Edited Copy (pending validation)
 
 - Explicit full-resolution JPEG/PNG crop and transform export to new pending MediaStore image; bounded memory, no silent downsampling.
