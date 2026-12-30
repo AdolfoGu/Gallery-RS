@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lumen_rc43_zoom_in">Ampliar lienzo de recorte</string>
+    <string name="lumen_rc43_zoom_out">Reducir lienzo de recorte</string>
+    <string name="lumen_rc43_crop_hint">Pellizca con dos dedos para acercar o alejar; arrastra con dos dedos para desplazarte sin cambiar el recorte.</string>
+    <string name="lumen_rc43_channel">Exportación de LUMEN</string>
+    <string name="lumen_rc43_jobs">Guardado en segundo plano</string>
+    <string name="lumen_rc43_background">Puedes bloquear el dispositivo o minimizar LUMEN. Consulta el progreso en Notificaciones o en Guardado en segundo plano del menú. Puedes cancelar en cualquier momento.</string>
+    <string name="lumen_rc43_hide">Ocultar</string>
+    <string name="lumen_rc43_busy">Ya hay una exportación en curso. Consulta su progreso desde el menú.</string>
+    <string name="lumen_rc43_start_failed">No se pudo iniciar la exportación en segundo plano. Inténtalo con LUMEN abierto.</string>
+    <string name="lumen_rc43_no_job">No hay una exportación en curso.</string>
+    <string name="lumen_rc43_cancelling">Cancelando…</string>
+</resources>
