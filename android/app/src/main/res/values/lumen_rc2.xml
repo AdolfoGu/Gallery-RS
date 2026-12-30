@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lumen_rc2_all_albums">Todos (%1$d)</string>
+    <string name="lumen_rc2_pinned">Fijados (%1$d)</string>
+    <string name="lumen_rc2_other">Otros (%1$d)</string>
+    <string name="lumen_rc2_jump_month">Ir a mes</string>
+    <string name="lumen_rc2_remove_filter">Quitar filtro: %1$s</string>
+    <string name="lumen_rc2_manage_access">Gestionar acceso</string>
+    <string name="lumen_rc2_empty_pinned">No hay álbumes fijados que coincidan.</string>
+    <string name="lumen_rc2_empty_other">No hay otros álbumes que coincidan.</string>
+</resources>
