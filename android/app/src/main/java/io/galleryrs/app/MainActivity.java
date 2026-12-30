@@ -1839,6 +1839,21 @@ public final class MainActivity extends Activity {
             (decoder,header,source)->configureImageDecoder(decoder,header,original,false));
         return new BitmapDrawable(getResources(),bitmap);
     }
+    private android.graphics.Rect visiblePhotoBounds(View view,String prefix){
+        if(view.getVisibility()!=View.VISIBLE)return null;
+        if(view instanceof ImageView&&view.getTag() instanceof String&&((String)view.getTag()).startsWith(prefix)){
+            android.graphics.Rect r=new android.graphics.Rect();
+            if(((ImageView)view).getDrawable()!=null&&view.getGlobalVisibleRect(r)){
+                int[] rootLocation=new int[2];view.getRootView().getLocationOnScreen(rootLocation);
+                r.offset(rootLocation[0],rootLocation[1]);return r;
+            }
+        }
+        if(view instanceof ViewGroup){ViewGroup group=(ViewGroup)view;for(int i=0;i<group.getChildCount();i++){android.graphics.Rect found=visiblePhotoBounds(group.getChildAt(i),prefix);if(found!=null)return found;}}
+        return null;
+    }
+    private android.graphics.Rect visiblePhotoBounds(JSONObject item){
+        return item==null?null:visiblePhotoBounds(timelineMode()?timeline:grid,item.optString("uri")+":"+item.optLong("modified")+":");
+    }
     private Bitmap cachedPhotoPreview(JSONObject item){
         if(item==null)return null;
         String prefix=item.optString("uri")+":"+item.optLong("modified")+":";
@@ -1861,7 +1876,10 @@ public final class MainActivity extends Activity {
         final int[] prefetchSerial={0};
         final boolean[] switching={false},favoriteChanged={false},editable={false};
         final String name=item.optString("name",tr(R.string.lumen_text_142));
-        Dialog dialog=new Dialog(this,android.R.style.Theme_Material_NoActionBar_Fullscreen);
+        final Runnable[] closeAnimated={null};
+        Dialog dialog=new Dialog(this,android.R.style.Theme_Material_NoActionBar_Fullscreen){@Override public void onBackPressed(){if(closeAnimated[0]!=null)closeAnimated[0].run();else super.onBackPressed();}};
+        final ViewerMotion transition=new ViewerMotion();
+        final android.graphics.Rect enterBounds=visiblePhotoBounds(item);
         FrameLayout body=new FrameLayout(this);body.setBackgroundColor(Color.BLACK);
         ZoomPhotoView full=new ZoomPhotoView(this);full.setContentDescription(name+tr(R.string.lumen_text_148));full.setFocusable(true);
         body.addView(full,new FrameLayout.LayoutParams(-1,-1));
@@ -1898,7 +1916,7 @@ public final class MainActivity extends Activity {
         body.addView(error,new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER));
 
         LinearLayout toolbar=new LinearLayout(this);toolbar.setGravity(Gravity.CENTER_VERTICAL);toolbar.setBackgroundColor(0xb8000000);toolbar.setPadding(dp(4),0,dp(4),0);
-        ImageButton close=viewerButton(R.drawable.ic_lumen_back,tr(R.string.lumen_text_014),dialog::dismiss);
+        ImageButton close=viewerButton(R.drawable.ic_lumen_back,tr(R.string.lumen_text_014),()->{if(closeAnimated[0]!=null)closeAnimated[0].run();else dialog.dismiss();});
         toolbar.addView(close,new LinearLayout.LayoutParams(dp(48),dp(48)));
         LinearLayout labels=new LinearLayout(this);labels.setOrientation(LinearLayout.VERTICAL);labels.setGravity(Gravity.CENTER_VERTICAL);
         TextView heading=new TextView(this);heading.setText(name);heading.setTextColor(Color.WHITE);heading.setTextSize(16);heading.setSingleLine(true);heading.setEllipsize(android.text.TextUtils.TruncateAt.END);labels.addView(heading);
@@ -1990,17 +2008,22 @@ public final class MainActivity extends Activity {
             if(p.bottomMargin!=margin){p.bottomMargin=margin;details.setLayoutParams(p);}
             return insets.consumeSystemWindowInsets();
         });
+        closeAnimated[0]=()->{
+            if(transition.running()){dialog.dismiss();return;}
+            if(!viewerCurrent(dialog,generation)||switching[0]||full.isPageAnimating()||!full.isAtFit()||!transition.run(body,full,toolbar,navigation,visiblePhotoBounds(photos.get(index[0])),false,dialog::dismiss)){dialog.dismiss();return;}
+            full.setPageLoading(true);details.setVisibility(View.GONE);toolbar.setEnabled(false);navigation.setEnabled(false);
+        };
         dialog.setContentView(body);activeViewer=dialog;activePhotoView=full;
         dialog.setOnDismissListener(d->{
-            ++prefetchSerial[0];for(Future<?> task:prefetchTasks)task.cancel(true);prefetchTasks.clear();prefetch.shutdownNow();neighborCache.evictAll();
+            transition.cancel();++prefetchSerial[0];for(Future<?> task:prefetchTasks)task.cancel(true);prefetchTasks.clear();prefetch.shutdownNow();neighborCache.evictAll();
             closeInspector();closeWallpaper();closePhotoEditor();toolbar.animate().cancel();full.clearPhoto();
             if(activeViewer==dialog){activeViewer=null;activePhotoView=null;activePhotoUri="";cancelViewerTask();refreshAfterViewerFavorites(generation,favoriteChanged[0]);}
         });
         dialog.show();Window window=dialog.getWindow();
-        if(window!=null){window.setLayout(-1,-1);window.setBackgroundDrawableResource(android.R.color.black);}
+        if(window!=null){window.setLayout(-1,-1);window.setBackgroundDrawableResource(android.R.color.transparent);window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);window.setWindowAnimations(0);}
         immersiveViewer(window);body.requestApplyInsets();
         final java.util.function.IntConsumer loadPhoto=direction->{
-            if(!viewerCurrent(dialog,generation)||switching[0]||full.isPageAnimating()){full.rejectPage();return;}
+            if(!viewerCurrent(dialog,generation)||switching[0]||full.isPageAnimating()||transition.running()){full.rejectPage();return;}
             int target=index[0]+direction;
             if(target<0||target>=photos.size()){full.rejectPage();return;}
             JSONObject current=photos.get(target);
@@ -2013,11 +2036,15 @@ public final class MainActivity extends Activity {
             Bitmap previewBitmap=neighborCache.get(target);
             if(previewBitmap==null&&direction==0)previewBitmap=cachedPhotoPreview(current);
             final boolean hasPreview=previewBitmap!=null;
-            if(hasPreview)full.showMedia(new BitmapDrawable(getResources(),previewBitmap),direction);
+            if(hasPreview){full.showMedia(new BitmapDrawable(getResources(),previewBitmap),direction);
+                if(direction==0&&enterBounds!=null){body.post(()->{if(viewerCurrent(dialog,generation)&&serial==request[0]){
+                    full.setPageLoading(true);if(!transition.run(body,full,toolbar,navigation,enterBounds,true,()->full.setPageLoading(switching[0])))full.setPageLoading(switching[0]);
+                }});}
+            }
             loading.setVisibility(direction==0&&!hasPreview?View.VISIBLE:View.GONE);
             if(direction!=0&&!hasPreview)ui.postDelayed(()->{if(viewerCurrent(dialog,generation)&&serial==request[0]&&switching[0])loading.setVisibility(View.VISIBLE);},250);
             Runnable publishSelection=()->{
-                index[0]=target;activePhotoUri=currentUri.toString();switching[0]=false;full.setPageLoading(false);refreshFavorite.run();
+                index[0]=target;activePhotoUri=currentUri.toString();switching[0]=false;full.setPageLoading(transition.running());refreshFavorite.run();
                 String currentName=current.optString("name",tr(R.string.lumen_text_142));
                 full.setContentDescription(currentName+tr(R.string.lumen_text_148));
                 heading.setText(currentName);subtitle.setText(tr(R.string.lumen_text_142));
