@@ -41,6 +41,10 @@ class VerifyApkTest(unittest.TestCase):
         with self.assertRaises(ValueError): verify_archive(make_apk(wrong_model=True))
     def test_missing_neural_runtime(self):
         with self.assertRaises(ValueError): verify_archive(make_apk(missing_runtime=True))
+    def test_public_model_free_archive(self):
+        verify_archive(make_apk(missing_model=True), public_release=True)
+    def test_public_rejects_embedded_model(self):
+        with self.assertRaises(ValueError): verify_archive(make_apk(), public_release=True)
     def test_good_archive(self):
         verify_archive(make_apk())
     def test_bad_abi(self):
