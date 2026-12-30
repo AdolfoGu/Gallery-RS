@@ -186,7 +186,7 @@ final class LumenWallpaperDialog {
         private float lastX,lastY,focusX,focusY;
         private boolean tracking;
         private int activePointer=-1;
-        private final int[] actionIds={View.generateViewId(),View.generateViewId(),View.generateViewId(),View.generateViewId(),View.generateViewId(),View.generateViewId()};
+        private final int[] actionIds={R.id.wallpaper_action_zoom_in,R.id.wallpaper_action_zoom_out,R.id.wallpaper_action_left,R.id.wallpaper_action_right,R.id.wallpaper_action_up,R.id.wallpaper_action_down};
         Preview(double aspect){
             super(activity);this.aspect=aspect;setFocusable(true);setClickable(true);
             scale=new ScaleGestureDetector(activity,new ScaleGestureDetector.SimpleOnScaleGestureListener(){
