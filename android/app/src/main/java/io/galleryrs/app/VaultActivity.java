@@ -70,7 +70,7 @@ public final class VaultActivity extends Activity {
     private EditText privateSearch;
     private LinearLayout privateSearchRow;
     private TextView privateFilter;
-    private boolean searchVisible=false, landscape=false;
+    private boolean searchVisible=false, landscape=false, wideMosaic=false;
     private String privateSort="newest";
     private int selectedColor=0xff28436a;
     private static final int MIN_DENSITY=2,MAX_DENSITY=6;
@@ -88,7 +88,9 @@ public final class VaultActivity extends Activity {
     @Override protected void onCreate(Bundle state){
         lumen=LumenUi.palette(this);LumenUi.applyTheme(this,lumen);
         super.onCreate(state);getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-        landscape=getResources().getConfiguration().orientation==android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+        android.content.res.Configuration configuration=getResources().getConfiguration();
+        landscape=configuration.orientation==android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+        wideMosaic=LumenCustomization.wideMosaic(configuration.screenWidthDp,landscape);
         store=new VaultStore(this);
         autoUnlockPending=state==null;
         moveImport=getIntent().getBooleanExtra("move_into_vault",false)&&Build.VERSION.SDK_INT>=30;
@@ -516,8 +518,8 @@ public final class VaultActivity extends Activity {
     private void rebuildPrivateRows(int anchor,float anchorY){
         if(privateGrid==null||!privateAuthorized())return;
         cancelPrivateThumbs();clearPrivateTiles(privateGrid);privateRows.clear();
-        boolean grouped=!"name".equals(privateSort),hero=grouped&&"newest".equals(privateSort)&&query.trim().isEmpty()&&"Todo".equals(filter)&&columns<=4&&!landscape;
-        privateRows.addAll(LumenMosaic.build(visibleEntries.size(),columns,landscape,grouped,hero,this::privateMonth,this::privateMonthLabel,i->visibleEntries.get(i).mime.startsWith("image/")));
+        boolean grouped=!"name".equals(privateSort),hero=grouped&&"newest".equals(privateSort)&&query.trim().isEmpty()&&"Todo".equals(filter)&&columns<=4&&!wideMosaic;
+        privateRows.addAll(LumenMosaic.build(visibleEntries.size(),columns,wideMosaic,grouped,hero,this::privateMonth,this::privateMonthLabel,i->visibleEntries.get(i).mime.startsWith("image/")));
         ((BaseAdapter)privateGrid.getAdapter()).notifyDataSetChanged();
         if(anchor>=0)for(int i=0;i<privateRows.size();i++){
             LumenMosaic.Row row=privateRows.get(i);

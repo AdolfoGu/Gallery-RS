@@ -2,7 +2,7 @@
 
 Galería Android ligera, local y de código abierto con núcleo Rust y puente Java/JNI para MediaStore. Sin cuentas, backend, publicidad ni permiso INTERNET. Proyecto independiente de QuickPic, licencia MIT.
 
-**Estado:** v0.5.0 RC1 — LUMEN Visual System, rama de validación basada en el cierre interno v0.4.0. RC4 reportada funcionando; no se recibió confirmación separada de la compilación final v0.4.0. Sin publicación pública.
+**Estado:** v0.5.0 RC2 — LUMEN Customization, rama de validación. RC1 aceptada por el usuario para continuar y fusionada a main; no se adjuntaron logs completos. RC2 pendiente de Docker y teléfono.
 
 
 ## Cierre interno v0.4.0 — Smart Organization
@@ -137,3 +137,7 @@ Rust conserva el resultado ordenado de cada consulta en una sesión nativa. Java
 
 ## v0.5.0 RC1 — LUMEN Visual System
 Paleta y controles nativos compartidos por galería, bóveda, papelera y visores: colores Sistema/Claro/Oscuro/AMOLED, encabezados, campos de búsqueda, botones iconográficos, superficies y navegación seleccionada. Estado vacío de Favoritos con icono y orientación; sin mezclar favoritos del sistema o bóveda. Reproductor con control central destacado consistente en ambos contextos. No altera índice, paginación, operaciones, permisos, datos, gestos, autenticación ni almacenamiento. Prueba JVM de tokens y contraste de pares principales añadida al Docker local. RC2 personalización/adaptabilidad y RC3 localización/accesibilidad completa quedan pendientes.
+
+
+## v0.5.0 RC2 — LUMEN Customization
+Menú > Personalizar apariencia: tema existente, sección de inicio (Fotos/Álbumes/Favoritos), navegación automática o siempre inferior, densidad pública y foto destacada pública. Un solo diálogo reemplaza Tema; los cambios son locales y solo se guardan al aplicar. Se conserva la sección/restauración de Activity al cambiar apariencia; la preferencia de inicio se usa al crear una Activity sin estado restaurado. Auto usa barra lateral en horizontal o ancho de 600 dp o más; los mosaicos público/privado amplían columnas en pantallas anchas y no muestran hero en ellas. La bóveda conserva su densidad y controles independientes. No se altera la autorización, índice, archivos, almacenamiento ni dependencias. Prueba JVM de reglas de preferencias y layout integrada al Docker local. Ajustes centralizados siguen reservados a v0.8.0; RC3 accesibilidad/idiomas después de validar RC2.

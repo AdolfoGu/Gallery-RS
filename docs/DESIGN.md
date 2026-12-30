@@ -66,3 +66,7 @@ Public navigation Photos/Albums/Favorites; favorites via existing viewer and sel
 
 ## 0.5 RC1 — LUMEN Visual System
 LumenPalette is the shared Java source of color and geometry tokens (including documented AMOLED foreground); LumenUi centralizes native headings, search, shapes, bounded ripples, icon buttons and selected navigation. Apply across MainActivity, VaultActivity, TrashActivity and LumenVideoDialog, preserving distinct security state and black immersive backgrounds. Favorites empty view uses an accent heart mark, title and guidance only when no unfiltered visible favorites; filtered empty results remain distinct. Both video players use the same accent primary playback button. Existing mosaic geometry and business logic unchanged. JVM checks theme resolution and 4.5:1 contrast of representative foreground, secondary, selected and primary action pairs. Full device accessibility, tablet customization and localization belong to later RCs.
+
+
+## 0.5 RC2 — Customization
+Appearance remains a native dialog (not central settings): theme, initial section, navigation auto/bottom, public density and eligible featured photo. Automatic navigation uses the rail in landscape or width >=600dp; bottom override never changes mosaic column policy. The public and private mosaics share the wide-window rule; private density remains independent. No hero in wide windows; public opt-out does not change private preferences. Restored Activity state has precedence over the initial-section preference. No security or media behavior changes.

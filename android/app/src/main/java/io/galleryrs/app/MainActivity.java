@@ -75,7 +75,7 @@ public final class MainActivity extends Activity {
     private static final String INITIAL_ACCESS_HANDLED="initial_access_handled";
     private LumenPalette lumen;
     private int BG=0xff111318, FG=0xffeef1f8, PANEL=0xff1b1f27, ACCENT=0xffa9c7ff, SECONDARY=0xffb9c2d0, SELECTED=0xff28436a;
-    private boolean landscape, light, albumScreen=false, favoritesScreen=false, searchVisible=false;
+    private boolean landscape, wideMosaic, sideNavigation, featuredPhoto=true, light, albumScreen=false, favoritesScreen=false, searchVisible=false;
     private OrganizationStore organization;
     private FrameLayout libraryBody;
     private LinearLayout libraryState;
@@ -171,7 +171,7 @@ public final class MainActivity extends Activity {
             boolean active=tab==favoritesTab?favoritesScreen:tab==albumsTab?albumScreen||!album.isEmpty():!albumScreen&&!favoritesScreen&&album.isEmpty();
             LumenUi.selectTab(tab,active,lumen);
         }
-        grid.setColumnWidth(dp(albumScreen?154:108));
+        grid.setColumnWidth(dp(albumScreen?(wideMosaic?184:154):(wideMosaic?128:108)));
         grid.setVisibility(timelineMode()?View.GONE:View.VISIBLE);
         timeline.setVisibility(timelineMode()?View.VISIBLE:View.GONE);
         updateSelectionChrome();
@@ -733,11 +733,11 @@ public final class MainActivity extends Activity {
         new AlertDialog.Builder(this).setTitle("Búsqueda avanzada").setView(scroll).setNegativeButton("Cancelar",null).setNeutralButton("Limpiar",(d,w)->applyAdvancedFilters(0,0,0)).setPositiveButton("Aplicar",(d,w)->applyAdvancedFilters(dates.getSelectedItemPosition(),sizes.getSelectedItemPosition(),formats.getSelectedItemPosition())).show();
     }
     private void openMenu(View anchor){
-        PopupMenu menu=new PopupMenu(this,anchor);menu.getMenu().add(0,1,0,"Gestionar acceso");menu.getMenu().add(0,2,1,"Actualizar");menu.getMenu().add(0,3,2,"Tema");
+        PopupMenu menu=new PopupMenu(this,anchor);menu.getMenu().add(0,1,0,"Gestionar acceso");menu.getMenu().add(0,2,1,"Actualizar");menu.getMenu().add(0,3,2,"Personalizar apariencia");
         if(Build.VERSION.SDK_INT>=31)menu.getMenu().add(0,4,3,"Gestión multimedia avanzada");
         menu.getMenu().add(0,5,4,"Bóveda privada");
         if(Build.VERSION.SDK_INT>=30)menu.getMenu().add(0,6,5,"Papelera");
-        menu.setOnMenuItemClickListener(i->{if(i.getItemId()==1)requestAccess();else if(i.getItemId()==2)scan();else if(i.getItemId()==3)chooseTheme();else if(i.getItemId()==4)showAdvancedMediaAccess();else if(i.getItemId()==6){if(Build.VERSION.SDK_INT>=30&&foreground&&!copying&&!pendingTrash&&pendingRename==null&&pendingMove==null)startActivity(new Intent(this,TrashActivity.class));}else openVault(new ArrayList<>());return true;});menu.show();
+        menu.setOnMenuItemClickListener(i->{if(i.getItemId()==1)requestAccess();else if(i.getItemId()==2)scan();else if(i.getItemId()==3)chooseAppearance();else if(i.getItemId()==4)showAdvancedMediaAccess();else if(i.getItemId()==6){if(Build.VERSION.SDK_INT>=30&&foreground&&!copying&&!pendingTrash&&pendingRename==null&&pendingMove==null)startActivity(new Intent(this,TrashActivity.class));}else openVault(new ArrayList<>());return true;});menu.show();
     }
     private void showAdvancedMediaAccess(){
         if(Build.VERSION.SDK_INT<31)return;
@@ -768,19 +768,46 @@ public final class MainActivity extends Activity {
             catch(RuntimeException ignored){Toast.makeText(this,"Tu dispositivo no ofrece estos ajustes. Se mantiene la autorización normal.",Toast.LENGTH_LONG).show();}
         }
     }
-    private void chooseTheme(){
-        String[] modes={"system","light","dark","amoled"};
-        String current=getSharedPreferences("lumen_ui",MODE_PRIVATE).getString("theme","dark");
-        new AlertDialog.Builder(this).setTitle("Tema").setSingleChoiceItems(new String[]{"Sistema","Claro","Oscuro","AMOLED"},Arrays.asList(modes).indexOf(current),(dialog,index)->{
-            getSharedPreferences("lumen_ui",MODE_PRIVATE).edit().putString("theme",modes[index]).apply();dialog.dismiss();if(!modes[index].equals(current))recreate();
-        }).setNegativeButton("Cancelar",null).show();
+    private Spinner appearanceChoice(LinearLayout form,String label,String[] options,int index){
+        TextView title=new TextView(this);title.setText(label);title.setTextSize(14);title.setTextColor(FG);title.setPadding(0,dp(12),0,0);form.addView(title,new LinearLayout.LayoutParams(-1,-2));
+        Spinner field=new Spinner(this);ArrayAdapter<String> adapter=new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,options);field.setAdapter(adapter);field.setSelection(index);field.setContentDescription(label);field.setMinimumHeight(dp(48));form.addView(field,new LinearLayout.LayoutParams(-1,dp(48)));return field;
+    }
+    private void chooseAppearance(){
+        android.content.SharedPreferences prefs=getSharedPreferences("lumen_ui",MODE_PRIVATE);
+        String theme=prefs.getString("theme","dark"),start=prefs.getString("start_section","photos"),navigation=prefs.getString("navigation_mode","auto");
+        LinearLayout form=new LinearLayout(this);form.setOrientation(LinearLayout.VERTICAL);form.setPadding(dp(24),dp(8),dp(24),dp(12));
+        Spinner themes=appearanceChoice(form,"Tema",new String[]{"Sistema","Claro","Oscuro","AMOLED"},LumenCustomization.choice(LumenCustomization.THEMES,theme,2));
+        Spinner starts=appearanceChoice(form,"Abrir en",new String[]{"Fotos","Álbumes","Favoritos"},LumenCustomization.choice(LumenCustomization.START,start,0));
+        Spinner navs=appearanceChoice(form,"Navegación",new String[]{"Automática","Siempre inferior"},LumenCustomization.choice(LumenCustomization.NAV,navigation,0));
+        Spinner sizes=appearanceChoice(form,"Tamaño del mosaico público",new String[]{"Muy grande","Grande","Equilibrado","Pequeño","Muy pequeño"},density-MIN_DENSITY);
+        Switch featured=new Switch(this);featured.setText("Fotografía destacada");featured.setTextColor(FG);featured.setMinHeight(dp(48));featured.setChecked(featuredPhoto);form.addView(featured,new LinearLayout.LayoutParams(-1,-2));
+        TextView note=new TextView(this);note.setText("La navegación automática se adapta a pantallas amplias. La foto destacada aparece cuando el mosaico y los filtros lo permiten. La sección inicial se aplica al abrir una nueva actividad.");note.setTextSize(13);note.setTextColor(SECONDARY);form.addView(note,new LinearLayout.LayoutParams(-1,-2));
+        ScrollView scroll=new ScrollView(this);scroll.addView(form);
+        new AlertDialog.Builder(this).setTitle("Personalizar apariencia").setView(scroll)
+            .setNegativeButton("Cancelar",null).setPositiveButton("Aplicar",(d,w)->{
+                String nextTheme=LumenCustomization.THEMES[themes.getSelectedItemPosition()],nextNav=LumenCustomization.NAV[navs.getSelectedItemPosition()];
+                String nextStart=LumenCustomization.START[starts.getSelectedItemPosition()];
+                int nextDensity=MIN_DENSITY+sizes.getSelectedItemPosition();boolean nextFeatured=featured.isChecked();
+                boolean layoutChanged=!theme.equals(nextTheme)||!navigation.equals(nextNav)||nextDensity!=density||nextFeatured!=featuredPhoto;
+                prefs.edit().putString("theme",nextTheme).putString("start_section",nextStart).putString("navigation_mode",nextNav).putInt("timeline_density",nextDensity).putBoolean("featured_photo",nextFeatured).apply();
+                if(layoutChanged)recreate();
+            }).show();
     }
     @Override public void onCreate(Bundle state){
         final long launchStarted=SystemClock.elapsedRealtime();
         applyPalette();super.onCreate(state);
         organization=new OrganizationStore(this);
-        landscape=getResources().getConfiguration().orientation==Configuration.ORIENTATION_LANDSCAPE;
-        density=Math.max(MIN_DENSITY,Math.min(MAX_DENSITY,getSharedPreferences("lumen_ui",MODE_PRIVATE).getInt("timeline_density",4)));
+        Configuration configuration=getResources().getConfiguration();
+        landscape=configuration.orientation==Configuration.ORIENTATION_LANDSCAPE;
+        android.content.SharedPreferences appearance=getSharedPreferences("lumen_ui",MODE_PRIVATE);
+        wideMosaic=LumenCustomization.wideMosaic(configuration.screenWidthDp,landscape);
+        sideNavigation=LumenCustomization.sideNavigation(appearance.getString("navigation_mode","auto"),configuration.screenWidthDp,landscape);
+        featuredPhoto=appearance.getBoolean("featured_photo",true);
+        density=LumenCustomization.density(appearance.getInt("timeline_density",4));
+        if(state==null){
+            String start=appearance.getString("start_section","photos");
+            albumScreen="albums".equals(start);favoritesScreen="favorites".equals(start);
+        }
         if(state!=null){
             album=state.getString("album","");albumTitle=state.getString("album_title","");albumScreen=state.getBoolean("album_screen",false);favoritesScreen=state.getBoolean("favorites_screen",false)&&!albumScreen&&album.isEmpty();searchVisible=state.getBoolean("search_visible",false);
             kind=state.getString("kind","");sort=state.getString("sort","newest");dateFilter=Math.max(0,Math.min(DATE_FILTERS.length-1,state.getInt("date_filter",0)));sizeFilter=Math.max(0,Math.min(SIZE_FILTERS.length-1,state.getInt("size_filter",0)));formatFilter=Math.max(0,Math.min(FORMAT_LABELS.length-1,state.getInt("format_filter",0)));restorePosition=state.getInt("grid_position",-1);restoreTop=state.getInt("grid_top",0);restoreMedia=state.getInt("timeline_media",-1);restorePhotoUri=state.getString("viewer_uri","");restoreVideoPosition=state.getLong("viewer_video_ms",0L);
@@ -796,13 +823,13 @@ public final class MainActivity extends Activity {
             }else v.setPadding(insets.getSystemWindowInsetLeft(),insets.getSystemWindowInsetTop(),insets.getSystemWindowInsetRight(),insets.getSystemWindowInsetBottom());
             return insets.consumeSystemWindowInsets();
         });root.requestApplyInsets();
-        LinearLayout shell=new LinearLayout(this);shell.setOrientation(landscape?LinearLayout.HORIZONTAL:LinearLayout.VERTICAL);root.addView(shell,new LinearLayout.LayoutParams(-1,-1));
+        LinearLayout shell=new LinearLayout(this);shell.setOrientation(sideNavigation?LinearLayout.HORIZONTAL:LinearLayout.VERTICAL);root.addView(shell,new LinearLayout.LayoutParams(-1,-1));
         LinearLayout content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout nav=new LinearLayout(this);nav.setOrientation(landscape?LinearLayout.VERTICAL:LinearLayout.HORIZONTAL);nav.setGravity(Gravity.CENTER);nav.setBackgroundColor(PANEL);nav.setPadding(dp(6),dp(4),dp(6),dp(4));
+        LinearLayout nav=new LinearLayout(this);nav.setOrientation(sideNavigation?LinearLayout.VERTICAL:LinearLayout.HORIZONTAL);nav.setGravity(Gravity.CENTER);nav.setBackgroundColor(PANEL);nav.setPadding(dp(6),dp(4),dp(6),dp(4));
         photosTab=navTab("Fotos",R.drawable.ic_lumen_photos,()->switchSection(false,"",""));
         albumsTab=navTab("Álbumes",R.drawable.ic_lumen_albums,()->switchSection(true,"",""));
         favoritesTab=navTab("Favoritos",R.drawable.ic_lumen_favorite,()->switchSection(false,"","",true));
-        if(landscape){nav.addView(photosTab,new LinearLayout.LayoutParams(-1,dp(56)));nav.addView(albumsTab,new LinearLayout.LayoutParams(-1,dp(56)));nav.addView(favoritesTab,new LinearLayout.LayoutParams(-1,dp(56)));shell.addView(nav,new LinearLayout.LayoutParams(dp(76),-1));shell.addView(content,new LinearLayout.LayoutParams(0,-1,1));}
+        if(sideNavigation){nav.addView(photosTab,new LinearLayout.LayoutParams(-1,dp(56)));nav.addView(albumsTab,new LinearLayout.LayoutParams(-1,dp(56)));nav.addView(favoritesTab,new LinearLayout.LayoutParams(-1,dp(56)));shell.addView(nav,new LinearLayout.LayoutParams(dp(wideMosaic?88:76),-1));shell.addView(content,new LinearLayout.LayoutParams(0,-1,1));}
         else {nav.addView(photosTab,new LinearLayout.LayoutParams(0,dp(LumenPalette.BAR),1));nav.addView(albumsTab,new LinearLayout.LayoutParams(0,dp(LumenPalette.BAR),1));nav.addView(favoritesTab,new LinearLayout.LayoutParams(0,dp(LumenPalette.BAR),1));shell.addView(content,new LinearLayout.LayoutParams(-1,0,1));shell.addView(nav,new LinearLayout.LayoutParams(-1,-2));}
         LinearLayout bar=new LinearLayout(this);normalBar=bar;bar.setGravity(Gravity.CENTER_VERTICAL);bar.setPadding(dp(8),0,dp(4),0);
         backButton=iconButton(R.drawable.ic_lumen_back,"Volver a álbumes",()->switchSection(true,"",""));
@@ -1233,8 +1260,8 @@ public final class MainActivity extends Activity {
     private void rebuildTimeline(int anchor,float anchorY){
         clearTileImages(timeline);timelineRows.clear();
         boolean grouped=!"name".equals(sort);
-        boolean hero=!favoritesScreen&&grouped&&"newest".equals(sort)&&search.getText().toString().trim().isEmpty()&&kind.isEmpty()&&!advancedActive()&&density<=4&&!landscape;
-        timelineRows.addAll(LumenMosaic.build(items.length(),density,landscape,grouped,hero,this::monthKey,this::monthLabel,
+        boolean hero=!favoritesScreen&&grouped&&"newest".equals(sort)&&search.getText().toString().trim().isEmpty()&&kind.isEmpty()&&!advancedActive()&&density<=4&&LumenCustomization.featured(featuredPhoto,getResources().getConfiguration().screenWidthDp,landscape);
+        timelineRows.addAll(LumenMosaic.build(items.length(),density,wideMosaic,grouped,hero,this::monthKey,this::monthLabel,
             items::image));
         ((BaseAdapter)timeline.getAdapter()).notifyDataSetChanged();
         if(anchor>=0){

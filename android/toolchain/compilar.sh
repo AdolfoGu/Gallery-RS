@@ -10,6 +10,8 @@ java -cp /tmp/gallery-java-tests io.galleryrs.app.MediaIdentityTest
 java -cp /tmp/gallery-java-tests io.galleryrs.app.LumenMosaicTest
 javac -d /tmp/gallery-java-tests android/app/src/main/java/io/galleryrs/app/LumenPalette.java scripts/tests/LumenPaletteTest.java
 java -cp /tmp/gallery-java-tests io.galleryrs.app.LumenPaletteTest
+javac -d /tmp/gallery-java-tests android/app/src/main/java/io/galleryrs/app/LumenCustomization.java scripts/tests/LumenCustomizationTest.java
+java -cp /tmp/gallery-java-tests io.galleryrs.app.LumenCustomizationTest
 (
   cd /work/core
   test -f Cargo.lock || { echo 'Falta core/Cargo.lock versionado' >&2; exit 1; }

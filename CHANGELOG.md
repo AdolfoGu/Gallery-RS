@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0 RC2 — LUMEN Customization (pending validation)
+
+- Replace theme-only menu with local appearance dialog: theme, initial section, auto/bottom navigation, public mosaic density and featured photo.
+- Adaptive rail and wider mosaic for landscape/tablet-sized windows; keep vault density independent and preserve Activity state.
+- Add pure JVM layout/preference tests to Docker. No permissions, dependencies, media operations or CI changes.
+
 ## 0.5.0 RC1 — LUMEN Visual System (pending validation)
 
 - Consolidate palette and native controls across public gallery, authenticated vault, trash and immersive viewers; selected navigation and empty Favorites state.
