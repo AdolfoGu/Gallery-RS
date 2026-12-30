@@ -105,6 +105,9 @@ final class LumenVideoDialog extends Dialog {
         return seconds>=3600?String.format(Locale.ROOT,"%d:%02d:%02d",seconds/3600,(seconds/60)%60,seconds%60):String.format(Locale.ROOT,"%02d:%02d",seconds/60,seconds%60);
     }
     long position(){return player!=null?Math.max(0L,player.getCurrentPosition()):lastPosition;}
+    boolean isMuted(){return muted;}
+    boolean wantsPlayback(){return player!=null&&player.getPlayWhenReady()&&player.getPlaybackState()!=Player.STATE_ENDED&&player.getPlayerError()==null;}
+    void setInitialMuted(boolean value){muted=value;}
     @Override protected void onCreate(Bundle state){
         super.onCreate(state);
         Context c=getContext();FrameLayout root=new FrameLayout(c);root.setBackgroundColor(Color.BLACK);
@@ -195,7 +198,7 @@ final class LumenVideoDialog extends Dialog {
             ProgressiveMediaSource.Factory source=new ProgressiveMediaSource.Factory(localFactory);
             player=new ExoPlayer.Builder(getContext()).build();
             player.setAudioAttributes(new AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(),true);
-            player.setHandleAudioBecomingNoisy(true);
+            player.setHandleAudioBecomingNoisy(true);player.setVolume(muted?0f:1f);
             picture.setPlayer(player);
             player.addListener(new Player.Listener(){
                 @Override public void onEvents(Player p,Player.Events events){if(!released)refresh();}
@@ -287,7 +290,12 @@ final class LumenVideoDialog extends Dialog {
             if(blocked){if(action==MotionEvent.ACTION_UP)down=false;return true;}
             if(action==MotionEvent.ACTION_MOVE){
                 float dx=e.getX()-startX,dy=e.getY()-startY;
-                if(Math.hypot(dx,dy)>slop){cancelGesture();return true;}
+                if(Math.hypot(dx,dy)>slop){
+                    if(!privatePlayback&&infoAction!=null&&dy<-Math.max(slop*4f,getHeight()*0.10f)&&-dy>Math.abs(dx)*1.5f){cancelGesture();infoAction.run();return true;}
+                    if(Math.abs(dx)>Math.abs(dy)*1.5f||dy>slop){cancelGesture();return true;}
+                    if(!privatePlayback&&infoAction!=null)return true;
+                    cancelGesture();return true;
+                }
             }
             detector.onTouchEvent(e);
             if(action==MotionEvent.ACTION_UP){down=false;if(holding){holding=false;stopTemporarySpeed();}}
@@ -296,7 +304,7 @@ final class LumenVideoDialog extends Dialog {
     }
     private void toggleControls(){
         boolean visible=header.getVisibility()!=View.VISIBLE;
-        header.setVisibility(visible?View.VISIBLE:View.GONE);controls.setVisibility(visible?View.VISIBLE:View.GONE);if(privatePlayback&&visible&&android.animation.ValueAnimator.areAnimatorsEnabled()){header.animate().cancel();controls.animate().cancel();header.setAlpha(0f);controls.setAlpha(0f);header.animate().alpha(1f).setDuration(160).start();controls.animate().alpha(1f).setDuration(160).start();}immersive();
+        header.setVisibility(visible?View.VISIBLE:View.GONE);controls.setVisibility(visible?View.VISIBLE:View.GONE);if(visible&&android.animation.ValueAnimator.areAnimatorsEnabled()){header.animate().cancel();controls.animate().cancel();header.setAlpha(0f);controls.setAlpha(0f);header.animate().alpha(1f).setDuration(160).start();controls.animate().alpha(1f).setDuration(160).start();}immersive();
     }
     @SuppressWarnings("deprecation")
     private void immersive(){
@@ -330,8 +338,9 @@ final class LumenVideoDialog extends Dialog {
         if(originalSpeed!=null&&(failed||!player.getPlayWhenReady()||state==Player.STATE_ENDED||!authorized.getAsBoolean()))stopTemporarySpeed();
         boolean playing=player.getPlayWhenReady()&&state!=Player.STATE_ENDED&&!failed;
         play.setImageResource(playing?R.drawable.ic_lumen_pause:R.drawable.ic_lumen_play);play.setContentDescription(playing?tr(R.string.lumen_text_163):tr(R.string.lumen_text_162));
+        play.setTooltipText(play.getContentDescription());
         play.setEnabled(!failed);mute.setImageResource(muted?R.drawable.ic_lumen_muted:R.drawable.ic_lumen_volume);mute.setContentDescription(muted?tr(R.string.lumen_text_167):tr(R.string.lumen_text_166));
-        mute.setEnabled(!failed);
+        mute.setTooltipText(mute.getContentDescription());mute.setEnabled(!failed);
         loading.setVisibility(!failed&&state==Player.STATE_BUFFERING?View.VISIBLE:View.GONE);
         long duration=player.getDuration(),pos=Math.max(0L,player.getCurrentPosition());lastPosition=pos;
         boolean seekable=!failed&&duration>0&&player.isCurrentMediaItemSeekable();
