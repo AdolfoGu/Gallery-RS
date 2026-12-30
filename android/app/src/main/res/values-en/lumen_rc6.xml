@@ -2,7 +2,7 @@
 <resources>
     <string name="lumen_rc6_gallery_sample">Gallery preview</string>
     <string name="lumen_rc6_vault_sample">Vault preview</string>
-    <string name="lumen_rc6_preview_description">Gallery: %1$d columns · Vault: %2$d columns · %3$s</string>
+    <string name="lumen_rc6_preview_description">Gallery columns: %1$d · Vault: %2$d · %3$s</string>
     <string name="lumen_rc6_side">Side navigation</string>
     <string name="lumen_rc6_bottom">Bottom navigation</string>
     <string name="lumen_rc6_unsaved">Unsaved changes</string>
