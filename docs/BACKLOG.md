@@ -92,3 +92,5 @@ Owner: technical/product direction delegated by Adolfo. Priority: P0 mandatory, 
 - GR-017 / 0.5 RC2: RC1 user accepted continuation and merged to main (705be7fd988b27b1580295bd435ea8ad923182c1). RC2 appearance dialog, start section, navigation, density, hero and adaptive width >=600dp; independent vault density. Local validation pending. Centralized settings still v0.8; RC3 accessibility next.
 
 - GR-018 / 0.5 RC3: RC2 user marked 8/8 and merged to main (5f5f919a89fee3d3aefb38b7212d320da65022bd). First localization/accessibility delivery, Spanish/English/device preferences, paired UI resources and focus/label improvements. Remaining operation/error strings and full accessibility checks pending before final.
+
+- GR-018 / 0.5 RC3.1: user requested direct viewer favorite control before v0.6.0. Based on RC3 without explicit RC3 acceptance; main unchanged. Public viewers, same local identity, deferred in-memory refresh, ES/EN action labels. Remaining localization and accessibility validation still required before final.

@@ -52,7 +52,18 @@ final class LumenVideoDialog extends Dialog {
     private ExoPlayer player;
     private PlayerView picture;
     private LinearLayout header,controls;
-    private ImageButton play,mute,rewind,forward;
+    private ImageButton play,mute,rewind,forward,favoriteButton;
+    private BooleanSupplier favoriteAvailable,favoriteSelected;
+    private Runnable favoriteToggle;
+    void setFavoriteActions(BooleanSupplier available,BooleanSupplier selected,Runnable toggle){
+        if(privatePlayback)return;
+        favoriteAvailable=available;favoriteSelected=selected;favoriteToggle=toggle;
+    }
+    void refreshFavoriteButton(){
+        if(favoriteButton==null||favoriteAvailable==null||favoriteSelected==null)return;
+        boolean allowed=!released&&authorized.getAsBoolean()&&favoriteAvailable.getAsBoolean();
+        LumenUi.favoriteButton(favoriteButton,allowed&&favoriteSelected.getAsBoolean(),allowed);
+    }
     private TextView elapsed,total,error,gestureHint;
     private VideoGestureSurface gestureSurface;
     private PlaybackParameters originalSpeed;
@@ -112,6 +123,13 @@ final class LumenVideoDialog extends Dialog {
         TextView title=text(name,16);title.setSingleLine(true);title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         if(privatePlayback){LinearLayout block=new LinearLayout(c);block.setOrientation(LinearLayout.VERTICAL);block.setGravity(Gravity.CENTER_VERTICAL);block.addView(title,new LinearLayout.LayoutParams(-1,-2));TextView sub=text(tr(R.string.lumen_text_080),11);sub.setTextColor(0xffbfc8d7);block.addView(sub,new LinearLayout.LayoutParams(-1,-2));header.addView(block,new LinearLayout.LayoutParams(0,dp(48),1));}
         else header.addView(title,new LinearLayout.LayoutParams(0,dp(48),1));
+        if(!privatePlayback&&favoriteToggle!=null){
+            favoriteButton=button(R.drawable.ic_lumen_favorite,tr(R.string.lumen_text_052),()->{
+                if(!released&&authorized.getAsBoolean()&&favoriteAvailable.getAsBoolean())favoriteToggle.run();
+                refreshFavoriteButton();
+            });
+            addButton(header,favoriteButton);refreshFavoriteButton();
+        }
         ImageButton fileMenu=button(R.drawable.ic_lumen_more,tr(R.string.lumen_text_028),()->{});
         fileMenu.setOnClickListener(w->{if(authorized.getAsBoolean()){cancelVideoGesture();if(player!=null)player.pause();fileActions.accept(w);}});addButton(header,fileMenu);
         root.addView(header,new FrameLayout.LayoutParams(-1,-2,Gravity.TOP));

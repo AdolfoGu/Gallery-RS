@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0 RC3.1 — LUMEN Viewer Favorites (pending validation)
+
+- Add one-tap favorite toggles to public photo and video viewers, synchronized with existing overflow action and local organization identity.
+- Keep the viewer open and refresh the authorized in-memory catalog on dismissal; no MediaStore write or scan initiated by the toggle. No private vault integration.
+- ES/EN accessible action labels and feedback. RC3 translation/accessibility completion remains pending.
+
 ## 0.5.0 RC3 — LUMEN Accessibility (first delivery; pending validation)
 
 - Add local Spanish/English/device language selection and paired Android string resources for core UI, filters and viewers; keep internal filter and metadata values stable.

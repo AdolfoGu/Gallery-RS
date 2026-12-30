@@ -108,7 +108,7 @@
     <string name="lumen_text_106">"Any format"</string>
     <string name="lumen_text_107">"Combine these filters with name, file type and favorites. The format reported by Android is used rather than the filename extension. Unknown metadata is excluded only when its filter is active."</string>
     <string name="lumen_text_108">"Your favorites"</string>
-    <string name="lumen_text_109">"Add photos or videos to favorites from the viewer or selection menu. Only currently accessible files appear."</string>
+    <string name="lumen_text_109">"Tap the heart in the photo or video viewer to add favorites. Only currently accessible files appear."</string>
     <string name="lumen_text_110">"Preparing your gallery…"</string>
     <string name="lumen_text_111">"Loading photos and videos…"</string>
     <string name="lumen_text_112">"Loading local files… · "</string>
@@ -257,4 +257,6 @@
     <string name="lumen_text_255">"Spanish"</string>
     <string name="lumen_text_256">"English"</string>
     <string name="lumen_text_257">"Device language"</string>
+    <string name="lumen_favorite_added">Added to favorites</string>
+    <string name="lumen_favorite_removed">Removed from favorites</string>
 </resources>

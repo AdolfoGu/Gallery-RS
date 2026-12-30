@@ -74,3 +74,7 @@ Appearance remains a native dialog (not central settings): theme, initial sectio
 
 ## 0.5 RC3 — Accessibility
 Language is a local appearance preference, resolved as es/en/device using Activity context overrides. Bilingual Android resources cover core fixed labels; technical identifiers and user metadata remain untouched. Semantic headings, labeled spinners, focusable icons and flexible navigation heights form the initial accessibility pass. Remaining translations and actual assistive technology/large-font checks required before final.
+
+
+## 0.5 RC3.1 — Viewer Favorites
+48dp heart action, white outline and filled media accent state. Photo bottom bar preserves crowded top toolbar; public video header before overflow. Menu and direct toggle share action. Local favorite identity only, refresh on viewer close rather than rescanning the library, no private viewer control. ES/EN action descriptions distinguish add/remove.

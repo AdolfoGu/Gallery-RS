@@ -108,7 +108,7 @@
     <string name="lumen_text_106">"Cualquier formato"</string>
     <string name="lumen_text_107">"Combina estos filtros con el nombre, el tipo de archivo y los favoritos. Se usa el formato informado por Android, no la extensión del nombre. Los metadatos desconocidos se excluyen solo al activar su filtro."</string>
     <string name="lumen_text_108">"Tus favoritos"</string>
-    <string name="lumen_text_109">"Agrega fotos o videos a favoritos desde el menú del visor o de selección. Solo aparecen archivos con acceso vigente."</string>
+    <string name="lumen_text_109">"Toca el corazón del visor de fotos o videos para agregar favoritos. Solo aparecen archivos con acceso vigente."</string>
     <string name="lumen_text_110">"Preparando tu galería…"</string>
     <string name="lumen_text_111">"Cargando fotos y videos…"</string>
     <string name="lumen_text_112">"Cargando archivos locales… · "</string>
@@ -257,4 +257,6 @@
     <string name="lumen_text_255">"Español"</string>
     <string name="lumen_text_256">"Inglés"</string>
     <string name="lumen_text_257">"Idioma del dispositivo"</string>
+    <string name="lumen_favorite_added">Agregado a favoritos</string>
+    <string name="lumen_favorite_removed">Quitado de favoritos</string>
 </resources>

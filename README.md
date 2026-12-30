@@ -2,7 +2,7 @@
 
 Galería Android ligera, local y de código abierto con núcleo Rust y puente Java/JNI para MediaStore. Sin cuentas, backend, publicidad ni permiso INTERNET. Proyecto independiente de QuickPic, licencia MIT.
 
-**Estado:** v0.5.0 RC3 — LUMEN Accessibility, primera entrega de localización/accesibilidad en validación. RC2 aceptada 8/8 por el usuario y fusionada a main.
+**Estado:** v0.5.0 RC3.1 — LUMEN Viewer Favorites, rama de validación basada en RC3. RC3 aún no tiene aceptación reportada; main permanece en RC2.
 
 
 ## Cierre interno v0.4.0 — Smart Organization
@@ -145,3 +145,7 @@ Menú > Personalizar apariencia: tema existente, sección de inicio (Fotos/Álbu
 
 ## v0.5.0 RC3 — LUMEN Accessibility
 Idioma local Español (predeterminado), Inglés o idioma del dispositivo (inglés/español; otros idiomas usan español). Recursos Android bilingües para navegación, apariencia, filtros, estados principales, bóveda, papelera y visores; quedan textos de operaciones, errores y detalles por migrar/revisar antes del cierre. Locale de interfaz por Activity sin cambiar el locale global ni los valores internos de filtro o metadatos persistentes. Encabezados semánticos, botones enfocables, etiquetas asociadas a selectores y navegación con altura flexible. Nueva prueba JVM de política de idioma. Pruebas con TalkBack, teclado, fuentes grandes, contraste integral y traducción restante aún pendientes. Sin nuevos permisos, dependencias o CI.
+
+
+## v0.5.0 RC3.1 — LUMEN Viewer Favorites
+Corazón directo en barra inferior del visor de fotos (junto a navegación) y cabecera del reproductor de video público. Contorno cuando no favorito, relleno con acento LUMEN cuando sí. Reutiliza OrganizationStore y la identidad autorizada URI/fecha de alta; no modifica archivos ni favoritos de Android. Mantiene el visor abierto al quitar un favorito, incluso desde la pestaña Favoritos; refresca el catálogo en memoria al cerrar sin lanzar un censo por la acción. Menú existente usa el mismo cambio y actualiza el icono. El estado cambia al navegar entre fotos y se deshabilita durante carga o identidad no disponible. Bóveda excluida. Etiquetas ES/EN. Esta entrega no completa la traducción pendiente ni la validación de accesibilidad de RC3.

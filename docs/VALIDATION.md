@@ -234,3 +234,7 @@ RC1 user reported ready and requested next stage; merged to main. No separate co
 
 ## 0.5 RC3 — Accessibility
 RC2 user marked 8/8. Verify local Docker including LumenLanguageTest and existing palette tests; same-signature update, switch ES/EN/device and restart, verify navigation/filters/date labels/favorites/vault/trash/viewers, preserve filename/album identity and filter results. Check TalkBack labels, keyboard focus, font scale 1.0/1.3/2.0 in portrait/landscape, contrast and all destructive flows with disposable media. First delivery only: remaining Spanish operations/errors and details require review; no full accessibility or translation claim. No CI.
+
+
+## 0.5 RC3.1 — Viewer Favorites
+Verify Docker, then add/remove photo and video by heart, repeat from overflow, swipe across favorite/non-favorite photos, remove from Favorites without closing viewer, return and check count/tiles, reopen app, check playback continuity, animated images, rotation, revoked/partial permissions, unknown identity, ES/EN labels and vault has no public favorite button. No full build/device evidence yet. RC3 localization and accessibility checks remain open; no remote CI.

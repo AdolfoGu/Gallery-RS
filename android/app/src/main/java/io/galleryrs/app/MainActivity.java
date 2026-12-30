@@ -316,11 +316,29 @@ public final class MainActivity extends Activity {
     private boolean fileActionsAvailable(JSONObject item){
         return selectionAccess()&&!copying&&pendingRename==null&&pendingMove==null&&!pendingTrash&&shareable(item)&&findCurrentMedia(item.optString("uri"))!=null;
     }
-    private void openViewerFileActions(View anchor,JSONObject item){
+    private boolean viewerFavoriteAvailable(JSONObject item){
+        if(!fileActionsAvailable(item))return false;
+        String key=OrganizationStore.key(item);
+        return !key.isEmpty()&&key.equals(OrganizationStore.key(findCurrentMedia(item.optString("uri"))));
+    }
+    private boolean toggleViewerFavorite(JSONObject item){
+        if(!viewerFavoriteAvailable(item))return false;
+        boolean add=!organization.favorite(item);
+        organization.setFavorites(Collections.singleton(OrganizationStore.key(item)),add);
+        Toast.makeText(this,tr(add?R.string.lumen_favorite_added:R.string.lumen_favorite_removed),Toast.LENGTH_SHORT).show();
+        return true;
+    }
+    private void refreshAfterViewerFavorites(int generation,boolean changed){
+        if(!changed||destroyed||!foreground||scanning||generation!=scanGeneration||!publishedScope.equals(accessSnapshot())||!access())return;
+        if(timelineMode())restoreMedia=firstTimelineMedia();
+        else if(grid.getChildCount()>0){restorePosition=grid.getFirstVisiblePosition();restoreTop=grid.getChildAt(0).getTop();}
+        renderCatalog(false);
+    }
+    private void openViewerFileActions(View anchor,JSONObject item,Runnable onFavoriteChanged){
         if(!fileActionsAvailable(item))return;
         PopupMenu menu=new PopupMenu(this,anchor);
         menu.getMenu().add(0,1,0,tr(R.string.lumen_text_029));
-        menu.getMenu().add(0,7,6,organization.favorite(item)?tr(R.string.lumen_text_053):tr(R.string.lumen_text_052)).setEnabled(!OrganizationStore.key(item).isEmpty());
+        menu.getMenu().add(0,7,6,organization.favorite(item)?tr(R.string.lumen_text_053):tr(R.string.lumen_text_052)).setEnabled(viewerFavoriteAvailable(item));
         menu.getMenu().add(0,2,1,tr(R.string.lumen_text_031));
         if(Build.VERSION.SDK_INT>=30)menu.getMenu().add(0,3,2,tr(R.string.lumen_text_032));
         menu.getMenu().add(0,4,3,tr(R.string.lumen_text_033));
@@ -329,7 +347,7 @@ public final class MainActivity extends Activity {
         menu.setOnMenuItemClickListener(choice->{
             if(!fileActionsAvailable(item))return true;
             if(choice.getItemId()==1)askRename(item);
-            else if(choice.getItemId()==7){ArrayList<JSONObject> one=new ArrayList<>();one.add(item);setFavorites(one,!organization.favorite(item));}
+            else if(choice.getItemId()==7){if(toggleViewerFavorite(item))onFavoriteChanged.run();}
             else{ArrayList<JSONObject> one=new ArrayList<>();one.add(item);if(choice.getItemId()==6)askTrash(one);else if(choice.getItemId()==4||choice.getItemId()==5)openVault(one,choice.getItemId()==5);else chooseDestination(one,choice.getItemId()==3);}
             return true;
         });menu.show();
@@ -348,7 +366,7 @@ public final class MainActivity extends Activity {
         if(timelineMode())restoreMedia=firstTimelineMedia();
         else if(grid.getChildCount()>0){restorePosition=grid.getFirstVisiblePosition();restoreTop=grid.getChildAt(0).getTop();}
         exitSelection();renderCatalog(false);
-        Toast.makeText(this,value?"Agregado a favoritos":"Quitado de favoritos",Toast.LENGTH_SHORT).show();
+        Toast.makeText(this,tr(value?R.string.lumen_favorite_added:R.string.lumen_favorite_removed),Toast.LENGTH_SHORT).show();
     }
     private boolean albumActions(View anchor,JSONObject item){
         if(!albumScreen||item==null||!foreground||destroyed||scanning||!access()||!publishedScope.equals(accessSnapshot()))return false;
@@ -1593,11 +1611,18 @@ public final class MainActivity extends Activity {
         if(!"content".equals(uri.getScheme())||!item.optString("mime").startsWith("video/"))return;
         final int generation=scanGeneration;
         if(activeViewer!=null)activeViewer.dismiss();
+        final boolean[] favoriteChanged={false};
         LumenVideoDialog dialog=new LumenVideoDialog(this,uri,item.optString("name",tr(R.string.lumen_text_143)),startPosition,autoplay,
             ()->!destroyed&&foreground&&generation==scanGeneration&&publishedScope.equals(accessSnapshot())&&access(),
-            anchor->{if(!destroyed&&foreground&&generation==scanGeneration)openViewerFileActions(anchor,item);});
+            anchor->{if(!destroyed&&foreground&&generation==scanGeneration)openViewerFileActions(anchor,item,()->{
+                favoriteChanged[0]=true;
+                if(activeViewer instanceof LumenVideoDialog)((LumenVideoDialog)activeViewer).refreshFavoriteButton();
+            });});
+        dialog.setFavoriteActions(()->viewerFavoriteAvailable(item),()->organization.favorite(item),()->{
+            if(viewerCurrent(dialog,generation)&&toggleViewerFavorite(item))favoriteChanged[0]=true;
+        });
         activeViewer=dialog;activePhotoUri=uri.toString();
-        dialog.setOnDismissListener(d->{if(activeViewer==dialog){activeViewer=null;activePhotoUri="";}});
+        dialog.setOnDismissListener(d->{if(activeViewer==dialog){activeViewer=null;activePhotoUri="";refreshAfterViewerFavorites(generation,favoriteChanged[0]);}});
         dialog.show();
     }
     private void configureImageDecoder(ImageDecoder decoder,ImageDecoder.ImageInfo header,int[] original,boolean animated){
@@ -1637,7 +1662,7 @@ public final class MainActivity extends Activity {
         int selected=items.photoOrdinal(uri.toString());
         if(selected<0)return;
         final int[] index={selected},request={0};
-        final boolean[] switching={false};
+        final boolean[] switching={false},favoriteChanged={false};
         final String name=item.optString("name",tr(R.string.lumen_text_142));
         Dialog dialog=new Dialog(this,android.R.style.Theme_Material_NoActionBar_Fullscreen);
         FrameLayout body=new FrameLayout(this);body.setBackgroundColor(Color.BLACK);
@@ -1678,14 +1703,24 @@ public final class MainActivity extends Activity {
             ArrayList<JSONObject> one=new ArrayList<>();one.add(current);shareMedia(one);
         });toolbar.addView(sharePhoto,new LinearLayout.LayoutParams(dp(48),dp(48)));
         toolbar.addView(info,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        ImageButton favoriteButton=viewerButton(R.drawable.ic_lumen_favorite,tr(R.string.lumen_text_052),()->{});
+        Runnable refreshFavorite=()->{
+            JSONObject current=photos.get(index[0]);
+            LumenUi.favoriteButton(favoriteButton,organization.favorite(current),!switching[0]&&viewerFavoriteAvailable(current));
+        };
+        favoriteButton.setOnClickListener(w->{
+            if(!viewerCurrent(dialog,generation)||switching[0]||full.isPageAnimating())return;
+            if(toggleViewerFavorite(photos.get(index[0])))favoriteChanged[0]=true;
+            refreshFavorite.run();
+        });
         ImageButton fileActions=viewerButton(R.drawable.ic_lumen_more,tr(R.string.lumen_text_028),()->{});
-        fileActions.setOnClickListener(w->{if(viewerCurrent(dialog,generation)&&!switching[0]&&!full.isPageAnimating())openViewerFileActions(w,photos.get(index[0]));});
+        fileActions.setOnClickListener(w->{if(viewerCurrent(dialog,generation)&&!switching[0]&&!full.isPageAnimating())openViewerFileActions(w,photos.get(index[0]),()->{favoriteChanged[0]=true;refreshFavorite.run();});});
         toolbar.addView(fileActions,new LinearLayout.LayoutParams(dp(48),dp(48)));
         LinearLayout navigation=new LinearLayout(this);navigation.setGravity(Gravity.CENTER_VERTICAL);navigation.setBackgroundColor(0xb8000000);
         ImageButton previous=viewerButton(R.drawable.ic_lumen_back,tr(R.string.lumen_text_150),()->{});
         ImageButton next=viewerButton(R.drawable.ic_lumen_back,tr(R.string.lumen_text_151),()->{});next.setRotation(180f);
         TextView counter=new TextView(this);counter.setTextColor(Color.WHITE);counter.setGravity(Gravity.CENTER);counter.setTextSize(13);
-        navigation.addView(previous,new LinearLayout.LayoutParams(dp(48),dp(48)));navigation.addView(counter,new LinearLayout.LayoutParams(0,-2,1));navigation.addView(next,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        navigation.addView(previous,new LinearLayout.LayoutParams(dp(48),dp(48)));navigation.addView(counter,new LinearLayout.LayoutParams(0,-2,1));navigation.addView(next,new LinearLayout.LayoutParams(dp(48),dp(48)));navigation.addView(favoriteButton,new LinearLayout.LayoutParams(dp(48),dp(48)));
         body.addView(navigation,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
         details.bringToFront();
         body.addView(toolbar,new FrameLayout.LayoutParams(-1,-2,Gravity.TOP));
@@ -1720,7 +1755,7 @@ public final class MainActivity extends Activity {
         dialog.setContentView(body);activeViewer=dialog;activePhotoView=full;
         dialog.setOnDismissListener(d->{
             toolbar.animate().cancel();full.clearPhoto();
-            if(activeViewer==dialog){activeViewer=null;activePhotoView=null;activePhotoUri="";cancelViewerTask();}
+            if(activeViewer==dialog){activeViewer=null;activePhotoView=null;activePhotoUri="";cancelViewerTask();refreshAfterViewerFavorites(generation,favoriteChanged[0]);}
         });
         dialog.show();Window window=dialog.getWindow();
         if(window!=null){window.setLayout(-1,-1);window.setBackgroundDrawableResource(android.R.color.black);}
@@ -1731,7 +1766,7 @@ public final class MainActivity extends Activity {
             if(target<0||target>=photos.size())return;
             JSONObject current=photos.get(target);
             if(current==null){Toast.makeText(this,tr(R.string.lumen_text_156),Toast.LENGTH_SHORT).show();return;}
-            switching[0]=true;
+            switching[0]=true;refreshFavorite.run();
             Uri currentUri=Uri.parse(current.optString("uri"));
             final int serial=++request[0];
             cancelViewerTask();full.setPageLoading(true);animationButton.setVisibility(View.GONE);error.setVisibility(View.GONE);
@@ -1739,7 +1774,7 @@ public final class MainActivity extends Activity {
             loading.setVisibility(direction==0?View.VISIBLE:View.GONE);
             if(direction!=0)ui.postDelayed(()->{if(viewerCurrent(dialog,generation)&&serial==request[0]&&switching[0])loading.setVisibility(View.VISIBLE);},250);
             Runnable publishSelection=()->{
-                index[0]=target;activePhotoUri=currentUri.toString();switching[0]=false;full.setPageLoading(false);
+                index[0]=target;activePhotoUri=currentUri.toString();switching[0]=false;full.setPageLoading(false);refreshFavorite.run();
                 String currentName=current.optString("name",tr(R.string.lumen_text_142));
                 full.setContentDescription(currentName+tr(R.string.lumen_text_148));
                 heading.setText(currentName);subtitle.setText(tr(R.string.lumen_text_142));
@@ -1777,7 +1812,7 @@ public final class MainActivity extends Activity {
         };
         previous.setOnClickListener(v->loadPhoto.accept(-1));next.setOnClickListener(v->loadPhoto.accept(1));
         full.setPageListener(loadPhoto::accept);
-        loadPhoto.accept(0);
+        refreshFavorite.run();loadPhoto.accept(0);
     }
     @Override protected void onDestroy(){destroyed=true;copyCancelled=true;pendingRename=null;pendingMove=null;fileWorker.shutdownNow();if(copyDialog!=null){copyDialog.dismiss();copyDialog=null;}if(activeViewer!=null){activeViewer.dismiss();activeViewer=null;}if(timeline!=null)timeline.cancelMotion();ui.removeCallbacks(mediaChanged);if(scanSignal!=null)scanSignal.cancel();cancelCatalogTask(pendingScan);cancelCatalogTask(pendingQuery);cancelViewerTask();for(ThumbRequest request:new ArrayList<>(pendingThumbs.values()))request.cancel();pendingThumbs.clear();search.removeCallbacks(searchAction);catalogWorker.shutdownNow();viewerWorker.shutdownNow();thumbs.shutdownNow();if(bitmapSnapshot==null)cache.evictAll();super.onDestroy();}
 }

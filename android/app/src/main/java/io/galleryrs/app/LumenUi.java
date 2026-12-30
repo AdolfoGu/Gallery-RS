@@ -40,6 +40,13 @@ final class LumenUi {
         b.setMinimumWidth(dp(c,LumenPalette.TOUCH));b.setMinimumHeight(dp(c,LumenPalette.TOUCH));
         b.setContentDescription(description);b.setFocusable(true);b.setOnClickListener(v->action.run());return b;
     }
+    static void favoriteButton(ImageButton button,boolean selected,boolean enabled){
+        button.setImageResource(selected?R.drawable.ic_lumen_favorite_filled:R.drawable.ic_lumen_favorite);
+        button.setColorFilter(selected?LumenPalette.MEDIA_ACCENT:Color.WHITE);
+        button.setSelected(selected);button.setEnabled(enabled);button.setAlpha(enabled?1f:0.4f);
+        String label=button.getContext().getString(selected?R.string.lumen_text_053:R.string.lumen_text_052);
+        button.setContentDescription(label);button.setTooltipText(label);
+    }
     static TextView heading(Context c,String value,int color){
         TextView t=new TextView(c);t.setText(value);t.setTextSize(22);t.setTextColor(color);
         t.setSingleLine(true);t.setEllipsize(TextUtils.TruncateAt.END);t.setPadding(dp(c,4),0,0,0);
