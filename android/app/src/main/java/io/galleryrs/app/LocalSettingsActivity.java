@@ -89,7 +89,9 @@ public final class LocalSettingsActivity extends Activity {
         Map<String,Object> p=draft();
         boolean night=(getResources().getConfiguration().uiMode&android.content.res.Configuration.UI_MODE_NIGHT_MASK)==android.content.res.Configuration.UI_MODE_NIGHT_YES;
         appearancePreview.render(p,previewWide?720:360,previewWide,night);
-        previewDescription.setText(getString(R.string.lumen_rc6_preview_description,p.get("timeline_density"),p.get("vault_density"),
+        final int publicColumns=(Integer)p.get("timeline_density");
+        final int privateColumns=(Integer)p.get("vault_density");
+        previewDescription.setText(getString(R.string.lumen_rc6_preview_description,publicColumns,privateColumns,
             tr(LumenCustomization.sideNavigation((String)p.get("navigation_mode"),previewWide?720:360,previewWide)?R.string.lumen_rc6_side:R.string.lumen_rc6_bottom)));
         for(TextView control:new TextView[]{compactPreview,widePreview}){boolean active=control==widePreview?previewWide:!previewWide;control.setSelected(active);control.setTextColor(active?palette.accent:palette.foreground);control.setBackground(LumenUi.controlRipple(this,active?palette.selected:palette.surface,16,active?palette.accent:palette.controlOutline,palette.accent,palette.ripple));control.setEnabled(!busy);}
         boolean changed=dirty();draftStatus.setText(changed?R.string.lumen_rc6_unsaved:R.string.lumen_rc6_saved);
