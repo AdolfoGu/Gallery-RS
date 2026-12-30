@@ -106,3 +106,6 @@ Ampliación aprobada por el propietario: acción Establecer como fondo de pantal
 
 ### RC3.1 — Editor de fondos LUMEN (ajuste solicitado por el propietario)
 Sustituir el diálogo anterior por una pantalla nativa completa con LumenPalette/LumenUi, panel de vista previa proporcional a la pantalla, destinos Inicio/Bloqueo/Ambas, acciones de encuadre y botón Aplicar fijo. Ajuste mediante arrastre, pellizco, zoom 100–500 %, botones de dirección y restablecer; el modelo WallpaperCrop limita el recorte a los píxeles disponibles. Renderizar el mismo recorte que se entrega a WallpaperManager, sin modificar el original, sin permisos nuevos. Android/OEM aún puede escalar o adaptar el fondo. La edición no confirmada se descarta al salir/pausar, incluida la rotación. Validar en APK antes de fusionar RC3.
+
+### RC3.2 — Encuadre táctil directo
+El propietario solicita encuadrar directamente con la mano, no mediante controles. Se eliminan barra, botones +/- y flechas visibles; se amplía la vista previa. Arrastre con un dedo, zoom y desplazamiento simultáneo con dos dedos, continuidad al levantar un dedo. Conservar Restablecer, destinos y Aplicar; acciones equivalentes no visuales para TalkBack. Sin cambios en el recorte final, versión ni permisos. Pendiente validar APK.
