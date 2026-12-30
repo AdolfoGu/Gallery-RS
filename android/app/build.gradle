@@ -2,7 +2,7 @@ plugins { id 'com.android.application' }
 android {
     namespace 'io.galleryrs.app'
     compileSdk 35
-    defaultConfig { applicationId 'io.galleryrs.app'; minSdk 29; targetSdk 35; versionCode 68; versionName '0.9.0-rc3' }
+    defaultConfig { applicationId 'io.galleryrs.app'; minSdk 29; targetSdk 35; versionCode 69; versionName '0.9.0-rc4' }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 tasks.named('preBuild').configure {
@@ -18,4 +18,81 @@ dependencies {
     implementation 'androidx.media3:media3-exoplayer:1.6.1'
     implementation 'androidx.media3:media3-ui:1.6.1'
     implementation 'androidx.exifinterface:exifinterface:1.4.2'
+}
+
+
+// Explicit local audit: resolve real selected versions, not declared version ranges.
+tasks.register('galleryDependencyInventory') {
+    doLast {
+        def entries = [:]
+        def unresolved = []
+        def configs = [
+            debugRuntime: configurations.getByName('debugRuntimeClasspath'),
+            releaseRuntime: configurations.getByName('releaseRuntimeClasspath'),
+            buildTools: rootProject.buildscript.configurations.getByName('classpath')
+        ]
+        configs.each { scope, cfg ->
+            cfg.incoming.resolutionResult.allDependencies.each { dep ->
+                if (dep instanceof org.gradle.api.artifacts.result.UnresolvedDependencyResult) {
+                    unresolved.add([scope:scope, requested:dep.requested.displayName])
+                }
+            }
+            cfg.incoming.resolutionResult.allComponents.each { c ->
+                def id = c.id
+                if (id instanceof org.gradle.api.artifacts.component.ModuleComponentIdentifier) {
+                    def key = id.group + ':' + id.module + ':' + id.version
+                    if (!entries.containsKey(key)) {
+                        entries[key] = [name:id.group+':'+id.module, version:id.version, scopes:[], licenses:[], artifacts:[], pomStatus:'not checked', id:id]
+                    }
+                    if (!entries[key].scopes.contains(scope)) entries[key].scopes.add(scope)
+                }
+            }
+            cfg.incoming.artifacts.artifacts.each { artifact ->
+                def id = artifact.id.componentIdentifier
+                if (id instanceof org.gradle.api.artifacts.component.ModuleComponentIdentifier) {
+                    def entry = entries[id.group+':'+id.module+':'+id.version]
+                    if (entry != null) {
+                        def md = java.security.MessageDigest.getInstance('SHA-256')
+                        artifact.file.withInputStream { input ->
+                            byte[] buf = new byte[65536]
+                            int n
+                            while ((n = input.read(buf)) != -1) md.update(buf, 0, n)
+                        }
+                        def item = [file:artifact.file.name, sha256:md.digest().encodeHex().toString()]
+                        if (!entry.artifacts.contains(item)) entry.artifacts.add(item)
+                    }
+                }
+            }
+        }
+        // Resolve POMs using Gradle's own configured repositories/cache.
+        if (!entries.isEmpty()) {
+            def query = dependencies.createArtifactResolutionQuery()
+                .forComponents(entries.values().collect { it.id })
+                .withArtifacts(org.gradle.maven.MavenModule, org.gradle.maven.MavenPomArtifact)
+                .execute()
+            query.resolvedComponents.each { c ->
+                def id = c.id
+                def entry = entries[id.group+':'+id.module+':'+id.version]
+                if (entry != null) {
+                    entry.pomStatus = 'unavailable'
+                    c.getArtifacts(org.gradle.maven.MavenPomArtifact).each { p ->
+                        if (p instanceof org.gradle.api.artifacts.result.ResolvedArtifactResult) {
+                            try {
+                                // XmlSlurper rejects DOCTYPE by default; no external entity loading.
+                                def xml = new groovy.xml.XmlSlurper(false, false).parse(p.file)
+                                entry.licenses = xml.licenses.license.collect { [name:it.name.text(), url:it.url.text()] }
+                                entry.pomStatus = entry.licenses.isEmpty() ? 'no explicit license; inspect parent or artifact' : 'declared'
+                            } catch (Exception e) { entry.pomStatus = 'parse failed' }
+                        }
+                    }
+                }
+            }
+        }
+        if (!unresolved.isEmpty()) throw new GradleException('Unresolved dependencies in audit: '+unresolved)
+        def out = new File('/output/GRADLE-INVENTORY.json')
+        out.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson([
+            components:entries.sort().values().collect { e -> e.findAll { k,v -> k != 'id' } },
+            scopes:configs.keySet().toList()
+        ]))
+    }
 }

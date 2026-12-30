@@ -40,8 +40,12 @@ java -cp /tmp/gallery-java-tests io.galleryrs.app.LocalPreferenceRulesTest
   cargo test --release --locked performance_baseline -- --ignored --nocapture --test-threads=1 | tee /output/PERFORMANCE-RAW.txt
   python3 /work/scripts/performance_report.py /output/PERFORMANCE-RAW.txt /output/PERFORMANCE.csv
   cargo ndk -t arm64-v8a -t armeabi-v7a --platform 29 -o /work/android/app/src/main/jniLibs build --release --locked
+  cargo metadata --locked --format-version 1 > /tmp/gallery-cargo-metadata.json
 )
-gradle -p android --no-daemon :app:assembleDebug :app:lintDebug
+gradle -p android --no-daemon :app:assembleDebug :app:lintDebug :app:galleryDependencyInventory
+python3 -m unittest discover -s scripts -p 'test_dependency_audit.py'
+python3 scripts/dependency_audit.py /tmp/gallery-cargo-metadata.json /output/GRADLE-INVENTORY.json /output
+dpkg-query -W -f='${Package}\t${Version}\n' > /output/TOOLCHAIN-PACKAGES.tsv
 # Preserve warnings for the next audit, without disabling Lint.
 lint_report=android/app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt
 if [ -f "$lint_report" ]; then cp "$lint_report" /output/LINT-REPORT.txt; fi

@@ -141,3 +141,7 @@ RC1 reports supplied: 0 lint errors, 92 warnings. Optimize identified allocation
 
 ## v0.9.0 RC3
 RC2 reports supplied with source commit 958ff0a: 0 errors / 88 warnings, 11/12 median phases improved, 1k decode/catalog slower (repeat to assess variance). RC3 addresses backup exclusions, secure dialogs, strict import and checked vault security-state commits; EXIF migrates to pinned AndroidX 1.4.2. Audit remaining: `.private` records rely on app sandbox/device storage encryption, not app-level per-file encryption; migration requires separate design and recovery tests, not silently attempted. Cleaner consent is non-atomic; partial permission/observer race testing, EXIF metadata allowlist tests, biometric clock/lockout threat model and lifecycle tests remain. RC4 resolved dependency/licenses and vulnerability inventory; RC5 Android compatibility/i18n/accessibility, RC6 final fixes. No remote CI.
+
+
+## v0.9.0 RC4
+User authorized proceeding after RC3. Inventory exact selected Maven versions and Cargo all-target metadata, declared licenses and artifact hashes; optional OSV advisory lookup from local build only. Review actual results, missing licenses and required notices; inspect toolchain/SDK/cargo-ndk separately. No blanket clean scan or license clearance. Remaining RC5/RC6 and vault encryption decision from SECURITY.md.

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.0 RC4 — Dependency & License Audit (pending local inventory)
+
+- Add resolved Gradle runtime/build component inventory, artifact SHA-256, POM license evidence, Cargo metadata inventory, license CSV, Debian package list and optional OSV query with explicit incomplete status.
+- Local Docker build retains reports; tests cover OSV response handling, pagination and failure. No runtime dependencies or permission changes; no automatic version upgrades or remote CI.
+
 ## 0.9.0 RC3 — Privacy & Security (pending validation)
 
 - Explicit backup and device-transfer exclusions; secure media inspection, photo editor and cleaner confirmation windows.
