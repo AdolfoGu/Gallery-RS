@@ -52,6 +52,22 @@ final class SmartIndex {
             return thumbnails;
         }
         synchronized void dropThumbnails(){if(thumbnails!=null)thumbnails.evictAll();}
+        void adoptUnchangedThumbnails(Snapshot previous){
+            if(previous==null||!epoch.sameNamespace(previous.epoch))return;
+            Map<String,Bitmap> entries;
+            synchronized(previous){if(previous.thumbnails==null)return;entries=previous.thumbnails.snapshot();}
+            LruCache<String,Bitmap> target=thumbnails();int kept=0;
+            for(Map.Entry<String,Bitmap> entry:entries.entrySet()){
+                String key=entry.getKey();int last=key.lastIndexOf(':'),prior=last<=0?-1:key.lastIndexOf(':',last-1);
+                if(prior<=0)continue;
+                String uri=key.substring(0,prior);Live old=previous.live.get(uri),now=live.get(uri);
+                Bitmap b=entry.getValue();
+                if(old!=null&&now!=null&&old.generation==now.generation&&b!=null&&!b.isRecycled()){
+                    target.put(key,b);kept++;
+                }
+            }
+            Log.d("GalleryRSPerf","thumbs_reused="+kept+" bytes="+target.size());
+        }
         synchronized long thumbnailBytes(){return thumbnails==null?0:thumbnails.size();}
         synchronized PagedCatalog query(String request)throws Exception{
             PagedCatalog result=recentQueries.get(request);
@@ -188,7 +204,7 @@ final class SmartIndex {
                 Log.d("GalleryRSPerf","index_memory_hit=1 index_ms="+(SystemClock.elapsedRealtime()-start)+" reused="+live.size());
                 return warm;
             }
-            if(warm!=null)warm.dropThumbnails();warm=null;
+            Snapshot previous=warm;warm=null;
             File path=file(context);
             try(SQLiteDatabase db=SQLiteDatabase.openOrCreateDatabase(path,null)){
                 if(db.getVersion()!=0&&db.getVersion()!=SCHEMA)throw new IOException("Unsupported cache schema");
@@ -284,6 +300,8 @@ final class SmartIndex {
                 if(!epoch.same(new Epoch(context)))throw new ChangedDuringScan("MediaStore changed before publication");
                 Log.d("GalleryRSPerf","index_memory_hit=0 index_ms="+(SystemClock.elapsedRealtime()-start)+" reused="+(live.size()-fresh.size())+" refreshed="+fresh.size()+" removed="+removed);
                 Snapshot snapshot=new Snapshot(epoch,live,result);
+                snapshot.adoptUnchangedThumbnails(previous);
+                if(previous!=null)previous.dropThumbnails();
                 if(snapshot.count<=MAX_MEMORY_ROWS)warm=snapshot;
                 return snapshot;
             }
