@@ -264,7 +264,7 @@ public final class MainActivity extends Activity {
         selectionBar.setVisibility(selecting?View.VISIBLE:View.GONE);
         searchRow.setVisibility(!selecting&&searchVisible?View.VISIBLE:View.GONE);
         mediaFilter.setVisibility(!selecting?View.VISIBLE:View.GONE);
-        selectionTitle.setText(selectedUris.size()+tr(R.string.lumen_text_131));
+        selectionTitle.setText(getString(R.string.lumen_rc81_selected,selectedUris.size()));
         selectionShare.setEnabled(!selectedUris.isEmpty());selectionShare.setAlpha(selectedUris.isEmpty()?0.4f:1f);
         boolean canMutate=!selectedUris.isEmpty()&&!copying&&pendingRename==null&&pendingMove==null&&!pendingTrash;
         selectionActions.setEnabled(canMutate);
@@ -526,7 +526,7 @@ public final class MainActivity extends Activity {
         String extension=dot>0?oldName.substring(dot):"";
         EditText input=new EditText(this);input.setSingleLine(true);input.setText(dot>0?oldName.substring(0,dot):oldName);input.setSelectAllOnFocus(true);
         LinearLayout content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);content.setPadding(dp(20),dp(8),dp(20),0);content.addView(input);
-        if(!extension.isEmpty()){TextView label=new TextView(this);label.setText(tr(R.string.lumen_text_244)+extension);label.setTextColor(SECONDARY);content.addView(label);}
+        if(!extension.isEmpty()){TextView label=new TextView(this);label.setText(getString(R.string.lumen_rc81_extension,extension));label.setTextColor(SECONDARY);content.addView(label);}
         AlertDialog dialog=new AlertDialog.Builder(this).setTitle(tr(R.string.lumen_text_030)).setView(content).setNegativeButton(tr(R.string.lumen_text_044),null).setPositiveButton(tr(R.string.lumen_text_029),null).create();
         dialog.setOnShowListener(d->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
             String stem=input.getText().toString().trim();
@@ -652,7 +652,7 @@ public final class MainActivity extends Activity {
             if(move&&!volume.equals(item.optString("volume"))){Toast.makeText(this,"Elige archivos del mismo almacenamiento para moverlos.",Toast.LENGTH_LONG).show();return;}
         }
         final String root=hasImage?"Pictures/":"Movies/";
-        EditText input=new EditText(this);input.setSingleLine(true);input.setHint(tr(R.string.lumen_text_223));input.setText("Gallery RS");input.setSelectAllOnFocus(true);
+        EditText input=new EditText(this);input.setSingleLine(true);input.setHint(tr(R.string.lumen_text_223));input.setText(R.string.lumen_rc81_default_album);input.setSelectAllOnFocus(true);
         LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(dp(20),dp(8),dp(20),0);
         TextView note=new TextView(this);note.setText(getString(R.string.lumen_compat_destination,root,MediaStore.VOLUME_EXTERNAL_PRIMARY.equals(volume)?tr(R.string.lumen_compat_internal_storage):volume));note.setTextColor(FG);box.addView(note);box.addView(input);
         AlertDialog dialog=new AlertDialog.Builder(this).setTitle(tr(R.string.lumen_text_224)).setView(box).setNegativeButton(tr(R.string.lumen_text_044),null).setPositiveButton(tr(R.string.lumen_text_047),null).create();
@@ -825,13 +825,13 @@ public final class MainActivity extends Activity {
     }
     private void updateMediaFilter(){
         if(albumScreen){
-            String label=albumGroupLabels()[albumGroup];mediaFilter.setText(label+"  ▾");mediaFilter.setContentDescription(tr(R.string.lumen_text_002)+": "+label);
+            String label=albumGroupLabels()[albumGroup];mediaFilter.setText(getString(R.string.lumen_rc81_dropdown,label));mediaFilter.setContentDescription(tr(R.string.lumen_text_002)+": "+label);
             mediaFilter.setTextColor(albumGroup==0?FG:ACCENT);mediaFilter.setBackground(LumenUi.controlRipple(this,albumGroup==0?PANEL:SELECTED,16,albumGroup==0?lumen.controlOutline:lumen.accent,lumen.accent,lumen.ripple));return;
         }
         filterButton.setColorFilter(advancedActive()||!kind.isEmpty()?ACCENT:FG);
         String label="image".equals(kind)?tr(R.string.lumen_text_001):"video".equals(kind)?tr(R.string.lumen_text_005):tr(R.string.lumen_text_004);
         int activeCount=(dateFilter==0?0:1)+(sizeFilter==0?0:1)+(formatFilter==0?0:1);
-        mediaFilter.setText(label+(activeCount>0?" · "+activeCount:"")+"  ▾");mediaFilter.setContentDescription(tr(R.string.lumen_text_134)+label+(advancedActive()?tr(R.string.lumen_text_135):""));
+        mediaFilter.setText(activeCount>0?getString(R.string.lumen_rc81_dropdown_count,label,activeCount):getString(R.string.lumen_rc81_dropdown,label));mediaFilter.setContentDescription(tr(R.string.lumen_text_134)+label+(advancedActive()?tr(R.string.lumen_text_135):""));
         mediaFilter.setTextColor(kind.isEmpty()?FG:ACCENT);
         mediaFilter.setBackground(LumenUi.controlRipple(this,kind.isEmpty()?PANEL:SELECTED,16,kind.isEmpty()?lumen.controlOutline:lumen.accent,lumen.accent,lumen.ripple));
     }
@@ -842,7 +842,7 @@ public final class MainActivity extends Activity {
         items=PagedCatalog.empty();clearTimeline();clearTileImages(grid);
         ((BaseAdapter)grid.getAdapter()).notifyDataSetChanged();
         if(!access()){status.setText(tr(R.string.lumen_text_115));return;}
-        status.setText(tr(R.string.lumen_text_113)+accessLabel());
+        status.setText(getString(R.string.lumen_rc81_refresh,accessLabel()));
         renderCatalog(false);
     }
     private void chooseMediaKind(){
@@ -1221,7 +1221,7 @@ public final class MainActivity extends Activity {
             restorePhotoUri="";restorePosition=-1;restoreMedia=-1;resetAlbums();status.setText(tr(R.string.lumen_text_115));showLibraryState(tr(R.string.lumen_text_116),false);return;
         }
         final CancellationSignal signal=new CancellationSignal();scanSignal=signal;scanning=true;
-        status.setText(tr(R.string.lumen_text_112)+accessLabel());
+        status.setText(getString(R.string.lumen_rc81_loading,accessLabel()));
         showLibraryState(tr(R.string.lumen_text_111),true);
         pendingScan=catalogWorker.submit(()->{try{
             long started=SystemClock.elapsedRealtime();
@@ -1354,7 +1354,7 @@ public final class MainActivity extends Activity {
                 if(timelineMode()){timeline.cancelMotion();rebuildTimeline(restoreMedia);restoreMedia=-1;}
                 int count=showAlbums?albumCards.length():items.length();
                 if(!timelineMode()&&restorePosition>=0&&count>0){grid.setSelectionFromTop(Math.min(restorePosition,count-1),restoreTop);restorePosition=-1;}
-                status.setText(count+(showAlbums?tr(R.string.lumen_text_129):tr(R.string.lumen_text_128))+" · "+accessLabel()+(count==0?(rawCount==0?tr(R.string.lumen_text_121):tr(R.string.lumen_text_120)):"")+(access()&&!(photosAccess()&&videosAccess())?" · "+tr(R.string.lumen_rc2_manage_access):""));
+                status.setText(getString(R.string.lumen_rc81_status,getResources().getQuantityString(showAlbums?R.plurals.lumen_rc81_albums:R.plurals.lumen_rc81_files,count,count),accessLabel(),count==0?(rawCount==0?tr(R.string.lumen_text_121):tr(R.string.lumen_text_120)):"",access()&&!(photosAccess()&&videosAccess())?" · "+tr(R.string.lumen_rc2_manage_access):""));
                 boolean favoriteEmpty=count==0&&showFavorites&&text.trim().isEmpty()&&k.isEmpty()&&!advancedActive();
                 showLibraryState(count>0?null:favoriteEmpty?tr(R.string.lumen_text_109):showAlbums&&albumGroup==1?tr(R.string.lumen_rc2_empty_pinned):showAlbums&&albumGroup==2?tr(R.string.lumen_rc2_empty_other):rawCount==0?tr(R.string.lumen_text_117):tr(R.string.lumen_text_118),false,favoriteEmpty);
                 if(!restorePhotoUri.isEmpty()){
@@ -2077,7 +2077,7 @@ public final class MainActivity extends Activity {
                 full.setContentDescription(currentName+tr(R.string.lumen_text_148));
                 heading.setText(currentName);subtitle.setText(tr(R.string.lumen_text_142));
                 infoText.setText(photoDetails(current,0,0,-1));details.scrollTo(0,0);
-                counter.setText((target+1)+" / "+photos.size());
+                counter.setText(getString(R.string.lumen_rc81_counter,target+1,photos.size()));
                 previous.setEnabled(target>0);previous.setAlpha(target>0?1f:0.35f);
                 next.setEnabled(target+1<photos.size());next.setAlpha(target+1<photos.size()?1f:0.35f);
             };
@@ -2097,12 +2097,12 @@ public final class MainActivity extends Activity {
                         animationButton.setVisibility(animated?View.VISIBLE:View.GONE);
                         animationButton.setImageResource(R.drawable.ic_lumen_pause);animationButton.setContentDescription(tr(R.string.lumen_text_152));
                         String mode=animated?tr(R.string.lumen_text_154):staticFallback[0]?tr(R.string.lumen_text_155):"";
-                        subtitle.setText(original[0]+" × "+original[1]+" px"+(mode.isEmpty()?"":" · "+mode));
-                        infoText.setText(photoDetails(current,original[0],original[1],-1)+(mode.isEmpty()?"":"\n"+getString(R.string.lumen_compat_view_mode,mode)));
+                        String resolution=getString(R.string.lumen_rc81_pixels,original[0],original[1]);subtitle.setText(mode.isEmpty()?resolution:getString(R.string.lumen_rc81_detail_mode,resolution,mode));
+                        String description=photoDetails(current,original[0],original[1],-1);infoText.setText(mode.isEmpty()?description:getString(R.string.lumen_rc81_lines,description,getString(R.string.lumen_compat_view_mode,mode)));
                     });
                     if(Thread.currentThread().isInterrupted()||destroyed||!foreground||generation!=scanGeneration)return;
                     long bytes=localFileSize(currentUri);
-                    runOnUiThread(()->{if(viewerCurrent(dialog,generation)&&serial==request[0]){String mode=full.hasAnimation()?tr(R.string.lumen_text_154):staticFallback[0]?tr(R.string.lumen_text_155):"";infoText.setText(photoDetails(current,original[0],original[1],bytes)+(mode.isEmpty()?"":"\n"+getString(R.string.lumen_compat_view_mode,mode)));}});
+                    runOnUiThread(()->{if(viewerCurrent(dialog,generation)&&serial==request[0]){String mode=full.hasAnimation()?tr(R.string.lumen_text_154):staticFallback[0]?tr(R.string.lumen_text_155):"";String description=photoDetails(current,original[0],original[1],bytes);infoText.setText(mode.isEmpty()?description:getString(R.string.lumen_rc81_lines,description,getString(R.string.lumen_compat_view_mode,mode)));}});
                 }catch(Exception|OutOfMemoryError e){
                     runOnUiThread(()->{if(viewerCurrent(dialog,generation)&&serial==request[0]){
                         loading.setVisibility(View.GONE);publishSelection.run();full.clearPhoto();prefetchNeighbors.run();animationButton.setVisibility(View.GONE);error.setText(tr(R.string.lumen_text_157));error.setVisibility(View.VISIBLE);
