@@ -16,10 +16,18 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.util.function.BooleanSupplier;
 
-/** Preview-only editor. It does not own or write the source, and never persists edits. */
+/** Non-destructive editor with explicit copy export. */
 final class LumenPhotoEditor extends Dialog {
     private final Bitmap bitmap;
     private final android.net.Uri source;
+    private final MediaIdentity identity;
+    private final Runnable onSaved;
+    private final java.util.concurrent.ExecutorService exportWorker=java.util.concurrent.Executors.newSingleThreadExecutor();
+    private final java.util.concurrent.atomic.AtomicBoolean exportCancelled=new java.util.concurrent.atomic.AtomicBoolean();
+    private android.app.AlertDialog exportDialog;
+    private Button saveButton;
+    private boolean saving;
+    boolean isSaving(){return saving;}
     private PhotoMetadataPolicy.Mode metadataMode=PhotoMetadataPolicy.Mode.STRIP;
     private final java.util.concurrent.ExecutorService metadataWorker=java.util.concurrent.Executors.newSingleThreadExecutor();
     private java.util.concurrent.Future<?> metadataTask;
@@ -33,9 +41,9 @@ final class LumenPhotoEditor extends Dialog {
     private Button reset,ratioButton,previewButton;
     private boolean croppedPreview;
     private final int[] ratios={R.string.lumen_crop_free,R.string.lumen_crop_original,R.string.lumen_crop_square,R.string.lumen_crop_4_3,R.string.lumen_crop_3_4,R.string.lumen_crop_16_9,R.string.lumen_crop_9_16};
-    LumenPhotoEditor(Context context,Bitmap bitmap,android.net.Uri source,BooleanSupplier authorized){
+    LumenPhotoEditor(Context context,Bitmap bitmap,MediaIdentity identity,BooleanSupplier authorized,Runnable onSaved){
         super(context,android.R.style.Theme_Material_NoActionBar_Fullscreen);
-        this.bitmap=bitmap;this.source=source;this.authorized=authorized;
+        this.bitmap=bitmap;this.identity=identity;this.source=android.net.Uri.parse(identity.uri);this.authorized=authorized;this.onSaved=onSaved;
     }
     private int dp(float n){return LumenUi.dp(getContext(),n);}
     private String tr(int id){return getContext().getString(id);}
@@ -83,6 +91,9 @@ final class LumenPhotoEditor extends Dialog {
         LinearLayout cropActions=new LinearLayout(c);cropActions.setGravity(Gravity.CENTER);
         ratioButton=addAction(cropActions,R.string.lumen_crop_free,this::chooseRatio);
         previewButton=addAction(cropActions,R.string.lumen_crop_show,()->{croppedPreview=!croppedPreview;preview.showCropped(croppedPreview);});
+        LinearLayout saveRow=new LinearLayout(c);
+        saveButton=addAction(saveRow,R.string.lumen_export_save,this::chooseExport);
+        controls.addView(saveRow,new LinearLayout.LayoutParams(-1,-2));
         controls.addView(cropActions,new LinearLayout.LayoutParams(-1,-2));
         LinearLayout rotations=new LinearLayout(c);rotations.setGravity(Gravity.CENTER);
         addAction(rotations,R.string.lumen_editor_left,()->{transform.rotateLeft();crop.rotateLeft();});
@@ -106,9 +117,53 @@ final class LumenPhotoEditor extends Dialog {
     private Button addAction(LinearLayout row,int label,Runnable action){
         Button b=new Button(getContext());b.setAllCaps(false);b.setText(label);b.setMinHeight(dp(48));b.setOnClickListener(v->{
             if(!authorized.getAsBoolean()){dismiss();return;}
+            if(saving)return;
             action.run();updatePreview();
         });
         row.addView(b,new LinearLayout.LayoutParams(0,-2,1));return b;
+    }
+    private void chooseExport(){
+        if(stopped||saving||!authorized.getAsBoolean())return;
+        String[] choices={tr(R.string.lumen_export_jpeg),tr(R.string.lumen_export_png)};
+        String detail=tr(R.string.lumen_export_note)+"\n\n"+tr(R.string.lumen_exif_policy)+": "+tr(metadataMode==PhotoMetadataPolicy.Mode.STRIP?R.string.lumen_exif_strip:R.string.lumen_exif_keep);
+        android.app.AlertDialog format=new android.app.AlertDialog.Builder(getContext()).setTitle(R.string.lumen_export_save)
+            .setItems(choices,(d,i)->confirmExport(i==1,detail)).setNegativeButton(R.string.lumen_text_044,null).create();
+        exportDialog=format;format.setOnDismissListener(d->{if(exportDialog==format)exportDialog=null;});format.show();
+    }
+    private void confirmExport(boolean png,String detail){
+        if(stopped||saving||!authorized.getAsBoolean())return;
+        android.app.AlertDialog confirm=new android.app.AlertDialog.Builder(getContext()).setTitle(png?R.string.lumen_export_png:R.string.lumen_export_jpeg)
+            .setMessage(detail+(png?"\n\n"+tr(R.string.lumen_export_png_strip):""))
+            .setNegativeButton(R.string.lumen_text_044,null).setPositiveButton(R.string.lumen_export_save,(d,w)->startExport(png)).create();
+        exportDialog=confirm;confirm.setOnDismissListener(d->{if(exportDialog==confirm)exportDialog=null;});confirm.show();
+    }
+    private void startExport(boolean png){
+        if(stopped||saving||!authorized.getAsBoolean())return;
+        final int[] axes=transform.axes();final double[] rect=crop.rect();
+        final int pw=bitmap.getWidth(),ph=bitmap.getHeight();
+        final PhotoMetadataPolicy.Mode mode=png?PhotoMetadataPolicy.Mode.STRIP:metadataMode;
+        final android.content.ContentResolver resolver=getContext().getContentResolver();
+        saving=true;exportCancelled.set(false);saveButton.setEnabled(false);
+        android.app.ProgressDialog progress=new android.app.ProgressDialog(getContext());
+        progress.setMessage(tr(R.string.lumen_export_progress));progress.setIndeterminate(true);progress.setCancelable(false);
+        progress.setButton(android.app.DialogInterface.BUTTON_NEGATIVE,tr(R.string.lumen_text_044),(d,w)->exportCancelled.set(true));
+        progress.show();exportDialog=progress;
+        exportWorker.submit(()->{
+            int result;
+            try{LumenPhotoExport.save(resolver,identity,axes,rect,pw,ph,png,mode,exportCancelled);result=R.string.lumen_export_success;}
+            catch(LumenPhotoExport.TooLarge|OutOfMemoryError e){result=R.string.lumen_export_large;}
+            catch(LumenPhotoExport.PublicationUncertain e){result=R.string.lumen_export_uncertain;}
+            catch(Exception e){result=exportCancelled.get()?R.string.lumen_export_cancelled:R.string.lumen_export_failed;}
+            final int message=result;
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(()->{
+                if(stopped)return;
+                saving=false;if(exportDialog==progress)exportDialog=null;progress.dismiss();
+                if(!authorized.getAsBoolean()){dismiss();return;}
+                saveButton.setEnabled(true);
+                android.widget.Toast.makeText(getContext(),message,android.widget.Toast.LENGTH_LONG).show();
+                if(message==R.string.lumen_export_success){dismiss();onSaved.run();}
+            });
+        });
     }
     private void chooseRatio(){
         String[] labels=new String[ratios.length];for(int i=0;i<labels.length;i++)labels[i]=tr(ratios[i]);
@@ -121,7 +176,7 @@ final class LumenPhotoEditor extends Dialog {
         ratioDialog=dialog;dialog.setOnDismissListener(d->{if(ratioDialog==dialog)ratioDialog=null;});dialog.show();
     }
     private void chooseMetadataPolicy(){
-        if(stopped||!authorized.getAsBoolean())return;
+        if(stopped||saving||!authorized.getAsBoolean())return;
         String[] labels={tr(R.string.lumen_exif_strip),tr(R.string.lumen_exif_keep)};
         android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(getContext())
             .setTitle(R.string.lumen_exif_policy).setSingleChoiceItems(labels,metadataMode.ordinal(),(d,i)->{
@@ -131,7 +186,7 @@ final class LumenPhotoEditor extends Dialog {
         metadataDialog=dialog;dialog.setOnDismissListener(d->{if(metadataDialog==dialog)metadataDialog=null;});dialog.show();
     }
     private void showMetadata(){
-        if(stopped||!authorized.getAsBoolean()||metadataDialog!=null)return;
+        if(stopped||saving||!authorized.getAsBoolean()||metadataDialog!=null)return;
         TextView text=new TextView(getContext());text.setTextSize(15);text.setPadding(dp(20),dp(12),dp(20),dp(12));
         text.setText(R.string.lumen_exif_loading);
         android.widget.ScrollView scroll=new android.widget.ScrollView(getContext());scroll.addView(text);
@@ -176,7 +231,8 @@ final class LumenPhotoEditor extends Dialog {
         updateControls();if(preview!=null)preview.invalidate();
     }
     @Override protected void onStop(){
-        stopped=true;
+        stopped=true;exportCancelled.set(true);exportWorker.shutdownNow();
+        if(exportDialog!=null){exportDialog.dismiss();exportDialog=null;}
         if(metadataTask!=null){metadataTask.cancel(true);metadataTask=null;}
         if(metadataDialog!=null){metadataDialog.dismiss();metadataDialog=null;}
         metadataWorker.shutdownNow();metadata=null;metadataMode=PhotoMetadataPolicy.Mode.STRIP;

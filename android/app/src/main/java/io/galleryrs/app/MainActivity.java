@@ -153,7 +153,12 @@ public final class MainActivity extends Activity {
     private void cancelViewerTask(){if(pendingViewer!=null){pendingViewer.cancel(true);if(pendingViewer instanceof Runnable)viewerWorker.remove((Runnable)pendingViewer);pendingViewer=null;}}
     private boolean observerRegistered=false;
     private final Handler ui=new Handler(Looper.getMainLooper());
-    private final Runnable mediaChanged=()->scan("observer");
+    private final Runnable mediaChanged=this::refreshObservedMedia;
+    private void refreshObservedMedia(){
+        if(!foreground||destroyed)return;
+        if(activePhotoEditor!=null&&activePhotoEditor.isSaving()){ui.postDelayed(mediaChanged,450);return;}
+        scan("observer");
+    }
     private final ContentObserver observer=new ContentObserver(ui){
         @Override public void onChange(boolean selfChange, Uri uri){
             if(!foreground||destroyed)return;
@@ -1734,7 +1739,10 @@ public final class MainActivity extends Activity {
             final String source=current.optString("uri");
             Bitmap bitmap=((BitmapDrawable)full.getDrawable()).getBitmap();
             if(bitmap==null||bitmap.isRecycled())return;
-            LumenPhotoEditor editor=new LumenPhotoEditor(this,bitmap,Uri.parse(source),()->viewerCurrent(dialog,generation)&&access()&&source.equals(activePhotoUri));
+            LumenPhotoEditor editor=new LumenPhotoEditor(this,bitmap,MediaFileOps.snapshot(current),()->viewerCurrent(dialog,generation)&&access()&&source.equals(activePhotoUri),()->{
+                if(!foreground||destroyed)return;
+                ui.removeCallbacks(mediaChanged);scan("edited_copy");
+            });
             activePhotoEditor=editor;editor.setOnDismissListener(d->{if(activePhotoEditor==editor)activePhotoEditor=null;});editor.show();
         });
         ImageButton fileActions=viewerButton(R.drawable.ic_lumen_more,tr(R.string.lumen_text_028),()->{});

@@ -94,3 +94,7 @@ Information icon in editor header opens read-only metadata dialog, asynchronous 
 
 ## 0.6 RC3.1 — Metadata Recovery
 Information icon in public photo/video viewer opens secure-lifecycle read-only inspector. Source sections: current MediaStore row, WhatsApp filename/folder evidence, image header and EXIF or video container and track formats. Date-only filename evidence never becomes exact capture/message timestamp. Missing data omitted or flagged; GPS presence only. No filesystem traversal, chats, raw location, writes, or automatic timeline changes. Existing editor's RC3 copy policy remains independent.
+
+
+## 0.6 RC4 — Save Edited Copy
+Explicit export in editor with format confirmation. JPEG 95 or PNG lossless, new MediaStore pending row, full source-resolution decode within conservative memory guard, normalized crop converted to integer pixel bounds and exact orthogonal transform, no overwrite. JPEG allowlist re-encoded only, PNG strips source metadata. Verify dimensions/MIME/selected JPEG tag presence and source identity before publish; no automatic date correction.

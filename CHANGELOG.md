@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0 RC4 — Save Edited Copy (pending validation)
+
+- Explicit full-resolution JPEG/PNG crop and transform export to new pending MediaStore image; bounded memory, no silent downsampling.
+- JPEG camera/date allowlist or strip; PNG strips source metadata. Verify encoded bounds, MIME, JPEG tags and source identity before publication. Cancel and clean pending rows where possible.
+- Date recovery deferred; RC3/RC3.1 included. Local JVM geometry test; no remote CI.
+
 ## 0.6.0 RC3.1 — LUMEN Metadata Recovery (pending validation)
 
 - Read public media metadata on demand from photo/video viewer information action, with fresh MediaStore identity, image header/EXIF and video container/track metadata.

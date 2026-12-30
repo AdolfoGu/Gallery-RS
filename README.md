@@ -2,7 +2,7 @@
 
 Galería Android ligera, local y de código abierto con núcleo Rust y puente Java/JNI para MediaStore. Sin cuentas, backend, publicidad ni permiso INTERNET. Proyecto independiente de QuickPic, licencia MIT.
 
-**Estado:** v0.6.0 RC3.1 — LUMEN Metadata Recovery, rama de validación basada en RC3 EXIF. Main permanece RC2 hasta autorización/validación.
+**Estado:** v0.6.0 RC4 — LUMEN Save Edited Copy, rama de validación basada en RC3/RC3.1. Main permanece RC2.
 
 
 ## Cierre interno v0.4.0 — Smart Organization
@@ -165,3 +165,7 @@ Botón información en editor de fotos estáticas: lectura asíncrona EXIF con a
 
 ## v0.6.0 RC3.1 — Metadata Recovery
 Inspector de lectura bajo demanda desde información de visor público de foto/video. MediaStore fresco (identidad, nombre, MIME, carpeta, tamaño, dimensiones, fechas indexada/alta/modificación), cabecera de imagen sin decodificar píxeles, EXIF ampliado (software, digitalización, fecha EXIF, offset, flash, balance, exposición, color), contenedor de video y pistas mediante MediaMetadataRetriever/MediaExtractor (fecha declarada, duración, bitrate, rotación, FPS, fotogramas, códecs, audio). GPS solo visibilidad, no coordenadas. Detecta patrones de nombre Android IMG/VID-YYYYMMDD-WA#### y WhatsApp Image/Video YYYY-MM-DD de exportación, y carpetas WhatsApp/Business. Fecha del nombre inferida, no captura ni mensaje ni hora, no se inventa timestamp. No cambia orden, archivos o EXIF, no chats ni acceso privado; no nuevos permisos/dependencias. Lectura parcial si formatos/Android restringen datos. RC3 política de exportación se conserva. RC4 exportación sigue pendiente. Prueba JVM de detección de nombres y fechas agregada; Docker/teléfono pendientes.
+
+
+## v0.6.0 RC4 — Save Edited Copy
+Guardar copia explícita JPEG calidad 95 (fondo blanco si transparencia) o PNG sin pérdida, en Pictures/Gallery RS Edited con UUID. Decodificación de origen, transformación y recorte en píxeles, sin reducción silenciosa; límite de 24 MP y presupuesto dinámico de memoria (puede ser inferior). PNG elimina metadatos de origen; JPEG aplica política de quitar metadatos o lista de cámara/fecha sin GPS. MediaStore IS_PENDING, verificación de dimensiones, formato y presencia/ausencia de etiquetas JPEG, revalidación de identidad antes de publicación. Cancelación/segundo plano limpia fila pendiente cuando posible; publicación incierta se informa sin borrar una copia posiblemente publicada. No se modifica el original. Recuperación individual/por lotes de fechas diferida. RC3/RC3.1 incluidas sin validación separada; Docker y dispositivo pendientes.

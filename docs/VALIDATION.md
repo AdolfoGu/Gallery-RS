@@ -254,3 +254,7 @@ RC2 integrated after user confirmation to proceed. Run Docker including PhotoMet
 
 ## 0.6 RC3.1 — Metadata Recovery
 Run local Docker including WhatsAppMediaNameTest and RC3 tests. Test genuine WhatsApp JPEG/MP4, document/original EXIF, business path, renamed files, invalid filename date, exported filename, ordinary camera photo, no EXIF, video without date or frame rate, corrupt/unsupported, partial/revoked permissions, rotation/background and ES/EN. Compare visible source dates with independent metadata tool; distinguish inferred filename date from capture. Confirm source bytes unchanged and no automatic timeline changes. No actual sample files or Android build tested here. RC3 EXIF validation also pending; no remote CI.
+
+
+## 0.6 RC4 — Save Edited Copy
+Run local Docker including PhotoExportPlanTest and earlier RC3/RC3.1 tests. Test JPEG/PNG, EXIF orientation 1–8, crop edges, rotation/flip, transparency, source SHA-256 unchanged, exact output dimensions and visually decoded output, GPS absent with both policies, allowed JPEG tags, no unsupported tags, name uniqueness, multiple copies, low memory, cancellation, background, permission loss, low storage, provider failures and pending row cleanup. Check Android 10+ and selected access, observer refresh and Gallery RS Edited album. No APK/device tests executed here; actual export metadata and full pixel verification pending. No CI.

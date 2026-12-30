@@ -268,7 +268,7 @@
     <string name="lumen_editor_vertical">Flip vertically</string>
     <string name="lumen_editor_reset">Reset</string>
     <string name="lumen_editor_close">Close editor</string>
-    <string name="lumen_crop_hint">Drag the frame or its corners. Preview only; the original is not saved over or modified.</string>
+    <string name="lumen_crop_hint">Drag the frame or its corners. Save a copy when finished.</string>
     <string name="lumen_crop_frame">Photo crop frame</string>
     <string name="lumen_crop_ratio">Crop aspect ratio</string>
     <string name="lumen_crop_free">Free</string>
@@ -281,7 +281,7 @@
     <string name="lumen_crop_show">Preview crop</string>
     <string name="lumen_crop_adjust">Adjust crop</string>
     <string name="lumen_exif_title">EXIF information</string>
-    <string name="lumen_exif_policy">Metadata for future copy</string>
+    <string name="lumen_exif_policy">Copy metadata</string>
     <string name="lumen_exif_strip">Do not retain source metadata (recommended)</string>
     <string name="lumen_exif_keep">Keep date and camera data, without GPS</string>
     <string name="lumen_exif_loading">Reading metadata…</string>
@@ -300,7 +300,7 @@
     <string name="lumen_exif_gps">GPS location</string>
     <string name="lumen_exif_gps_visible">Visible tags (coordinates hidden)</string>
     <string name="lumen_exif_gps_unknown">Not visible: absent or restricted by Android</string>
-    <string name="lumen_exif_privacy">Read only. Android may hide metadata. The policy will apply when saving copies in RC4; the original is unchanged.</string>
+    <string name="lumen_exif_privacy">Read only. Android may hide metadata. The policy applies when saving copies; the original is unchanged.</string>
     <string name="lumen_recovery_title">File metadata</string>
     <string name="lumen_recovery_unavailable">The file changed, is unavailable or could not be inspected. Refresh the gallery.</string>
     <string name="lumen_recovery_android">ANDROID CATALOG</string>
@@ -345,4 +345,15 @@
     <string name="lumen_recovery_sample_rate">Sample rate</string>
     <string name="lumen_recovery_channels">Audio channels</string>
     <string name="lumen_recovery_privacy">Read only. Data may be absent, hidden or modified. Chats are not accessed and no dates or metadata are written.</string>
+    <string name="lumen_export_save">Save copy</string>
+    <string name="lumen_export_jpeg">JPEG · quality 95</string>
+    <string name="lumen_export_png">PNG · lossless</string>
+    <string name="lumen_export_note">Saved in Pictures/Gallery RS Edited at source resolution with the crop applied. JPEG uses a white background for transparency. The original is not overwritten.</string>
+    <string name="lumen_export_png_strip">PNG will not retain source metadata.</string>
+    <string name="lumen_export_progress">Saving copy…</string>
+    <string name="lumen_export_success">Copy saved in Gallery RS Edited.</string>
+    <string name="lumen_export_large">Image exceeds the safe memory limit. No reduced copy was saved.</string>
+    <string name="lumen_export_uncertain">Publication could not be confirmed. Check Gallery RS Edited before saving again.</string>
+    <string name="lumen_export_failed">Could not save the copy. The original was not modified.</string>
+    <string name="lumen_export_cancelled">Export canceled.</string>
 </resources>
