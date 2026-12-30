@@ -1839,6 +1839,12 @@ public final class MainActivity extends Activity {
             (decoder,header,source)->configureImageDecoder(decoder,header,original,false));
         return new BitmapDrawable(getResources(),bitmap);
     }
+    private Bitmap cachedPhotoPreview(JSONObject item){
+        if(item==null)return null;
+        String prefix=item.optString("uri")+":"+item.optLong("modified")+":";
+        for(int size:new int[]{640,384,240}){Bitmap b=cache.get(prefix+size);if(b!=null&&!b.isRecycled())return b;}
+        return null;
+    }
     private void open(JSONObject item){
         if(!foreground||!access()||!publishedScope.equals(accessSnapshot())){scan();return;}
         final int generation=scanGeneration;
@@ -1849,6 +1855,10 @@ public final class MainActivity extends Activity {
         int selected=items.photoOrdinal(uri.toString());
         if(selected<0)return;
         final int[] index={selected},request={0};
+        final android.util.LruCache<Integer,Bitmap> neighborCache=new android.util.LruCache<Integer,Bitmap>(12*1024*1024){@Override protected int sizeOf(Integer key,Bitmap b){return b.getAllocationByteCount();}};
+        final ThreadPoolExecutor prefetch=new ThreadPoolExecutor(1,1,0,TimeUnit.SECONDS,new LinkedBlockingQueue<>());
+        final ArrayList<Future<?>> prefetchTasks=new ArrayList<>();
+        final int[] prefetchSerial={0};
         final boolean[] switching={false},favoriteChanged={false},editable={false};
         final String name=item.optString("name",tr(R.string.lumen_text_142));
         Dialog dialog=new Dialog(this,android.R.style.Theme_Material_NoActionBar_Fullscreen);
@@ -1857,6 +1867,31 @@ public final class MainActivity extends Activity {
         body.addView(full,new FrameLayout.LayoutParams(-1,-1));
         ImageView outgoing=new ImageView(this);outgoing.setScaleType(ImageView.ScaleType.MATRIX);outgoing.setBackgroundColor(Color.BLACK);outgoing.setVisibility(View.GONE);outgoing.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);body.addView(outgoing,new FrameLayout.LayoutParams(-1,-1));
         full.setOutgoingView(outgoing);
+        full.setNeighbors(new ZoomPhotoView.Neighbors(){
+            public boolean exists(int direction){int i=index[0]+direction;return i>=0&&i<photos.size();}
+            public Bitmap preview(int direction){return neighborCache.get(index[0]+direction);}
+        });
+        final Runnable prefetchNeighbors=()->{
+            int serial=++prefetchSerial[0],center=index[0];
+            for(Future<?> task:prefetchTasks)task.cancel(true);prefetchTasks.clear();prefetch.getQueue().clear();
+            for(Integer key:new ArrayList<>(neighborCache.snapshot().keySet()))if(Math.abs(key-center)>2)neighborCache.remove(key);
+            for(int delta:new int[]{1,-1,2,-2}){
+                int at=center+delta;if(at<0||at>=photos.size()||neighborCache.get(at)!=null)continue;
+                JSONObject row=photos.get(at);if(row==null)continue;final Uri target=Uri.parse(row.optString("uri"));
+                prefetchTasks.add(prefetch.submit(()->{
+                    try{
+                        if(Thread.currentThread().isInterrupted()||destroyed||!foreground||generation!=scanGeneration)return;
+                        Bitmap b=ImageDecoder.decodeBitmap(ImageDecoder.createSource(getContentResolver(),target),(decoder,header,source)->{
+                            int w=header.getSize().getWidth(),h=header.getSize().getHeight();
+                            double factor=Math.min(1d,Math.min(1280d/Math.max(w,h),Math.sqrt(800000d/((double)w*h))));
+                            decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);decoder.setTargetSize(Math.max(1,(int)(w*factor)),Math.max(1,(int)(h*factor)));
+                        });
+                        if(Thread.currentThread().isInterrupted()){b.recycle();return;}
+                        ui.post(()->{if(viewerCurrent(dialog,generation)&&prefetchSerial[0]==serial)neighborCache.put(at,b);else b.recycle();});
+                    }catch(Exception|OutOfMemoryError ignored){}
+                }));
+            }
+        };
         ProgressBar loading=new ProgressBar(this);loading.setContentDescription(tr(R.string.lumen_text_144));
         body.addView(loading,new FrameLayout.LayoutParams(dp(36),dp(36),Gravity.CENTER));
         TextView error=new TextView(this);error.setTextColor(0xffeef1f8);error.setTextSize(16);error.setGravity(Gravity.CENTER);error.setPadding(dp(24),dp(12),dp(24),dp(12));error.setVisibility(View.GONE);
@@ -1957,6 +1992,7 @@ public final class MainActivity extends Activity {
         });
         dialog.setContentView(body);activeViewer=dialog;activePhotoView=full;
         dialog.setOnDismissListener(d->{
+            ++prefetchSerial[0];for(Future<?> task:prefetchTasks)task.cancel(true);prefetchTasks.clear();prefetch.shutdownNow();neighborCache.evictAll();
             closeInspector();closeWallpaper();closePhotoEditor();toolbar.animate().cancel();full.clearPhoto();
             if(activeViewer==dialog){activeViewer=null;activePhotoView=null;activePhotoUri="";cancelViewerTask();refreshAfterViewerFavorites(generation,favoriteChanged[0]);}
         });
@@ -1964,18 +2000,22 @@ public final class MainActivity extends Activity {
         if(window!=null){window.setLayout(-1,-1);window.setBackgroundDrawableResource(android.R.color.black);}
         immersiveViewer(window);body.requestApplyInsets();
         final java.util.function.IntConsumer loadPhoto=direction->{
-            if(!viewerCurrent(dialog,generation)||switching[0]||full.isPageAnimating())return;
+            if(!viewerCurrent(dialog,generation)||switching[0]||full.isPageAnimating()){full.rejectPage();return;}
             int target=index[0]+direction;
-            if(target<0||target>=photos.size())return;
+            if(target<0||target>=photos.size()){full.rejectPage();return;}
             JSONObject current=photos.get(target);
-            if(current==null){Toast.makeText(this,tr(R.string.lumen_text_156),Toast.LENGTH_SHORT).show();return;}
+            if(current==null){full.rejectPage();Toast.makeText(this,tr(R.string.lumen_text_156),Toast.LENGTH_SHORT).show();return;}
             switching[0]=true;editable[0]=false;editPhoto.setEnabled(false);editPhoto.setAlpha(0.4f);refreshFavorite.run();
             Uri currentUri=Uri.parse(current.optString("uri"));
             final int serial=++request[0];
             cancelViewerTask();full.setPageLoading(true);animationButton.setVisibility(View.GONE);error.setVisibility(View.GONE);
             previous.setEnabled(false);next.setEnabled(false);
-            loading.setVisibility(direction==0?View.VISIBLE:View.GONE);
-            if(direction!=0)ui.postDelayed(()->{if(viewerCurrent(dialog,generation)&&serial==request[0]&&switching[0])loading.setVisibility(View.VISIBLE);},250);
+            Bitmap previewBitmap=neighborCache.get(target);
+            if(previewBitmap==null&&direction==0)previewBitmap=cachedPhotoPreview(current);
+            final boolean hasPreview=previewBitmap!=null;
+            if(hasPreview)full.showMedia(new BitmapDrawable(getResources(),previewBitmap),direction);
+            loading.setVisibility(direction==0&&!hasPreview?View.VISIBLE:View.GONE);
+            if(direction!=0&&!hasPreview)ui.postDelayed(()->{if(viewerCurrent(dialog,generation)&&serial==request[0]&&switching[0])loading.setVisibility(View.VISIBLE);},250);
             Runnable publishSelection=()->{
                 index[0]=target;activePhotoUri=currentUri.toString();switching[0]=false;full.setPageLoading(false);refreshFavorite.run();
                 String currentName=current.optString("name",tr(R.string.lumen_text_142));
@@ -1995,7 +2035,7 @@ public final class MainActivity extends Activity {
                     if(Thread.currentThread().isInterrupted())return;
                     runOnUiThread(()->{
                         if(!viewerCurrent(dialog,generation)||serial!=request[0])return;
-                        loading.setVisibility(View.GONE);publishSelection.run();full.showMedia(decoded,direction);
+                        loading.setVisibility(View.GONE);publishSelection.run();if(hasPreview)full.refineMedia(decoded);else full.showMedia(decoded,direction);prefetchNeighbors.run();
                         boolean animated=full.hasAnimation();
                         editable[0]=!animated&&!staticFallback[0]&&decoded instanceof BitmapDrawable;
                         editPhoto.setEnabled(editable[0]);editPhoto.setAlpha(editable[0]?1f:0.4f);
@@ -2010,7 +2050,7 @@ public final class MainActivity extends Activity {
                     runOnUiThread(()->{if(viewerCurrent(dialog,generation)&&serial==request[0]){String mode=full.hasAnimation()?tr(R.string.lumen_text_154):staticFallback[0]?tr(R.string.lumen_text_155):"";infoText.setText(photoDetails(current,original[0],original[1],bytes)+(mode.isEmpty()?"":"\n"+getString(R.string.lumen_compat_view_mode,mode)));}});
                 }catch(Exception|OutOfMemoryError e){
                     runOnUiThread(()->{if(viewerCurrent(dialog,generation)&&serial==request[0]){
-                        loading.setVisibility(View.GONE);publishSelection.run();full.clearPhoto();animationButton.setVisibility(View.GONE);error.setText(tr(R.string.lumen_text_157));error.setVisibility(View.VISIBLE);
+                        loading.setVisibility(View.GONE);publishSelection.run();full.clearPhoto();prefetchNeighbors.run();animationButton.setVisibility(View.GONE);error.setText(tr(R.string.lumen_text_157));error.setVisibility(View.VISIBLE);
                     }});
                 }
             });
