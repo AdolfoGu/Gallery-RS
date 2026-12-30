@@ -148,8 +148,7 @@ final class LumenCleanerDialog extends Dialog {
                         if(!currentOperation(token)||!busy)return;
                         progress.setIndeterminate(total<=0);
                         if(total>0){progress.setMax(total);progress.setProgress(done);}
-                        status.setText(tr(phase>1?R.string.experience_matching:R.string.experience_listing)
-                                +" · "+fmt(R.string.lumen_cleaner_progress,done,total));
+                        status.setText(fmt(R.string.lumen_rc81_detail_mode,tr(phase>1?R.string.experience_matching:R.string.experience_listing),fmt(R.string.lumen_cleaner_progress,done,total)));
                     });
                 });
                 ui.post(()->{
@@ -292,7 +291,7 @@ final class LumenCleanerDialog extends Dialog {
                 CheckBox box=new CheckBox(getContext());box.setButtonTintList(android.content.res.ColorStateList.valueOf(palette.accent));box.setMinWidth(dp(48));box.setMinHeight(dp(48));item.addView(box);
                 holder=new Holder(thumb,title,detail,box);item.setTag(holder);convert=item;
             }else holder=(Holder)convert.getTag();
-            CleanerScan.Entry e=row.entry;holder.title.setText(e.identity.name);holder.detail.setText(bytes(e.identity.size)+" · "+e.identity.mime+"\n"+e.identity.path+(e.group.isEmpty()?"":"\n"+tr(selected.containsKey(e.uri())?R.string.lumen_rc5_remove_copy:R.string.lumen_rc5_keep_copy))+(favorites.contains(OrganizationStore.key(e.item))?" · "+tr(R.string.lumen_cleaner_bulk_favorite):""));
+            CleanerScan.Entry e=row.entry;holder.title.setText(e.identity.name);holder.detail.setText(fmt(R.string.lumen_rc81_cleaner_detail,bytes(e.identity.size),e.identity.mime,e.identity.path,(e.group.isEmpty()?"":"\n"+tr(selected.containsKey(e.uri())?R.string.lumen_rc5_remove_copy:R.string.lumen_rc5_keep_copy)),(favorites.contains(OrganizationStore.key(e.item))?" · "+tr(R.string.lumen_cleaner_bulk_favorite):"")));
             holder.box.setOnCheckedChangeListener(null);holder.box.setChecked(selected.containsKey(e.uri()));holder.box.setEnabled(!busy&&Build.VERSION.SDK_INT>=30);holder.box.setContentDescription(e.identity.name+", "+tr(selected.containsKey(e.uri())?R.string.lumen_rc5_remove_copy:R.string.lumen_rc5_keep_copy));
             holder.box.setOnCheckedChangeListener((button,checked)->toggle(e));
             bindThumb(holder.thumb,e);return convert;
