@@ -14,6 +14,16 @@ final class ViewerMotion {
     private final PathInterpolator ease=new PathInterpolator(.2f,0f,0f,1f);
     boolean running(){return active!=null;}
     void cancel(){if(active!=null){ValueAnimator a=active;active=null;a.cancel();}}
+    boolean fadeExit(View body,ImageView photo,View toolbar,View navigation,Runnable done){
+        if(!ValueAnimator.areAnimatorsEnabled())return false;
+        cancel();photo.animate().cancel();
+        ValueAnimator animation=ValueAnimator.ofFloat(1f,0f);active=animation;
+        animation.setDuration(160);animation.setInterpolator(ease);
+        animation.addUpdateListener(a->{float p=(float)a.getAnimatedValue();photo.setAlpha(p);toolbar.setAlpha(p);navigation.setAlpha(p);body.setBackgroundColor(Color.argb(Math.round(p*255),0,0,0));});
+        animation.addListener(new android.animation.AnimatorListenerAdapter(){
+            @Override public void onAnimationEnd(android.animation.Animator a){if(active==animation){active=null;done.run();}}
+        });animation.start();return true;
+    }
     boolean run(View body,ImageView photo,View toolbar,View navigation,Rect tile,boolean enter,Runnable done){
         if(!ValueAnimator.areAnimatorsEnabled()||tile==null||tile.isEmpty()||photo.getWidth()<=0||photo.getHeight()<=0)return false;
         Drawable d=photo.getDrawable();if(d==null||d.getIntrinsicWidth()<=0||d.getIntrinsicHeight()<=0)return false;
