@@ -1895,7 +1895,7 @@ public final class MainActivity extends Activity {
         int selected=items.photoOrdinal(uri.toString());
         if(selected<0)return;
         final int[] index={selected},request={0};
-        final android.util.LruCache<Integer,Bitmap> neighborCache=new android.util.LruCache<Integer,Bitmap>(12*1024*1024){@Override protected int sizeOf(Integer key,Bitmap b){return b.getAllocationByteCount();}};
+        final android.util.LruCache<Integer,Bitmap> neighborCache=new android.util.LruCache<Integer,Bitmap>((int)Math.max(4L*1024*1024,Math.min(12L*1024*1024,Runtime.getRuntime().maxMemory()/20))){@Override protected int sizeOf(Integer key,Bitmap b){return b.getAllocationByteCount();}};
         final ThreadPoolExecutor prefetch=new ThreadPoolExecutor(1,1,0,TimeUnit.SECONDS,new LinkedBlockingQueue<>());
         final ArrayList<Future<?>> prefetchTasks=new ArrayList<>();
         final int[] prefetchSerial={0};
