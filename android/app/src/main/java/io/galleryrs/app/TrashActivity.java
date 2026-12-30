@@ -12,12 +12,14 @@ import android.text.TextUtils;
 import android.util.*;
 import android.view.*;
 import android.widget.*;
-import androidx.annotation.RequiresApi;
+import android.annotation.TargetApi;
 import java.util.*;
 import java.util.concurrent.*;
 
 /** Separate public-trash surface. State never crosses into the authenticated vault. */
-@RequiresApi(Build.VERSION_CODES.R)
+// Android may instantiate this registered Activity on API 29, including task restoration.
+// onCreate exits before creating the API-30 store or UI; callbacks also guard that state.
+@TargetApi(Build.VERSION_CODES.R)
 public final class TrashActivity extends Activity{
     private final Handler ui=new Handler(Looper.getMainLooper());
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
@@ -113,7 +115,7 @@ public final class TrashActivity extends Activity{
     }
     @Override protected void onSaveInstanceState(Bundle out){out.putBoolean("pending_consent",pendingConsent);super.onSaveInstanceState(out);}
     @Override protected void onResume(){
-        super.onResume();if(store==null)return;foreground=true;
+        super.onResume();if(Build.VERSION.SDK_INT<30||store==null)return;foreground=true;
         try{getContentResolver().registerContentObserver(Uri.parse("content://media/"),true,observer);observerRegistered=true;}catch(RuntimeException ignored){}
         if(!message.isEmpty()){Toast.makeText(this,message,Toast.LENGTH_LONG).show();message="";}
         if(pendingConsent){status.setText(tr(R.string.lumen_text_205));updateSelection();}else refresh();
@@ -139,7 +141,7 @@ public final class TrashActivity extends Activity{
         clearImages(grid);entries.clear();scope="";adapter.notifyDataSetChanged();updateSelection();
     }
     private void refresh(){
-        if(!foreground||destroyed||pendingConsent)return;
+        if(Build.VERSION.SDK_INT<30||store==null||grid==null||!foreground||destroyed||pendingConsent)return;
         invalidate();
         if(!store.access()){anchorId="";anchorPosition=-1;status.setText(tr(R.string.lumen_text_114));showEmpty(tr(R.string.lumen_text_206));return;}
         final String expected=store.scope();final int token=generation;final CancellationSignal task=new CancellationSignal();signal=task;loading=true;
@@ -238,7 +240,7 @@ public final class TrashActivity extends Activity{
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
-        if(request!=RESTORE&&request!=DELETE)return;
+        if(Build.VERSION.SDK_INT<30||store==null||grid==null||(request!=RESTORE&&request!=DELETE))return;
         pendingConsent=false;
         message=result==RESULT_OK?(request==RESTORE?tr(R.string.lumen_text_219):tr(R.string.lumen_text_220)):tr(R.string.lumen_text_217);
         if(foreground){Toast.makeText(this,message,Toast.LENGTH_LONG).show();message="";refresh();}
