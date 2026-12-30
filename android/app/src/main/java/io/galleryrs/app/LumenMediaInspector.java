@@ -45,7 +45,9 @@ final class LumenMediaInspector {
         text.setText(R.string.lumen_exif_loading);text.setTextIsSelectable(false);
         ScrollView scroll=new ScrollView(context);scroll.addView(text);
         dialog=new AlertDialog.Builder(context).setTitle(R.string.lumen_recovery_title).setView(scroll).setPositiveButton(R.string.lumen_text_045,null).create();
-        dialog.setOnDismissListener(d->{stop();dismissed.run();});dialog.show();
+        dialog.setOnDismissListener(d->{stop();dismissed.run();});
+        if(dialog.getWindow()!=null)dialog.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+        dialog.show();
         task=worker.submit(()->{
             String report;
             try{report=inspect();}catch(Exception|OutOfMemoryError ignored){report=tr(R.string.lumen_recovery_unavailable);}

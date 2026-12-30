@@ -3,7 +3,7 @@ package io.galleryrs.app;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.graphics.*;
-import android.media.ExifInterface;
+import androidx.exifinterface.media.ExifInterface;
 import android.net.Uri;
 import android.os.ParcelFileDescriptor;
 import android.provider.MediaStore;

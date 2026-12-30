@@ -2,7 +2,7 @@
 
 Galería Android ligera, local y de código abierto con núcleo Rust y puente Java/JNI para MediaStore. Sin cuentas, backend, publicidad ni permiso INTERNET. Proyecto independiente de QuickPic, licencia MIT.
 
-**Estado:** v0.9.0 RC2 — Performance Optimization (rama de validación). Main permanece v0.8.0.
+**Estado:** v0.9.0 RC3 — Privacy & Security (rama de validación). Main permanece v0.8.0.
 
 
 ## Cierre interno v0.8.0 — LUMEN Local Experience
@@ -235,3 +235,7 @@ Pruebas de regresión deterministas con 1,000/10,000 registros sintéticos mixto
 
 ## v0.9.0 RC2 — Performance Optimization
 RC1 user supplied host benchmark and lint report (0 errors / 92 warnings). Reduce Rust temporary album-key/cover allocations and borrow identity keys during index reconciliation; preserve order, duplicate checks, scope and semantics. Reuse crop transform and bounds buffers, histogram Path and colors; skip unused spatial effect kernels and limit source-row window to active effects. No change to algorithms, source files, permissions or dependencies. Measure with same Docker image/device before claiming speedup. See docs/PERFORMANCE.md.
+
+
+## v0.9.0 RC3 — Privacy & Security
+RC2 reports confirm 0 Lint errors / 88 warnings (all four DrawAllocation warnings resolved), 67.9% lower median reconciliation at 10k and 10.9% lower host peak RSS; 1k catalog slower in one run. RC3 adds explicit legacy/cloud/device-transfer backup exclusion rules, secure metadata/editor/cleaner dialogs, strict streaming preference import with duplicate/type/schema checks, checked durable vault authentication-state writes and AndroidX ExifInterface 1.4.2. No new permissions; local-only. Legacy `.vlt` media are encrypted; current `.private` records use Android app-private no-backup storage and are not individually encrypted. Do not imply full per-file encryption. No migration or changes to stored media. Cleaner still has a non-atomic external-change interval before Android consent, and provider-readable hashes can omit redacted metadata. Security audit findings and remaining work in docs/SECURITY.md. Build and device validation pending.

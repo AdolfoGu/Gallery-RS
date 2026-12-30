@@ -423,10 +423,11 @@ final class LumenPhotoEditor extends Dialog {
         android.widget.ScrollView scroll=new android.widget.ScrollView(c);scroll.addView(content);
         android.app.AlertDialog confirm=new android.app.AlertDialog.Builder(c).setTitle(R.string.lumen_export_save).setView(scroll)
             .setNegativeButton(R.string.lumen_text_044,null).setPositiveButton(R.string.lumen_export_save,(d,w)->startExport(formats.getCheckedRadioButtonId()==png.getId())).create();
-        exportDialog=confirm;confirm.setOnDismissListener(d->{if(exportDialog==confirm)exportDialog=null;});confirm.show();styleDialog(confirm);
+        exportDialog=confirm;confirm.setOnDismissListener(d->{if(exportDialog==confirm)exportDialog=null;});secureDialog(confirm);confirm.show();styleDialog(confirm);
     }
+    private void secureDialog(android.app.Dialog dialog){Window w=dialog.getWindow();if(w!=null)w.addFlags(WindowManager.LayoutParams.FLAG_SECURE);}
     private void styleDialog(android.app.AlertDialog dialog){
-        Window w=dialog.getWindow();if(w!=null)w.setBackgroundDrawable(LumenUi.shape(getContext(),editorPalette.surface,24,editorPalette.outline));
+        Window w=dialog.getWindow();if(w!=null){w.addFlags(WindowManager.LayoutParams.FLAG_SECURE);w.setBackgroundDrawable(LumenUi.shape(getContext(),editorPalette.surface,24,editorPalette.outline));}
         Button positive=dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE);
         Button negative=dialog.getButton(android.content.DialogInterface.BUTTON_NEGATIVE);
         if(positive!=null){positive.setAllCaps(false);positive.setTextColor(editorPalette.accent);positive.setMinHeight(dp(48));}
@@ -442,7 +443,7 @@ final class LumenPhotoEditor extends Dialog {
         android.app.ProgressDialog progress=new android.app.ProgressDialog(getContext());
         progress.setMessage(tr(R.string.lumen_export_progress));progress.setIndeterminate(true);progress.setCancelable(false);
         progress.setButton(android.content.DialogInterface.BUTTON_NEGATIVE,tr(R.string.lumen_text_044),(d,w)->exportCancelled.set(true));
-        progress.show();styleDialog(progress);exportDialog=progress;
+        secureDialog(progress);progress.show();styleDialog(progress);exportDialog=progress;
         exportWorker.submit(()->{
             int result;
             try{LumenPhotoExport.save(resolver,identity,axes,rect,pw,ph,png,mode,colorMatrix,advancedSnapshot,exportCancelled);result=R.string.lumen_export_success;}
@@ -468,7 +469,7 @@ final class LumenPhotoEditor extends Dialog {
                 crop.choose(i,transform.width(bitmap.getWidth(),bitmap.getHeight()),transform.height(bitmap.getWidth(),bitmap.getHeight()));
                 croppedPreview=false;preview.showCropped(false);updatePreview();
             }).setNegativeButton(R.string.lumen_text_044,null).create();
-        ratioDialog=dialog;dialog.setOnDismissListener(d->{if(ratioDialog==dialog)ratioDialog=null;});dialog.show();styleDialog(dialog);
+        ratioDialog=dialog;dialog.setOnDismissListener(d->{if(ratioDialog==dialog)ratioDialog=null;});secureDialog(dialog);dialog.show();styleDialog(dialog);
     }
     private void chooseMetadataPolicy(){
         if(stopped||saving||!authorized.getAsBoolean())return;
@@ -478,7 +479,7 @@ final class LumenPhotoEditor extends Dialog {
                 if(authorized.getAsBoolean()&&!stopped){metadataMode=PhotoMetadataPolicy.Mode.values()[i];updateControls();}
                 d.dismiss();
             }).setNegativeButton(R.string.lumen_text_044,null).create();
-        metadataDialog=dialog;dialog.setOnDismissListener(d->{if(metadataDialog==dialog)metadataDialog=null;});dialog.show();styleDialog(dialog);
+        metadataDialog=dialog;dialog.setOnDismissListener(d->{if(metadataDialog==dialog)metadataDialog=null;});secureDialog(dialog);dialog.show();styleDialog(dialog);
     }
     private void showMetadata(){
         if(stopped||saving||!authorized.getAsBoolean()||metadataDialog!=null)return;
@@ -488,7 +489,7 @@ final class LumenPhotoEditor extends Dialog {
         android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(getContext()).setTitle(R.string.lumen_exif_title)
             .setView(scroll).setPositiveButton(R.string.lumen_text_045,null).create();
         metadataDialog=dialog;dialog.setOnDismissListener(d->{if(metadataDialog==dialog){metadataDialog=null;if(metadataTask!=null){metadataTask.cancel(true);metadataTask=null;}}});
-        dialog.show();styleDialog(dialog);
+        secureDialog(dialog);dialog.show();styleDialog(dialog);
         if(metadata!=null){text.setText(metadataText(metadata));return;}
         android.content.ContentResolver resolver=getContext().getContentResolver();
         metadataTask=metadataWorker.submit(()->{

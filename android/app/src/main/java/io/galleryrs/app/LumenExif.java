@@ -1,7 +1,7 @@
 package io.galleryrs.app;
 
 import android.content.ContentResolver;
-import android.media.ExifInterface;
+import androidx.exifinterface.media.ExifInterface;
 import android.net.Uri;
 import java.io.IOException;
 import java.io.InputStream;

@@ -46,3 +46,24 @@ CSV received from user, expected RC1; BUILD-INFO was not supplied, so exact host
 | 10000 | reconcile_10pct_changed | 19918 | 27757 |
 
 Input JSON: 337194 and 3381895 bytes. Whole benchmark peak RSS 32732 KiB. Lint: 0 errors, 92 warnings (39 SetTextI18n, 18 PluralsCandidate, 4 DrawAllocation, 4 InlinedApi, 3 UseRequiresApi, 3 ObsoleteSdkInt, 6 UnusedResources, 4 ClickableViewAccessibility, 2 ExifInterface, 2 ApplySharedPref, 2 ViewConstructor, 1 each AppBundleLocaleChanges, DataExtractionRules, UsableSpace, MonochromeLauncherIcon, RtlHardcoded). RC2 targets allocation and unnecessary detail work, not security warnings or a claimed speedup. Compare new CSV against above on same host/image; investigate variance instead of enforcing arbitrary thresholds.
+
+
+## RC2 supplied results
+Source commit 958ff0ad19dad653728a9de20923d99bc8d45228; Docker image sha256:af4b681a1f50cab5dc5796b1eef0ca92b1d7eaabae14d1a81e43164c7e409bca; Rust 1.101.0, Gradle 8.11.1, WSL2 amd64. RC1 BUILD-INFO not supplied, identical environment cannot be independently confirmed. Median/max microseconds:
+
+| Records | Phase | Median | Max |
+|---:|---|---:|---:|
+| 1000 | decode_and_catalog | 1884 | 2471 |
+| 1000 | search_name | 973 | 1202 |
+| 1000 | sort_name | 965 | 1646 |
+| 1000 | header_json | 40 | 65 |
+| 1000 | all_pages_json | 315 | 618 |
+| 1000 | reconcile_10pct_changed | 941 | 1062 |
+| 10000 | decode_and_catalog | 10872 | 12431 |
+| 10000 | search_name | 6425 | 8626 |
+| 10000 | sort_name | 9061 | 12876 |
+| 10000 | header_json | 766 | 1036 |
+| 10000 | all_pages_json | 3883 | 4364 |
+| 10000 | reconcile_10pct_changed | 6395 | 8139 |
+
+Input sizes unchanged. RSS 29148 KiB (10.9% lower). 10k reconciliation median 67.9% lower. 1k decode/catalog median 40.7% higher in this run: repeat to evaluate variance. Lint 0 errors, 88 warnings, four DrawAllocation findings gone. Device performance pending. RC3 security changes not yet measured.

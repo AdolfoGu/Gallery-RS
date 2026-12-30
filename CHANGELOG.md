@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.0 RC3 — Privacy & Security (pending validation)
+
+- Explicit backup and device-transfer exclusions; secure media inspection, photo editor and cleaner confirmation windows.
+- Strict bounded streaming JSON preferences import; reject duplicate fields, unknown keys, wrong primitive types, nesting and trailing content.
+- Check durable vault counter reset and biometric wrapping removal; preserve existing record formats. Adopt AndroidX ExifInterface 1.4.2 in read and export paths.
+- Record RC2 measurements and review scope/limits in SECURITY.md. No new permissions, no media migration, no remote CI; dependency and Android runtime verification pending.
+
 ## 0.9.0 RC2 — Performance Optimization (pending local comparison)
 
 - Reduce temporary key/cover allocations in Rust catalog and borrowed-URI index reconciliation; preserve validation and order.

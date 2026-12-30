@@ -43,13 +43,43 @@ final class LocalPreferences {
             }
         }
         String json=StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(bytes.toByteArray())).toString();
-        JSONTokener parser=new JSONTokener(json);Object parsed=parser.nextValue();
-        if(!(parsed instanceof JSONObject)||parser.nextClean()!=0)throw new IOException("Invalid JSON");
-        JSONObject root=(JSONObject)parsed;
-        if(root.length()!=3||!"gallery-rs-preferences".equals(root.opt("format"))||!Integer.valueOf(LocalPreferenceRules.SCHEMA).equals(root.opt("version")))throw new IOException("Unsupported format");
-        JSONObject p=root.getJSONObject("preferences");Map<String,Object> map=new LinkedHashMap<>();
-        Iterator<String> keys=p.keys();while(keys.hasNext()){String key=keys.next();map.put(key,p.get(key));}
-        return LocalPreferenceRules.normalize(map);
+        // Streaming, strict reader; no recursive parsing, unknown/duplicate fields or coercion.
+        try(android.util.JsonReader reader=new android.util.JsonReader(new StringReader(json))){
+            reader.setLenient(false);Set<String> rootKeys=new HashSet<>();Map<String,Object> map=null;
+            String format=null;Integer version=null;
+            reader.beginObject();
+            while(reader.hasNext()){
+                String key=reader.nextName();if(!rootKeys.add(key))throw new IOException("Duplicate field");
+                switch(key){
+                    case "format":
+                        require(reader,android.util.JsonToken.STRING);format=reader.nextString();break;
+                    case "version":
+                        version=integer(reader);break;
+                    case "preferences":
+                        map=new LinkedHashMap<>();reader.beginObject();
+                        while(reader.hasNext()){
+                            String name=reader.nextName();
+                            if(!Arrays.asList(LocalPreferenceRules.KEYS).contains(name)||map.containsKey(name))throw new IOException("Invalid preference key");
+                            switch(name){
+                                case "timeline_density":case "vault_density":map.put(name,integer(reader));break;
+                                case "featured_photo":require(reader,android.util.JsonToken.BOOLEAN);map.put(name,reader.nextBoolean());break;
+                                default:require(reader,android.util.JsonToken.STRING);map.put(name,reader.nextString());
+                            }
+                        }
+                        reader.endObject();break;
+                    default:throw new IOException("Unknown field");
+                }
+            }
+            reader.endObject();require(reader,android.util.JsonToken.END_DOCUMENT);
+            if(rootKeys.size()!=3||!"gallery-rs-preferences".equals(format)||!Integer.valueOf(LocalPreferenceRules.SCHEMA).equals(version)||map==null)throw new IOException("Unsupported format");
+            return LocalPreferenceRules.normalize(map);
+        }
+    }
+    private static void require(android.util.JsonReader reader,android.util.JsonToken token)throws IOException{if(reader.peek()!=token)throw new IOException("Unexpected JSON type");}
+    private static int integer(android.util.JsonReader reader)throws IOException{
+        require(reader,android.util.JsonToken.NUMBER);String value=reader.nextString();
+        if(!value.matches("-?(0|[1-9][0-9]*)"))throw new IOException("Expected integer");
+        try{return Integer.parseInt(value);}catch(NumberFormatException e){throw new IOException("Integer out of range",e);}
     }
     private LocalPreferences(){}
 }

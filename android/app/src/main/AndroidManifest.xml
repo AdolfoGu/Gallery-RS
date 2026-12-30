@@ -14,7 +14,7 @@
     <!-- AndroidX uses this app-private signature permission for non-exported receivers. -->
     <permission android:name="io.galleryrs.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" android:protectionLevel="signature" />
     <uses-permission android:name="io.galleryrs.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
-    <application android:label="Gallery RS" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher" android:theme="@style/AppTheme" android:allowBackup="false" android:supportsRtl="true">
+    <application android:label="Gallery RS" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher" android:theme="@style/AppTheme" android:allowBackup="false" android:fullBackupContent="@xml/lumen_backup_rules" android:dataExtractionRules="@xml/lumen_data_extraction_rules" android:supportsRtl="true">
         <activity android:name=".LocalSettingsActivity" android:exported="false" android:theme="@style/AppTheme" />
         <activity android:name=".TrashActivity" android:exported="false" android:theme="@style/AppTheme" />
         <activity android:name=".VaultActivity" android:exported="false" android:excludeFromRecents="true" android:theme="@style/AppTheme" />

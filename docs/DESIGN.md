@@ -134,3 +134,7 @@ Non-exported native settings activity, themed scrollable sections and explicit s
 
 ## v0.8.0 — internal development closure
 Consolidate Local Experience without changing implementation in closure. Preserve existing local preference keys, explicit save and import confirmation, authorized statistics, narrowly scoped public cache cleanup. Next v0.9.0 audit and measurement before distribution. Detailed acceptance and limitations recorded in VALIDATION.md.
+
+
+## v0.9.0 RC3
+Explicit app backup exclusions for old and new Android rules; no implicit migration of private records. Secure windows for media details and review; strict streaming JSON import limited to existing portable preference schema. Vault authentication state uses durable checked writes. AndroidX EXIF reader/writer pinned to 1.4.2; existing allowlist and source-preserving export remain. Current `.private` files are app-private, not individually encrypted; legacy `.vlt` encrypted. See SECURITY.md for limits and testing requirements.

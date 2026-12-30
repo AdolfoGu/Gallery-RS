@@ -97,6 +97,7 @@ final class LumenCleanerDialog extends Dialog {
         setOnDismissListener(d->{closeResources();onClosed.run();});
     }
     @Override public void show(){super.show();Window w=getWindow();if(w!=null)w.setLayout(-1,-1);}
+    private void secure(Dialog d){if(d.getWindow()!=null)d.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);}
     private void closeResources(){
         if(closed)return;closed=true;worker.shutdownNow();thumbSignal.cancel();thumbnailWorker.shutdownNow();thumbnails.evictAll();ui.removeCallbacksAndMessages(null);
         if(confirmation!=null){confirmation.dismiss();confirmation=null;}selected.clear();rows.clear();result=null;bulkPlan=null;bulkEntries.clear();
@@ -132,7 +133,7 @@ final class LumenCleanerDialog extends Dialog {
     private void chooseThreshold(){
         if(busy)return;String[] labels=new String[THRESHOLDS.length];int checked=0;for(int i=0;i<labels.length;i++){labels[i]=THRESHOLDS[i]+" MiB";if(THRESHOLDS[i]==threshold)checked=i;}
         AlertDialog d=new AlertDialog.Builder(getContext()).setTitle(R.string.lumen_cleaner_threshold).setSingleChoiceItems(labels,checked,(dialog,index)->{threshold=THRESHOLDS[index];dialog.dismiss();switchMode(true);}).setNegativeButton(R.string.lumen_text_044,null).create();
-        confirmation=d;d.setOnDismissListener(x->{if(confirmation==d)confirmation=null;});d.show();
+        confirmation=d;d.setOnDismissListener(x->{if(confirmation==d)confirmation=null;});secure(d);d.show();
     }
     private void rebuild(){
         rows.clear();
@@ -177,7 +178,7 @@ final class LumenCleanerDialog extends Dialog {
         AlertDialog dialog=new AlertDialog.Builder(getContext()).setTitle(R.string.lumen_cleaner_bulk)
             .setMessage(R.string.lumen_cleaner_bulk_replace).setNegativeButton(R.string.lumen_text_044,null)
             .setPositiveButton(R.string.lumen_cleaner_bulk,(x,which)->apply.run()).create();
-        confirmation=dialog;dialog.setOnDismissListener(x->{if(confirmation==dialog)confirmation=null;});dialog.show();
+        confirmation=dialog;dialog.setOnDismissListener(x->{if(confirmation==dialog)confirmation=null;});secure(dialog);dialog.show();
     }
     private void toggle(CleanerScan.Entry e){
         if(busy||!authorized.getAsBoolean())return;
@@ -211,7 +212,7 @@ final class LumenCleanerDialog extends Dialog {
         for(CleanerScan.Entry e:chosen)message.append("• ").append(e.identity.name).append(" · ").append(bytes(e.identity.size)).append("\n").append(e.identity.path).append("\n\n");
         AlertDialog d=new AlertDialog.Builder(getContext()).setTitle(trash?R.string.lumen_cleaner_trash:R.string.lumen_cleaner_delete).setMessage(message.toString()).setNegativeButton(R.string.lumen_text_044,null)
             .setPositiveButton(R.string.lumen_cleaner_review_confirm,(dialog,which)->verifyAndApprove(chosen)).create();
-        confirmation=d;d.setOnDismissListener(x->{if(confirmation==d)confirmation=null;});d.show();
+        confirmation=d;d.setOnDismissListener(x->{if(confirmation==d)confirmation=null;});secure(d);d.show();
     }
     private void verifyAndApprove(ArrayList<CleanerScan.Entry> chosen){
         if(busy||closed||!authorized.getAsBoolean())return;

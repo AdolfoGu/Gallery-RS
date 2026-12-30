@@ -104,7 +104,8 @@ final class VaultStore {
             derived=derive(pin,un64(prefs.getString("salt","")));
             byte[] key=unpack(new SecretKeySpec(derived,"AES"),inner,"pin");
             if(key.length!=32){wipe(key);throw new IOException("Clave inválida");}
-            prefs.edit().putInt("attempts",0).putLong("until",0).commit();
+            // Durable reset; fail closed if the counter could not be persisted.
+            if(!prefs.edit().putInt("attempts",0).putLong("until",0).commit()){wipe(key);throw new IOException("No se guardó el contador");}
             return key;
         }finally{wipe(derived);wipe(inner);}
     }
@@ -112,7 +113,8 @@ final class VaultStore {
         if(Build.VERSION.SDK_INT<30)throw new IOException("No disponible");
         // The PIN-authorized enrollment may replace an invalidated authentication key.
         KeyStore ks=KeyStore.getInstance("AndroidKeyStore");ks.load(null);
-        prefs.edit().remove("bio_wrap").commit();
+        // Do not replace the authentication key if the old wrapping state could not be persisted.
+        if(!prefs.edit().remove("bio_wrap").commit())throw new IOException("No se guardó el acceso");
         if(ks.containsAlias(BIO))ks.deleteEntry(BIO);
         return cipher(Cipher.ENCRYPT_MODE,keystoreKey(BIO,true,true),null);
     }

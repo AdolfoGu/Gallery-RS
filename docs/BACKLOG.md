@@ -137,3 +137,7 @@ Baseline tests and reproducible local host measurements added; no measured speed
 
 ## v0.9.0 RC2
 RC1 reports supplied: 0 lint errors, 92 warnings. Optimize identified allocations and unused spatial work; repeat same host benchmark and device smoke tests. Prioritize EXIF and backup policy, API guards and vault lifecycle in RC3; retain intentional synchronous security commits until audited. RC4 dependencies/licenses; RC5 accessibility/compatibility/i18n; RC6 residual warning triage. Main remains 0.8.0 until integration authorized.
+
+
+## v0.9.0 RC3
+RC2 reports supplied with source commit 958ff0a: 0 errors / 88 warnings, 11/12 median phases improved, 1k decode/catalog slower (repeat to assess variance). RC3 addresses backup exclusions, secure dialogs, strict import and checked vault security-state commits; EXIF migrates to pinned AndroidX 1.4.2. Audit remaining: `.private` records rely on app sandbox/device storage encryption, not app-level per-file encryption; migration requires separate design and recovery tests, not silently attempted. Cleaner consent is non-atomic; partial permission/observer race testing, EXIF metadata allowlist tests, biometric clock/lockout threat model and lifecycle tests remain. RC4 resolved dependency/licenses and vulnerability inventory; RC5 Android compatibility/i18n/accessibility, RC6 final fixes. No remote CI.

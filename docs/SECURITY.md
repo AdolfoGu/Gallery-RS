@@ -1,0 +1,19 @@
+# Gallery RS — RC3 privacy and security review
+
+Scope: source review of RC2 and targeted hardening in RC3. This is not a penetration test, formal certification or proof of zero vulnerabilities. Build/runtime checks remain pending.
+
+| Area | Source finding | RC3 action / remaining limit |
+|---|---|---|
+| Network | Manifest removes INTERNET and network-state; APK verifier has permission allowlist | Preserve and rerun verification on final APK. |
+| Backups | allowBackup=false alone does not fully specify Android 12+ device-transfer rules | Exclude all supported app data domains in legacy/cloud/device-transfer XML; verify merged manifest and test device behavior. No backup of vault or auth state intended. |
+| Vault storage | Legacy .vlt uses AES-GCM records; current .private stores original bytes and metadata in app-private noBackupFilesDir, with app PIN gate and file integrity checks. | No media migration or format change. Current records are not individually encrypted. Android sandbox and device encryption are not equivalent to app-level encryption. Root/compromised device, unlocked device threats and authenticated malicious code remain out of scope. Decide whether per-file encryption is a release requirement; design safe migration, space and recovery tests first. |
+| Vault authentication | PBKDF2-HMAC-SHA256 600000 iterations, Android Keystore wrapping, biometric key per operation on supported API, lock on background; two unchecked synchronous commits | Check both commit results, fail closed. Keep synchronous durability; do not replace with apply merely to silence Lint. Review wall-clock lockout and biometric lifecycle/device behavior. |
+| EXIF | Platform parser flagged by Lint | Switch read/export to AndroidX ExifInterface 1.4.2, pinned. Preserve selected tag allowlist and GPS exclusion; actual exported metadata and malformed inputs need device verification. Dependency scan in RC4. |
+| Media details | Some secondary windows lacked FLAG_SECURE | Set flag before show in editor, inspector and cleaner confirmations. Not a guarantee against compromised OS or external cameras. |
+| Preferences | bounded file but lenient recursive JSONObject parser could accept duplicates/coercions | strict streaming JsonReader; reject unknown/duplicate keys, nested values, wrong types, non-integer numbers and trailing content. Same schema and consent. |
+| Cleaner | hashes readable bytes, identity rechecks selected and retained before OS consent | No auto-deletion; external mutation between verification and Android consent remains non-atomic, redacted metadata may differ. Never advertise original-byte equality without original access. |
+| Lifecycle and compatibility | guard checks present, API 29/30 differences and revocation/rotation need device tests | RC5/RC6; no broad compatibility claim until verified. |
+
+References: Android Auto Backup documentation https://developer.android.com/identity/data/autobackup ; AndroidX ExifInterface release notes https://developer.android.com/jetpack/androidx/releases/exifinterface . Version 1.4.2 selected as pinned stable release. No CVE-free claim.
+
+Release gates: local Docker build and merged permission verification, media regression and old vault compatibility, strict import negative fixtures, backup manifest/device test, dependency/license inventory, accessibility and Android API/ABI testing. No remote CI.
