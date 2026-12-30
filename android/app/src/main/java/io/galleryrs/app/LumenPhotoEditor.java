@@ -113,10 +113,10 @@ final class LumenPhotoEditor extends Dialog {
         body.addView(stage,isLandscape?new LinearLayout.LayoutParams(0,-1,1):new LinearLayout.LayoutParams(-1,0,1));
 
         LinearLayout panel=new LinearLayout(c);panel.setOrientation(LinearLayout.VERTICAL);panel.setPadding(dp(12),dp(8),dp(12),dp(8));
-        panel.setBackground(LumenUi.shape(c,editorPalette.background,20,0));
+        panel.setBackground(LumenUi.shape(c,editorPalette.surface,16,editorPalette.outline));
         body.addView(panel,isLandscape?new LinearLayout.LayoutParams(dp(300),-1):new LinearLayout.LayoutParams(-1,-2));
         LinearLayout summary=new LinearLayout(c);summary.setGravity(Gravity.CENTER_VERTICAL);
-        dimensions=new TextView(c);dimensions.setTextSize(12);dimensions.setTextColor(editorPalette.secondary);
+        dimensions=new TextView(c);dimensions.setTextSize(13);dimensions.setTextColor(editorPalette.secondary);
         summary.addView(dimensions,new LinearLayout.LayoutParams(0,-2,1));
         reset=addAction(summary,R.string.lumen_editor_reset,()->{transform.reset();crop.reset();color.reset();advanced.reset();comparing=false;croppedPreview=false;preview.showCropped(false);syncAdvanced();syncColorControls();});
         reset.setTextSize(12);
@@ -129,9 +129,9 @@ final class LumenPhotoEditor extends Dialog {
         int[] tabIcons={R.drawable.ic_lumen_editor_crop,R.drawable.ic_lumen_editor_rotate_right,R.drawable.ic_lumen_editor_filters,R.drawable.ic_lumen_editor_adjust,R.drawable.ic_lumen_editor_adjust,R.drawable.ic_lumen_editor_curve,R.drawable.ic_lumen_info};
         for(int i=0;i<tabs.length;i++){
             final int tab=i;tabs[i]=LumenUi.navTab(c,tr(tabLabels[i]),tabIcons[i],()->selectTab(tab),editorPalette);
-            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(82),-2);lp.setMargins(dp(2),0,dp(2),0);navigation.addView(tabs[i],lp);
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(Math.min(160,Math.round(86*c.getResources().getConfiguration().fontScale))),-2);lp.setMargins(dp(2),0,dp(2),0);navigation.addView(tabs[i],lp);
         }
-        android.widget.HorizontalScrollView tabScroll=new android.widget.HorizontalScrollView(c);tabScroll.setHorizontalScrollBarEnabled(false);tabScroll.setFillViewport(true);tabScroll.addView(navigation,new android.widget.HorizontalScrollView.LayoutParams(-2,-2));
+        android.widget.HorizontalScrollView tabScroll=new android.widget.HorizontalScrollView(c);tabScroll.setHorizontalScrollBarEnabled(true);tabScroll.setFillViewport(true);tabScroll.addView(navigation,new android.widget.HorizontalScrollView.LayoutParams(-2,-2));
         panel.addView(tabScroll,new LinearLayout.LayoutParams(-1,-2));
         android.widget.ScrollView scroll=new android.widget.ScrollView(c){
             @Override protected void onMeasure(int widthSpec,int heightSpec){
@@ -186,6 +186,11 @@ final class LumenPhotoEditor extends Dialog {
         panels[6].addView(metadataActions,new LinearLayout.LayoutParams(-1,-2));
         addNote(panels[6],R.string.lumen_editor_privacy_help);
         LinearLayout saveRow=new LinearLayout(c);
+        compareButton=addAction(saveRow,R.string.lumen_color_compare,()->{
+            if(saving)return;
+            comparing=!comparing;
+            syncColorControls();
+        });
         saveButton=addAction(saveRow,R.string.lumen_export_save,this::chooseExport);
         styleButton(saveButton,true);
         panel.addView(saveRow,new LinearLayout.LayoutParams(-1,-2));
@@ -201,10 +206,15 @@ final class LumenPhotoEditor extends Dialog {
     private void selectTab(int tab){
         if(saving)return;
         selectedTab=tab;comparing=false;
+        TextView active=tabs[tab];
+        active.post(()->{
+            if(active.isAttachedToWindow()&&selectedTab==tab)
+                active.requestRectangleOnScreen(new android.graphics.Rect(0,0,active.getWidth(),active.getHeight()),true);
+        });
         if(preview!=null){preview.setCropEditing(tab==0);preview.setCompareOriginal(false);}
         if(toolScroll!=null)toolScroll.scrollTo(0,0);
-        if(compareButton!=null)compareButton.setText(R.string.lumen_color_compare);
-        if(compareAdjustButton!=null)compareAdjustButton.setText(R.string.lumen_color_compare);
+        if(compareButton!=null){compareButton.setText(R.string.lumen_color_compare);compareButton.setSelected(false);}
+        if(compareButton!=null)compareButton.setVisibility(tab>=2&&tab<=5?View.VISIBLE:View.GONE);
         for(int i=0;i<tabs.length;i++){
             LumenUi.selectTab(tabs[i],i==tab,editorPalette);panels[i].setVisibility(i==tab?View.VISIBLE:View.GONE);
         }
@@ -262,16 +272,10 @@ final class LumenPhotoEditor extends Dialog {
         LinearLayout tools=new LinearLayout(c);
         addAction(tools,R.string.lumen_color_reset,()->{color.resetManual();comparing=false;syncColorControls();});
         panels[3].addView(tools);
-        // A shared compare button in the persistent summary area would compete with reset; use one in each color panel.
-        LinearLayout compareRow=new LinearLayout(c);
-        compareButton=addAction(compareRow,R.string.lumen_color_compare,()->{comparing=!comparing;syncColorControls();});
-        panels[2].addView(compareRow);
-        LinearLayout adjustCompare=new LinearLayout(c);
-        Button compareAdjust=addAction(adjustCompare,R.string.lumen_color_compare,()->{comparing=!comparing;syncColorControls();});
-        compareAdjustButton=compareAdjust;panels[3].addView(adjustCompare);
+        // Compare stays reachable while scrolling long color and curve panels.
         syncColorControls();
     }
-    private Button compareAdjustButton;
+
     private void tintSlider(android.widget.SeekBar slider){
         android.content.res.ColorStateList tint=android.content.res.ColorStateList.valueOf(editorPalette.accent);
         slider.setThumbTintList(tint);slider.setProgressTintList(tint);
@@ -289,7 +293,7 @@ final class LumenPhotoEditor extends Dialog {
             sliderValues[i].setText((value>0?"+":"")+value);
         }
         if(compareButton!=null)compareButton.setText(comparing?R.string.lumen_color_after:R.string.lumen_color_compare);
-        if(compareAdjustButton!=null)compareAdjustButton.setText(comparing?R.string.lumen_color_after:R.string.lumen_color_compare);
+        if(compareButton!=null)compareButton.setSelected(comparing);
         updatingColor=false;
         if(preview!=null){preview.setColor(color.matrix());preview.setCompareOriginal(comparing);}
         updateControls();scheduleAdvanced();

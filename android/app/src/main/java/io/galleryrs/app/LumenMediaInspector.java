@@ -55,9 +55,27 @@ final class LumenMediaInspector {
             text.post(()->{
                 if(closed||dialog==null||!dialog.isShowing())return;
                 if(!authorized.getAsBoolean()){close();return;}
-                text.setText(result);
+                text.setLineSpacing(LumenUi.dp(context,3),1f);
+                text.setText(sectionHeadings(result));
             });
         });
+    }
+    private CharSequence sectionHeadings(String report){
+        android.text.SpannableString content=new android.text.SpannableString(report);
+        int accent=LumenUi.palette(context).accent;
+        for(int id:new int[]{R.string.lumen_recovery_android,R.string.lumen_recovery_whatsapp,
+                R.string.lumen_recovery_image,R.string.lumen_exif_title,
+                R.string.lumen_recovery_video,R.string.lumen_recovery_codecs}){
+            String label=tr(id);
+            int found=report.indexOf("\n"+label+"\n");
+            if(found<0)continue;
+            int start=found+1,end=start+label.length();
+            int flags=android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE;
+            content.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD),start,end,flags);
+            content.setSpan(new android.text.style.RelativeSizeSpan(1.18f),start,end,flags);
+            content.setSpan(new android.text.style.ForegroundColorSpan(accent),start,end,flags);
+        }
+        return content;
     }
     private void stop(){closed=true;cancel.cancel();if(task!=null){task.cancel(true);task=null;}}
     void close(){stop();if(dialog!=null&&dialog.isShowing())dialog.dismiss();}

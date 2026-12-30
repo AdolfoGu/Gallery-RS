@@ -139,10 +139,19 @@ final class LumenVideoDialog extends Dialog {
         root.addView(header,new FrameLayout.LayoutParams(-1,-2,Gravity.TOP));
         controls=new LinearLayout(c);controls.setOrientation(LinearLayout.VERTICAL);controls.setBackgroundColor(0xcc000000);controls.setClickable(true);
         LinearLayout time=new LinearLayout(c);time.setGravity(Gravity.CENTER_VERTICAL);time.setPadding(dp(12),0,dp(12),0);
-        elapsed=text("00:00",12);total=text("--:--",12);time.addView(elapsed,new LinearLayout.LayoutParams(-2,-2));
+        elapsed=text("00:00",14);total=text("--:--",14);
+        elapsed.setFontFeatureSettings("tnum");total.setFontFeatureSettings("tnum");
+        time.addView(elapsed,new LinearLayout.LayoutParams(-2,-2));
         seek=new SeekBar(c);seek.setMax(1000);seek.setEnabled(false);seek.setContentDescription(tr(R.string.lumen_text_161));
         seek.setProgressTintList(ColorStateList.valueOf(0xffa9c7ff));seek.setThumbTintList(ColorStateList.valueOf(0xffa9c7ff));
-        time.addView(seek,new LinearLayout.LayoutParams(0,dp(48),1));time.addView(total,new LinearLayout.LayoutParams(-2,-2));controls.addView(time);
+        if(c.getResources().getConfiguration().fontScale>1.25f
+                &&c.getResources().getConfiguration().orientation!=android.content.res.Configuration.ORIENTATION_LANDSCAPE){
+            time.addView(new View(c),new LinearLayout.LayoutParams(0,1,1));
+            controls.addView(seek,new LinearLayout.LayoutParams(-1,dp(48)));
+        }else{
+            time.addView(seek,new LinearLayout.LayoutParams(0,dp(48),1));
+        }
+        time.addView(total,new LinearLayout.LayoutParams(-2,-2));controls.addView(time);
         LinearLayout actions=new LinearLayout(c);actions.setGravity(Gravity.CENTER);
         rewind=button(R.drawable.ic_lumen_rewind,tr(R.string.lumen_text_164),()->jump(-10000L));
         play=button(R.drawable.ic_lumen_play,tr(R.string.lumen_text_162),this::togglePlayback);
