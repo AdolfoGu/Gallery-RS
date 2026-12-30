@@ -137,7 +137,7 @@ public final class LocalSettingsActivity extends Activity {
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);LinearLayout body=vertical();body.setPadding(dp(12),dp(8),dp(12),dp(12));scroll.addView(body);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         Map<String,Object> p=LocalPreferences.read(this);savedAppearance=p;
         android.content.res.Configuration config=getResources().getConfiguration();
-        boolean wide=config.screenWidthDp>=720&&config.fontScale<=1.3f;
+        boolean wide=AccessibleLayout.twoColumnSettings(config.screenWidthDp,config.fontScale);
         previewWide=LumenCustomization.wideMosaic(config.screenWidthDp,config.orientation==android.content.res.Configuration.ORIENTATION_LANDSCAPE);
         LinearLayout primary=body,secondary=body;
         if(wide){LinearLayout columns=new LinearLayout(this);columns.setGravity(Gravity.TOP);body.addView(columns,new LinearLayout.LayoutParams(-1,-2));
