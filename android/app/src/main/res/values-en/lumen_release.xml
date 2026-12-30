@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lumen_release_model_excluded">Neural super-resolution is not included in this public edition. Other editor adjustments and tools are available.</string>
+</resources>
