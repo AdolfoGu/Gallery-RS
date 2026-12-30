@@ -38,12 +38,12 @@ final class LumenUi {
         b.setBackground(ripple(c,Color.TRANSPARENT,LumenPalette.ICON_RADIUS,0,ripple));
         b.setPadding(dp(c,12),dp(c,12),dp(c,12),dp(c,12));
         b.setMinimumWidth(dp(c,LumenPalette.TOUCH));b.setMinimumHeight(dp(c,LumenPalette.TOUCH));
-        b.setContentDescription(description);b.setOnClickListener(v->action.run());return b;
+        b.setContentDescription(description);b.setFocusable(true);b.setOnClickListener(v->action.run());return b;
     }
     static TextView heading(Context c,String value,int color){
         TextView t=new TextView(c);t.setText(value);t.setTextSize(22);t.setTextColor(color);
         t.setSingleLine(true);t.setEllipsize(TextUtils.TruncateAt.END);t.setPadding(dp(c,4),0,0,0);
-        t.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));return t;
+        t.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));t.setAccessibilityHeading(true);return t;
     }
     static void search(EditText field,int foreground,int secondary,int surface){
         Context c=field.getContext();field.setSingleLine(true);field.setTextSize(16);field.setTextColor(foreground);
@@ -52,7 +52,7 @@ final class LumenUi {
     }
     static TextView navTab(Context c,String label,int icon,Runnable action,LumenPalette p){
         TextView t=new TextView(c);t.setText(label);t.setTextSize(12);t.setGravity(Gravity.CENTER);
-        t.setPadding(dp(c,4),dp(c,4),dp(c,4),dp(c,4));t.setMinHeight(dp(c,LumenPalette.TOUCH));
+        t.setPadding(dp(c,4),dp(c,4),dp(c,4),dp(c,4));t.setMinHeight(dp(c,LumenPalette.BAR));t.setMaxLines(2);
         Drawable d=c.getDrawable(icon).mutate();d.setBounds(0,0,dp(c,LumenPalette.NAV_ICON),dp(c,LumenPalette.NAV_ICON));
         t.setCompoundDrawables(null,d,null,null);t.setCompoundDrawablePadding(dp(c,2));
         t.setClickable(true);t.setFocusable(true);t.setOnClickListener(v->action.run());selectTab(t,false,p);return t;

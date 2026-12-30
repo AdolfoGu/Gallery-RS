@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0 RC3 — LUMEN Accessibility (first delivery; pending validation)
+
+- Add local Spanish/English/device language selection and paired Android string resources for core UI, filters and viewers; keep internal filter and metadata values stable.
+- Add semantic headings, focusable icon controls, labeled spinners and flexible navigation height. Add JVM language policy test.
+- Translation of remaining operations/errors and full TalkBack/font scale/keyboard validation remain open before final closure.
+
 ## 0.5.0 RC2 — LUMEN Customization (pending validation)
 
 - Replace theme-only menu with local appearance dialog: theme, initial section, auto/bottom navigation, public mosaic density and featured photo.

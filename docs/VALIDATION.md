@@ -230,3 +230,7 @@ Based on prepared v0.4.0 closure; user elected to proceed, no separate final 0.4
 
 ## 0.5 RC2 — Customization
 RC1 user reported ready and requested next stage; merged to main. No separate complete logs. RC2: run Docker including LumenCustomizationTest; update without clearing data, open appearance dialog, test cancel/apply, all themes, each initial tab on fresh Activity, current tab on recreation, density/gesture persistence, hero enabled/disabled and filters, auto/bottom navigation in portrait/landscape and >=600dp tablet or emulator, independent vault density and secure lock, existing filters/pagination/favorites/operations. Tablet layout and APK not yet visually verified. No remote CI.
+
+
+## 0.5 RC3 — Accessibility
+RC2 user marked 8/8. Verify local Docker including LumenLanguageTest and existing palette tests; same-signature update, switch ES/EN/device and restart, verify navigation/filters/date labels/favorites/vault/trash/viewers, preserve filename/album identity and filter results. Check TalkBack labels, keyboard focus, font scale 1.0/1.3/2.0 in portrait/landscape, contrast and all destructive flows with disposable media. First delivery only: remaining Spanish operations/errors and details require review; no full accessibility or translation claim. No CI.

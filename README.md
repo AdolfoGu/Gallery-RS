@@ -2,7 +2,7 @@
 
 Galería Android ligera, local y de código abierto con núcleo Rust y puente Java/JNI para MediaStore. Sin cuentas, backend, publicidad ni permiso INTERNET. Proyecto independiente de QuickPic, licencia MIT.
 
-**Estado:** v0.5.0 RC2 — LUMEN Customization, rama de validación. RC1 aceptada por el usuario para continuar y fusionada a main; no se adjuntaron logs completos. RC2 pendiente de Docker y teléfono.
+**Estado:** v0.5.0 RC3 — LUMEN Accessibility, primera entrega de localización/accesibilidad en validación. RC2 aceptada 8/8 por el usuario y fusionada a main.
 
 
 ## Cierre interno v0.4.0 — Smart Organization
@@ -141,3 +141,7 @@ Paleta y controles nativos compartidos por galería, bóveda, papelera y visores
 
 ## v0.5.0 RC2 — LUMEN Customization
 Menú > Personalizar apariencia: tema existente, sección de inicio (Fotos/Álbumes/Favoritos), navegación automática o siempre inferior, densidad pública y foto destacada pública. Un solo diálogo reemplaza Tema; los cambios son locales y solo se guardan al aplicar. Se conserva la sección/restauración de Activity al cambiar apariencia; la preferencia de inicio se usa al crear una Activity sin estado restaurado. Auto usa barra lateral en horizontal o ancho de 600 dp o más; los mosaicos público/privado amplían columnas en pantallas anchas y no muestran hero en ellas. La bóveda conserva su densidad y controles independientes. No se altera la autorización, índice, archivos, almacenamiento ni dependencias. Prueba JVM de reglas de preferencias y layout integrada al Docker local. Ajustes centralizados siguen reservados a v0.8.0; RC3 accesibilidad/idiomas después de validar RC2.
+
+
+## v0.5.0 RC3 — LUMEN Accessibility
+Idioma local Español (predeterminado), Inglés o idioma del dispositivo (inglés/español; otros idiomas usan español). Recursos Android bilingües para navegación, apariencia, filtros, estados principales, bóveda, papelera y visores; quedan textos de operaciones, errores y detalles por migrar/revisar antes del cierre. Locale de interfaz por Activity sin cambiar el locale global ni los valores internos de filtro o metadatos persistentes. Encabezados semánticos, botones enfocables, etiquetas asociadas a selectores y navegación con altura flexible. Nueva prueba JVM de política de idioma. Pruebas con TalkBack, teclado, fuentes grandes, contraste integral y traducción restante aún pendientes. Sin nuevos permisos, dependencias o CI.

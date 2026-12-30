@@ -90,3 +90,5 @@ Owner: technical/product direction delegated by Adolfo. Priority: P0 mandatory, 
 - GR-016 / 0.5 RC1: user authorized proceeding to LUMEN Experience; RC1 based on v0.4.0 internal closure branch, final v0.4.0 build not separately reported. Shared palette, native controls, selected navigation, Favorites empty state and consistent media play control. Docker/device acceptance pending. RC2 customization/adaptive layout and RC3 ES/EN/accessibility remain subsequent milestones.
 
 - GR-017 / 0.5 RC2: RC1 user accepted continuation and merged to main (705be7fd988b27b1580295bd435ea8ad923182c1). RC2 appearance dialog, start section, navigation, density, hero and adaptive width >=600dp; independent vault density. Local validation pending. Centralized settings still v0.8; RC3 accessibility next.
+
+- GR-018 / 0.5 RC3: RC2 user marked 8/8 and merged to main (5f5f919a89fee3d3aefb38b7212d320da65022bd). First localization/accessibility delivery, Spanish/English/device preferences, paired UI resources and focus/label improvements. Remaining operation/error strings and full accessibility checks pending before final.

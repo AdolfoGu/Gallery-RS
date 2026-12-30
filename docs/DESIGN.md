@@ -70,3 +70,7 @@ LumenPalette is the shared Java source of color and geometry tokens (including d
 
 ## 0.5 RC2 — Customization
 Appearance remains a native dialog (not central settings): theme, initial section, navigation auto/bottom, public density and eligible featured photo. Automatic navigation uses the rail in landscape or width >=600dp; bottom override never changes mosaic column policy. The public and private mosaics share the wide-window rule; private density remains independent. No hero in wide windows; public opt-out does not change private preferences. Restored Activity state has precedence over the initial-section preference. No security or media behavior changes.
+
+
+## 0.5 RC3 — Accessibility
+Language is a local appearance preference, resolved as es/en/device using Activity context overrides. Bilingual Android resources cover core fixed labels; technical identifiers and user metadata remain untouched. Semantic headings, labeled spinners, focusable icons and flexible navigation heights form the initial accessibility pass. Remaining translations and actual assistive technology/large-font checks required before final.

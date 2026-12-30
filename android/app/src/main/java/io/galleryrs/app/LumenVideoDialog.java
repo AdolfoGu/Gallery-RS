@@ -79,6 +79,7 @@ final class LumenVideoDialog extends Dialog {
         this.uri=uri;this.name=name;this.initialPosition=Math.max(0L,position);this.autoplay=autoplay;this.authorized=authorized;this.fileActions=fileActions;
         lastPosition=this.initialPosition;
     }
+    private String tr(int id){return getContext().getString(id);}
     private int dp(float n){return Math.round(n*getContext().getResources().getDisplayMetrics().density);}
     private TextView text(String label,int size){
         TextView v=new TextView(getContext());v.setText(label);v.setTextSize(size);v.setTextColor(Color.WHITE);v.setGravity(Gravity.CENTER_VERTICAL);return v;
@@ -104,27 +105,27 @@ final class LumenVideoDialog extends Dialog {
         gestureHint.setVisibility(View.GONE);gestureHint.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         FrameLayout.LayoutParams hintParams=new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER_VERTICAL|Gravity.LEFT);hintParams.leftMargin=dp(20);
         root.addView(gestureHint,hintParams);
-        loading=new ProgressBar(c);loading.setIndeterminateTintList(ColorStateList.valueOf(0xffa9c7ff));loading.setContentDescription("Cargando video");root.addView(loading,new FrameLayout.LayoutParams(dp(36),dp(36),Gravity.CENTER));
+        loading=new ProgressBar(c);loading.setIndeterminateTintList(ColorStateList.valueOf(0xffa9c7ff));loading.setContentDescription(tr(R.string.lumen_text_160));root.addView(loading,new FrameLayout.LayoutParams(dp(36),dp(36),Gravity.CENTER));
         error=text("",16);error.setGravity(Gravity.CENTER);error.setPadding(dp(24),dp(12),dp(24),dp(12));error.setVisibility(View.GONE);root.addView(error,new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER));
         header=new LinearLayout(c);header.setGravity(Gravity.CENTER_VERTICAL);header.setBackgroundColor(0xcc000000);header.setClickable(true);
-        addButton(header,button(R.drawable.ic_lumen_back,privatePlayback?"Volver a la bóveda":"Volver a la galería",this::dismiss));
+        addButton(header,button(R.drawable.ic_lumen_back,privatePlayback?tr(R.string.lumen_text_016):tr(R.string.lumen_text_014),this::dismiss));
         TextView title=text(name,16);title.setSingleLine(true);title.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        if(privatePlayback){LinearLayout block=new LinearLayout(c);block.setOrientation(LinearLayout.VERTICAL);block.setGravity(Gravity.CENTER_VERTICAL);block.addView(title,new LinearLayout.LayoutParams(-1,-2));TextView sub=text("Bóveda privada",11);sub.setTextColor(0xffbfc8d7);block.addView(sub,new LinearLayout.LayoutParams(-1,-2));header.addView(block,new LinearLayout.LayoutParams(0,dp(48),1));}
+        if(privatePlayback){LinearLayout block=new LinearLayout(c);block.setOrientation(LinearLayout.VERTICAL);block.setGravity(Gravity.CENTER_VERTICAL);block.addView(title,new LinearLayout.LayoutParams(-1,-2));TextView sub=text(tr(R.string.lumen_text_080),11);sub.setTextColor(0xffbfc8d7);block.addView(sub,new LinearLayout.LayoutParams(-1,-2));header.addView(block,new LinearLayout.LayoutParams(0,dp(48),1));}
         else header.addView(title,new LinearLayout.LayoutParams(0,dp(48),1));
-        ImageButton fileMenu=button(R.drawable.ic_lumen_more,"Operaciones del archivo",()->{});
+        ImageButton fileMenu=button(R.drawable.ic_lumen_more,tr(R.string.lumen_text_028),()->{});
         fileMenu.setOnClickListener(w->{if(authorized.getAsBoolean()){cancelVideoGesture();if(player!=null)player.pause();fileActions.accept(w);}});addButton(header,fileMenu);
         root.addView(header,new FrameLayout.LayoutParams(-1,-2,Gravity.TOP));
         controls=new LinearLayout(c);controls.setOrientation(LinearLayout.VERTICAL);controls.setBackgroundColor(0xcc000000);controls.setClickable(true);
         LinearLayout time=new LinearLayout(c);time.setGravity(Gravity.CENTER_VERTICAL);time.setPadding(dp(12),0,dp(12),0);
         elapsed=text("00:00",12);total=text("--:--",12);time.addView(elapsed,new LinearLayout.LayoutParams(-2,-2));
-        seek=new SeekBar(c);seek.setMax(1000);seek.setEnabled(false);seek.setContentDescription("Posición del video");
+        seek=new SeekBar(c);seek.setMax(1000);seek.setEnabled(false);seek.setContentDescription(tr(R.string.lumen_text_161));
         seek.setProgressTintList(ColorStateList.valueOf(0xffa9c7ff));seek.setThumbTintList(ColorStateList.valueOf(0xffa9c7ff));
         time.addView(seek,new LinearLayout.LayoutParams(0,dp(48),1));time.addView(total,new LinearLayout.LayoutParams(-2,-2));controls.addView(time);
         LinearLayout actions=new LinearLayout(c);actions.setGravity(Gravity.CENTER);
-        rewind=button(R.drawable.ic_lumen_rewind,"Retroceder diez segundos",()->jump(-10000L));
-        play=button(R.drawable.ic_lumen_play,"Reproducir",this::togglePlayback);
-        forward=button(R.drawable.ic_lumen_forward,"Avanzar diez segundos",()->jump(10000L));
-        mute=button(R.drawable.ic_lumen_volume,"Silenciar",()->{if(player!=null&&authorized.getAsBoolean()){muted=!muted;player.setVolume(muted?0f:1f);refresh();}});
+        rewind=button(R.drawable.ic_lumen_rewind,tr(R.string.lumen_text_164),()->jump(-10000L));
+        play=button(R.drawable.ic_lumen_play,tr(R.string.lumen_text_162),this::togglePlayback);
+        forward=button(R.drawable.ic_lumen_forward,tr(R.string.lumen_text_165),()->jump(10000L));
+        mute=button(R.drawable.ic_lumen_volume,tr(R.string.lumen_text_166),()->{if(player!=null&&authorized.getAsBoolean()){muted=!muted;player.setVolume(muted?0f:1f);refresh();}});
         addButton(actions,rewind);play.setBackground(LumenUi.ripple(c,LumenPalette.MEDIA_ACCENT,30,0,0x33000000));play.setColorFilter(LumenPalette.MEDIA_ON_ACCENT);LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(dp(56),dp(56));pp.setMargins(dp(12),0,dp(12),0);actions.addView(play,pp);addButton(actions,forward);addButton(actions,mute);controls.addView(actions,new LinearLayout.LayoutParams(-1,-2));
         root.addView(controls,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
         seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
@@ -212,7 +213,7 @@ final class LumenVideoDialog extends Dialog {
         private float startX,startY;
         VideoGestureSurface(Context context){
             super(context);
-            setContentDescription("Mostrar u ocultar controles. Doble toque a la izquierda para avanzar diez segundos; mantener pulsado a la izquierda para velocidad doble.");
+            setContentDescription(tr(R.string.lumen_text_168));
             setFocusable(true);setClickable(true);setOnClickListener(v->{if(!released&&authorized.getAsBoolean())toggleControls();});
             slop=ViewConfiguration.get(context).getScaledTouchSlop();
             detector=new GestureDetector(context,new GestureDetector.SimpleOnGestureListener(){
@@ -297,8 +298,8 @@ final class LumenVideoDialog extends Dialog {
         int state=player.getPlaybackState();boolean failed=player.getPlayerError()!=null;
         if(originalSpeed!=null&&(failed||!player.getPlayWhenReady()||state==Player.STATE_ENDED||!authorized.getAsBoolean()))stopTemporarySpeed();
         boolean playing=player.getPlayWhenReady()&&state!=Player.STATE_ENDED&&!failed;
-        play.setImageResource(playing?R.drawable.ic_lumen_pause:R.drawable.ic_lumen_play);play.setContentDescription(playing?"Pausar":"Reproducir");
-        play.setEnabled(!failed);mute.setImageResource(muted?R.drawable.ic_lumen_muted:R.drawable.ic_lumen_volume);mute.setContentDescription(muted?"Activar sonido":"Silenciar");
+        play.setImageResource(playing?R.drawable.ic_lumen_pause:R.drawable.ic_lumen_play);play.setContentDescription(playing?tr(R.string.lumen_text_163):tr(R.string.lumen_text_162));
+        play.setEnabled(!failed);mute.setImageResource(muted?R.drawable.ic_lumen_muted:R.drawable.ic_lumen_volume);mute.setContentDescription(muted?tr(R.string.lumen_text_167):tr(R.string.lumen_text_166));
         mute.setEnabled(!failed);
         loading.setVisibility(!failed&&state==Player.STATE_BUFFERING?View.VISIBLE:View.GONE);
         long duration=player.getDuration(),pos=Math.max(0L,player.getCurrentPosition());lastPosition=pos;
@@ -310,7 +311,7 @@ final class LumenVideoDialog extends Dialog {
     }
     private void showError(){
         cancelVideoGesture();
-        loading.setVisibility(View.GONE);error.setText("No se pudo reproducir este video. El formato o códec podría no ser compatible.");error.setVisibility(View.VISIBLE);
+        loading.setVisibility(View.GONE);error.setText(tr(R.string.lumen_text_169));error.setVisibility(View.VISIBLE);
         header.setVisibility(View.VISIBLE);controls.setVisibility(View.VISIBLE);play.setEnabled(false);seek.setEnabled(false);rewind.setEnabled(false);forward.setEnabled(false);mute.setEnabled(false);
     }
     private void releasePlayer(){
