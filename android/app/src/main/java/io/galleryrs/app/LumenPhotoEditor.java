@@ -146,7 +146,7 @@ final class LumenPhotoEditor extends Dialog {
         saving=true;exportCancelled.set(false);saveButton.setEnabled(false);
         android.app.ProgressDialog progress=new android.app.ProgressDialog(getContext());
         progress.setMessage(tr(R.string.lumen_export_progress));progress.setIndeterminate(true);progress.setCancelable(false);
-        progress.setButton(android.app.DialogInterface.BUTTON_NEGATIVE,tr(R.string.lumen_text_044),(d,w)->exportCancelled.set(true));
+        progress.setButton(android.content.DialogInterface.BUTTON_NEGATIVE,tr(R.string.lumen_text_044),(d,w)->exportCancelled.set(true));
         progress.show();exportDialog=progress;
         exportWorker.submit(()->{
             int result;

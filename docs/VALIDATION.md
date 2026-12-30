@@ -258,3 +258,7 @@ Run local Docker including WhatsAppMediaNameTest and RC3 tests. Test genuine Wha
 
 ## 0.6 RC4 — Save Edited Copy
 Run local Docker including PhotoExportPlanTest and earlier RC3/RC3.1 tests. Test JPEG/PNG, EXIF orientation 1–8, crop edges, rotation/flip, transparency, source SHA-256 unchanged, exact output dimensions and visually decoded output, GPS absent with both policies, allowed JPEG tags, no unsupported tags, name uniqueness, multiple copies, low memory, cancellation, background, permission loss, low storage, provider failures and pending row cleanup. Check Android 10+ and selected access, observer refresh and Gallery RS Edited album. No APK/device tests executed here; actual export metadata and full pixel verification pending. No CI.
+
+
+### RC4 compile fix
+User's local Docker build reached compileDebugJavaWithJavac and failed on the incorrect android.app.DialogInterface namespace in LumenPhotoEditor. Corrected to android.content.DialogInterface.BUTTON_NEGATIVE. AndroidX annotation and deprecation warnings were nonfatal in the supplied log; no dependency changes. Rebuild locally required; no APK published by the failed build.
