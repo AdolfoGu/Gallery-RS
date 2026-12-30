@@ -97,3 +97,5 @@ Owner: technical/product direction delegated by Adolfo. Priority: P0 mandatory, 
 
 - v0.5: RC3 and viewer favorites RC3.1 merged to main at 356300da1e91f1dfcae3f891ea6de94dc0f91ca0 by user authorization. Full localization/accessibility validation and formal final build remain outstanding; user chose to proceed to v0.6.0.
 - v0.6 RC1: public static photo transform preview, no export or destructive write; next RC2 crop, RC3 EXIF, RC4 save copy. Docker and device validation pending.
+
+- v0.6 RC1: user reported working and authorized main merge at f672fdc3415aead910b925e8ac3a65d2c14d74ed. RC2 crop frame, aspect ratio, preview, normalized coordinates and composition; local validation pending. RC3 EXIF and RC4 save copy remain.

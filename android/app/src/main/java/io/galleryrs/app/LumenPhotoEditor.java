@@ -4,8 +4,6 @@ import android.app.Dialog;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Color;
-import android.graphics.Matrix;
-import android.graphics.drawable.BitmapDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -14,7 +12,6 @@ import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.widget.Button;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.util.function.BooleanSupplier;
@@ -24,8 +21,11 @@ final class LumenPhotoEditor extends Dialog {
     private final Bitmap bitmap;
     private final BooleanSupplier authorized;
     private final PhotoTransform transform=new PhotoTransform();
-    private ImageView preview;
-    private Button reset;
+    private final PhotoCrop crop=new PhotoCrop();
+    private LumenCropView preview;
+    private Button reset,ratioButton,previewButton;
+    private boolean croppedPreview;
+    private final int[] ratios={R.string.lumen_crop_free,R.string.lumen_crop_original,R.string.lumen_crop_square,R.string.lumen_crop_4_3,R.string.lumen_crop_3_4,R.string.lumen_crop_16_9,R.string.lumen_crop_9_16};
     LumenPhotoEditor(Context context,Bitmap bitmap,BooleanSupplier authorized){
         super(context,android.R.style.Theme_Material_NoActionBar_Fullscreen);
         this.bitmap=bitmap;this.authorized=authorized;
@@ -53,23 +53,41 @@ final class LumenPhotoEditor extends Dialog {
         TextView title=LumenUi.heading(c,tr(R.string.lumen_editor_title),Color.WHITE);
         top.addView(title,new LinearLayout.LayoutParams(0,-2,1));
         root.addView(top,new LinearLayout.LayoutParams(-1,-2));
-        preview=new ImageView(c);preview.setScaleType(ImageView.ScaleType.MATRIX);
-        preview.setContentDescription(tr(R.string.lumen_editor_preview));preview.setImageDrawable(new BitmapDrawable(c.getResources(),bitmap));
-        preview.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->updatePreview());
-        root.addView(preview,new LinearLayout.LayoutParams(-1,0,1));
-        TextView note=new TextView(c);note.setText(tr(R.string.lumen_editor_note));note.setTextColor(0xffb9c2d0);note.setTextSize(13);note.setGravity(Gravity.CENTER);note.setPadding(dp(12),dp(6),dp(12),dp(6));root.addView(note,new LinearLayout.LayoutParams(-1,-2));
+        boolean landscape=c.getResources().getConfiguration().orientation==android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+        LinearLayout body=new LinearLayout(c);body.setOrientation(landscape?LinearLayout.HORIZONTAL:LinearLayout.VERTICAL);
+        root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
+        preview=new LumenCropView(c,bitmap,transform,crop,authorized,this::updateControls);
+        body.addView(preview,landscape?new LinearLayout.LayoutParams(0,-1,1):new LinearLayout.LayoutParams(-1,0,1));
+        android.widget.ScrollView scroll=new android.widget.ScrollView(c){
+            @Override protected void onMeasure(int widthSpec,int heightSpec){
+                if(!landscape){
+                    int limit=Math.max(dp(96),Math.round(getContext().getResources().getDisplayMetrics().heightPixels*0.46f));
+                    int available=View.MeasureSpec.getMode(heightSpec)==View.MeasureSpec.UNSPECIFIED?limit:Math.min(limit,View.MeasureSpec.getSize(heightSpec));
+                    heightSpec=View.MeasureSpec.makeMeasureSpec(available,View.MeasureSpec.AT_MOST);
+                }
+                super.onMeasure(widthSpec,heightSpec);
+            }
+        };
+        LinearLayout controls=new LinearLayout(c);controls.setOrientation(LinearLayout.VERTICAL);
+        scroll.addView(controls,new android.widget.ScrollView.LayoutParams(-1,-2));
+        body.addView(scroll,landscape?new LinearLayout.LayoutParams(dp(280),-1):new LinearLayout.LayoutParams(-1,-2));
+        TextView note=new TextView(c);note.setText(tr(R.string.lumen_crop_hint));note.setTextColor(0xffb9c2d0);note.setTextSize(13);note.setGravity(Gravity.CENTER);note.setPadding(dp(12),dp(6),dp(12),dp(6));controls.addView(note,new LinearLayout.LayoutParams(-1,-2));
+        LinearLayout cropActions=new LinearLayout(c);cropActions.setGravity(Gravity.CENTER);
+        ratioButton=addAction(cropActions,R.string.lumen_crop_free,this::chooseRatio);
+        previewButton=addAction(cropActions,R.string.lumen_crop_show,()->{croppedPreview=!croppedPreview;preview.showCropped(croppedPreview);});
+        controls.addView(cropActions,new LinearLayout.LayoutParams(-1,-2));
         LinearLayout rotations=new LinearLayout(c);rotations.setGravity(Gravity.CENTER);
-        addAction(rotations,R.string.lumen_editor_left,transform::rotateLeft);
-        addAction(rotations,R.string.lumen_editor_right,transform::rotateRight);
-        root.addView(rotations,new LinearLayout.LayoutParams(-1,-2));
+        addAction(rotations,R.string.lumen_editor_left,()->{transform.rotateLeft();crop.rotateLeft();});
+        addAction(rotations,R.string.lumen_editor_right,()->{transform.rotateRight();crop.rotateRight();});
+        controls.addView(rotations,new LinearLayout.LayoutParams(-1,-2));
         LinearLayout flips=new LinearLayout(c);flips.setGravity(Gravity.CENTER);
-        addAction(flips,R.string.lumen_editor_horizontal,transform::flipHorizontal);
-        addAction(flips,R.string.lumen_editor_vertical,transform::flipVertical);
-        root.addView(flips,new LinearLayout.LayoutParams(-1,-2));
+        addAction(flips,R.string.lumen_editor_horizontal,()->{transform.flipHorizontal();crop.flipHorizontal();});
+        addAction(flips,R.string.lumen_editor_vertical,()->{transform.flipVertical();crop.flipVertical();});
+        controls.addView(flips,new LinearLayout.LayoutParams(-1,-2));
         LinearLayout footer=new LinearLayout(c);footer.setGravity(Gravity.CENTER);
-        reset=addAction(footer,R.string.lumen_editor_reset,transform::reset);
+        reset=addAction(footer,R.string.lumen_editor_reset,()->{transform.reset();crop.reset();croppedPreview=false;preview.showCropped(false);});
         Button close=new Button(c);close.setAllCaps(false);close.setText(R.string.lumen_editor_close);close.setMinHeight(dp(48));close.setOnClickListener(v->dismiss());footer.addView(close,new LinearLayout.LayoutParams(0,-2,1));
-        root.addView(footer,new LinearLayout.LayoutParams(-1,-2));
+        controls.addView(footer,new LinearLayout.LayoutParams(-1,-2));
         setContentView(root);root.requestApplyInsets();
         if(!authorized.getAsBoolean()){dismiss();return;}
         updatePreview();
@@ -81,13 +99,25 @@ final class LumenPhotoEditor extends Dialog {
         });
         row.addView(b,new LinearLayout.LayoutParams(0,-2,1));return b;
     }
+    private void chooseRatio(){
+        String[] labels=new String[ratios.length];for(int i=0;i<labels.length;i++)labels[i]=tr(ratios[i]);
+        android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(getContext()).setTitle(R.string.lumen_crop_ratio)
+            .setSingleChoiceItems(labels,crop.mode(),(d,i)->{
+                d.dismiss();if(!authorized.getAsBoolean()){dismiss();return;}
+                crop.choose(i,transform.width(bitmap.getWidth(),bitmap.getHeight()),transform.height(bitmap.getWidth(),bitmap.getHeight()));
+                croppedPreview=false;preview.showCropped(false);updatePreview();
+            }).setNegativeButton(R.string.lumen_text_044,null).create();
+        ratioDialog=dialog;dialog.setOnDismissListener(d->{if(ratioDialog==dialog)ratioDialog=null;});dialog.show();
+    }
+    private android.app.AlertDialog ratioDialog;
+    private void updateControls(){
+        if(reset!=null)reset.setEnabled(!transform.identity()||!crop.full()||crop.mode()!=PhotoCrop.FREE);
+        if(ratioButton!=null)ratioButton.setText(ratios[crop.mode()]);
+        if(previewButton!=null)previewButton.setText(croppedPreview?R.string.lumen_crop_adjust:R.string.lumen_crop_show);
+    }
     private void updatePreview(){
         if(!authorized.getAsBoolean()){dismiss();return;}
-        if(reset!=null)reset.setEnabled(!transform.identity());
-        if(preview==null||preview.getDrawable()==null||preview.getWidth()<=0||preview.getHeight()<=0)return;
-        int w=preview.getDrawable().getIntrinsicWidth(),h=preview.getDrawable().getIntrinsicHeight();
-        if(w<=0||h<=0)return;
-        Matrix matrix=new Matrix();matrix.setValues(transform.fit(w,h,preview.getWidth(),preview.getHeight()));preview.setImageMatrix(matrix);
+        updateControls();if(preview!=null)preview.invalidate();
     }
-    @Override protected void onStop(){if(preview!=null)preview.setImageDrawable(null);transform.reset();super.onStop();}
+    @Override protected void onStop(){if(ratioDialog!=null){ratioDialog.dismiss();ratioDialog=null;}if(preview!=null)preview.clear();transform.reset();crop.reset();super.onStop();}
 }

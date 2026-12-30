@@ -1,0 +1,103 @@
+package io.galleryrs.app;
+
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Matrix;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.view.MotionEvent;
+import android.view.View;
+import java.util.function.BooleanSupplier;
+
+/** Draws a crop overlay or the cropped preview with the original bounded bitmap. */
+final class LumenCropView extends View {
+    private Bitmap bitmap;
+    private final PhotoTransform transform;
+    private final PhotoCrop crop;
+    private final BooleanSupplier authorized;
+    private final Runnable changed;
+    private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
+    private final Matrix matrix=new Matrix();
+    private final RectF image=new RectF(),frame=new RectF();
+    private boolean croppedPreview;
+    private int drag=-2,pointer=-1;
+    private double startX,startY;
+    private double[] start;
+    LumenCropView(Context c,Bitmap bitmap,PhotoTransform transform,PhotoCrop crop,BooleanSupplier authorized,Runnable changed){
+        super(c);this.bitmap=bitmap;this.transform=transform;this.crop=crop;this.authorized=authorized;this.changed=changed;
+        setContentDescription(c.getString(R.string.lumen_crop_frame));setFocusable(true);
+    }
+    void showCropped(boolean value){croppedPreview=value;drag=-2;pointer=-1;start=null;invalidate();}
+    void clear(){bitmap=null;drag=-2;pointer=-1;start=null;invalidate();}
+    private float dp(float n){return LumenUi.dp(getContext(),n);}
+    private boolean geometry(){
+        if(bitmap==null||bitmap.isRecycled()||getWidth()<=0||getHeight()<=0)return false;
+        int w=bitmap.getWidth(),h=bitmap.getHeight();
+        float[] values=transform.fit(w,h,getWidth(),getHeight());
+        matrix.setValues(values);
+        image.set(0,0,w,h);matrix.mapRect(image);
+        double[] q=crop.rect();
+        frame.set(image.left+(float)q[0]*image.width(),image.top+(float)q[1]*image.height(),
+            image.left+(float)q[2]*image.width(),image.top+(float)q[3]*image.height());
+        return frame.width()>0&&frame.height()>0;
+    }
+    @Override protected void onDraw(Canvas canvas){
+        super.onDraw(canvas);canvas.drawColor(Color.BLACK);
+        if(!authorized.getAsBoolean()||!geometry())return;
+        paint.setColor(Color.WHITE);paint.setStyle(Paint.Style.FILL);
+        if(croppedPreview){
+            float scale=Math.min(getWidth()/frame.width(),getHeight()/frame.height());
+            float x=(getWidth()-frame.width()*scale)/2f,y=(getHeight()-frame.height()*scale)/2f;
+            canvas.save();canvas.clipRect(x,y,x+frame.width()*scale,y+frame.height()*scale);
+            matrix.postTranslate(-frame.left,-frame.top);matrix.postScale(scale,scale);matrix.postTranslate(x,y);
+            canvas.drawBitmap(bitmap,matrix,paint);canvas.restore();return;
+        }
+        canvas.drawBitmap(bitmap,matrix,paint);
+        paint.setColor(0xb8000000);
+        canvas.drawRect(image.left,image.top,image.right,frame.top,paint);
+        canvas.drawRect(image.left,frame.bottom,image.right,image.bottom,paint);
+        canvas.drawRect(image.left,frame.top,frame.left,frame.bottom,paint);
+        canvas.drawRect(frame.right,frame.top,image.right,frame.bottom,paint);
+        paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(dp(1));paint.setColor(0xbbffffff);
+        for(int i=1;i<=2;i++){
+            float x=frame.left+frame.width()*i/3f,y=frame.top+frame.height()*i/3f;
+            canvas.drawLine(x,frame.top,x,frame.bottom,paint);canvas.drawLine(frame.left,y,frame.right,y,paint);
+        }
+        paint.setStrokeWidth(dp(2));paint.setColor(LumenPalette.MEDIA_ACCENT);canvas.drawRect(frame,paint);
+        paint.setStyle(Paint.Style.FILL);
+        for(float x:new float[]{frame.left,frame.right})for(float y:new float[]{frame.top,frame.bottom})canvas.drawCircle(x,y,dp(5),paint);
+    }
+    @Override public boolean onTouchEvent(MotionEvent e){
+        if(croppedPreview||!authorized.getAsBoolean()||!geometry())return false;
+        int action=e.getActionMasked();
+        if(action==MotionEvent.ACTION_DOWN){
+            float x=e.getX(),y=e.getY();float limit=dp(28),best=limit*limit;
+            float[] xs={frame.left,frame.right,frame.right,frame.left},ys={frame.top,frame.top,frame.bottom,frame.bottom};
+            drag=-2;
+            for(int i=0;i<4;i++){float dx=x-xs[i],dy=y-ys[i],d=dx*dx+dy*dy;if(d<=best){best=d;drag=i;}}
+            if(drag==-2&&frame.contains(x,y))drag=-1;
+            if(drag==-2)return false;
+            pointer=e.getPointerId(0);start=crop.rect();startX=(x-image.left)/image.width();startY=(y-image.top)/image.height();
+            if(getParent()!=null)getParent().requestDisallowInterceptTouchEvent(true);return true;
+        }
+        if(drag==-2)return false;
+        if(action==MotionEvent.ACTION_CANCEL||action==MotionEvent.ACTION_UP||(action==MotionEvent.ACTION_POINTER_UP&&e.getPointerId(e.getActionIndex())==pointer)){
+            drag=-2;pointer=-1;start=null;if(getParent()!=null)getParent().requestDisallowInterceptTouchEvent(false);return true;
+        }
+        if(action==MotionEvent.ACTION_MOVE){
+            int idx=e.findPointerIndex(pointer);if(idx<0)return true;
+            double x=(e.getX(idx)-image.left)/image.width(),y=(e.getY(idx)-image.top)/image.height();
+            if(drag==-1)crop.move(start,x-startX,y-startY);
+            else{
+                boolean left=drag==0||drag==3,top=drag==0||drag==1;
+                double cx=(left?start[0]:start[2])+x-startX,cy=(top?start[1]:start[3])+y-startY;
+                crop.resize(start,drag,cx,cy,transform.width(bitmap.getWidth(),bitmap.getHeight()),transform.height(bitmap.getWidth(),bitmap.getHeight()));
+            }
+            changed.run();invalidate();
+        }
+        return true;
+    }
+    @Override public boolean performClick(){super.performClick();return true;}
+}

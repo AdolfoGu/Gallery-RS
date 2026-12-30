@@ -82,3 +82,7 @@ Language is a local appearance preference, resolved as es/en/device using Activi
 
 ## 0.6 RC1 — Photo Transform
 Public photo viewer bottom pencil opens a separate secure, dark preview-only editor with labeled left/right, horizontal/vertical flip, reset and close controls. Existing bounded bitmap is reused; exact signed orthogonal axes and centered fit matrix compose edits without altering source. No save or private media support in RC1; discard preview at dismissal or invalidation. No animation flattening.
+
+
+## 0.6 RC2 — Photo Crop
+Canvas preview uses bounded bitmap and orthogonal matrix, normalized crop region in oriented image, thirds overlay, four corner handles and interior drag. Fixed ratio selection fits inside the current frame; rotate maps the region and switches reciprocal presets, flips preserve corresponding mirrored region. Preview toggles cropped framing only, no output. Landscape control rail and scrollable controls; source still unchanged. Custom crop gestures need further accessibility validation.

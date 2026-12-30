@@ -2,7 +2,7 @@
 
 Galería Android ligera, local y de código abierto con núcleo Rust y puente Java/JNI para MediaStore. Sin cuentas, backend, publicidad ni permiso INTERNET. Proyecto independiente de QuickPic, licencia MIT.
 
-**Estado:** v0.6.0 RC1 — LUMEN Photo Tools, rama de validación. RC3 y RC3.1 de v0.5.0 integradas en main por autorización del usuario; cierre de accesibilidad/localización aún pendiente.
+**Estado:** v0.6.0 RC2 — LUMEN Photo Crop, rama de validación. RC1 reportada funcionando por el usuario y fusionada a main.
 
 
 ## Cierre interno v0.4.0 — Smart Organization
@@ -153,3 +153,7 @@ Corazón directo en barra inferior del visor de fotos (junto a navegación) y ca
 
 ## v0.6.0 RC1 — Photo Transform
 Editor de vista previa local, desde el botón lápiz del visor público de fotografías estáticas compatibles. Rotación de 90° izquierda/derecha, volteos horizontal/vertical y restablecimiento; composición ortogonal exacta en coordenadas de pantalla. Reutiliza bitmap acotado del visor y aplica matriz de ajuste sin generar un segundo bitmap ni escribir archivos. Cerrar descarta cambios; pérdida de acceso, segundo plano y recreación cierran el editor. No edición de animaciones, videos ni bóveda en RC1. RC2 recorte, RC3 EXIF y RC4 guardar copia. Nueva prueba JVM de composición y ajuste. Sin permisos, dependencias ni CI nuevos. Pendientes v0.5: traducción de operaciones/errores, TalkBack, texto grande y cierre formal; no se afirma cumplimiento completo.
+
+
+## v0.6.0 RC2 — Photo Crop
+Marco de recorte ajustable por cuatro esquinas y arrastre interior, proporciones libre/original/1:1/4:3/3:4/16:9/9:16, cuadrícula de tercios y vista previa de recorte sin bitmap adicional. Coordenadas normalizadas de la imagen orientada; rotaciones/volteos trasladan el marco y las proporciones horizontal/vertical se intercambian al girar. La elección de proporción encaja dentro del marco actual; restablecer recupera imagen completa y transformación original. Controles desplazables y distribución lateral en horizontal. Solo vista previa pública estática; no guardar ni modificar original, sin acceso a bóveda. Prueba JVM de límites, proporciones y transformaciones añadida; compilación y pruebas de dispositivo pendientes. EXIF y exportación quedan en RC3/RC4.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0 RC2 — LUMEN Photo Crop (pending validation)
+
+- Add draggable crop frame/corners, free and six fixed aspect options, rule-of-thirds overlay and cropped preview using the bounded viewer bitmap.
+- Preserve selected region through rotations/flips, reset all, scrollable controls and landscape split; no file writes.
+- Add JVM normalized crop tests and ES/EN labels. No new dependencies, permissions or remote CI.
+
 ## 0.6.0 RC1 — LUMEN Photo Transform (pending validation)
 
 - Preview-only public static photo editor with exact 90-degree rotation, horizontal/vertical flips and reset, using existing bounded bitmap and display matrix.

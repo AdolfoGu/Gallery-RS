@@ -242,3 +242,7 @@ Verify Docker, then add/remove photo and video by heart, repeat from overflow, s
 
 ## 0.6 RC1 — Photo Transform
 User authorized merging RC3/RC3.1 and moving to v0.6. Main verified at 356300d; separate v0.5 final build, full localization/accessibility verification not provided. Run Docker including PhotoTransformTest; update without clearing data. Test static JPEG/PNG portrait/landscape, four rotations, inverse rotations, both flips, combined transforms, reset, close/reopen unchanged; animated GIF/WebP/video and vault unaffected; swipe viewer, favorite, permission change/background/rotation close editor. Check original bytes unchanged on disposable sample. RC1 preview only; no save. No build/device validation executed here.
+
+
+## 0.6 RC2 — Photo Crop
+RC1 user reported working and merged. Run local Docker including PhotoCropTest; update APK. Test free crop by all corners, move at bounds, all ratios on portrait/landscape, rotate/flip with a non-centered crop, preview and adjust, reset, landscape scroll controls, closing/background/permissions, original unchanged, English labels, vault/video unchanged. Touch and accessibility checks pending (custom frame needs further assistive controls). No local APK or device testing here.
