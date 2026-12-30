@@ -23,8 +23,11 @@ public final class WallpaperCropTest {
         for(int n=1;n<=500;n++){
             WallpaperCrop sample=new WallpaperCrop(n,n+9,1080,2400);
             sample.zoomTo(n%7,.1,.9);sample.drag(n%2==0?10:-10,10);
+            int[] buffer=new int[4];sample.bounds(buffer);same(buffer,sample.bounds());
+            sample.drag(.05,-.05);sample.bounds(buffer);same(buffer,sample.bounds());
             int[] b=sample.bounds();check(b[0]>=0&&b[1]>=0&&b[2]<=n&&b[3]<=n+9&&b[2]>b[0]&&b[3]>b[1],"bounded crop");
         }
+        try{crop.bounds(new int[3]);throw new AssertionError("short buffer accepted");}catch(IllegalArgumentException expected){}
         System.out.println("WallpaperCropTest passed");
     }
 }
