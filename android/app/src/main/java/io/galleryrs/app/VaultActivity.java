@@ -314,7 +314,7 @@ public final class VaultActivity extends Activity {
     private void acceptKey(byte[] master){
         hideKeyboard();authStatusLabel=null;VaultStore.wipe(key);key=master;
         try{showContents();}
-        catch(RuntimeException e){logUiFailure("gallery UI",e);lock();authFeedback("No se pudo abrir el mosaico. Tus archivos se conservan.",true);}
+        catch(RuntimeException e){logUiFailure("gallery UI",e);lock();authFeedback(tr(R.string.lumen_rc7_vault_failed),true);}
     }
     private void notice(String message){if(resumed&&!isFinishing())Toast.makeText(this,message,Toast.LENGTH_LONG).show();}
     private void closePreview(){
@@ -453,8 +453,8 @@ public final class VaultActivity extends Activity {
         privateSelectionActions=glyph(R.drawable.ic_lumen_more,tr(R.string.lumen_text_027),this::privateBatchActions,false);privateSelectionBar.addView(privateSelectionActions,new LinearLayout.LayoutParams(dp(48),dp(48)));privateSelectionBar.setVisibility(View.GONE);privateSelectionBar.setMinimumHeight(dp(LumenPalette.BAR));root.addView(privateSelectionBar,new LinearLayout.LayoutParams(-1,-2));
         if(!imports.isEmpty()){
             LinearLayout pending=vertical();pending.setPadding(dp(12),dp(12),dp(12),dp(12));pending.setBackground(shape(surface,16,outline));
-            pending.addView(label(imports.size()+" archivos pendientes",14,foregroundColor,true));
-            LinearLayout buttons=new LinearLayout(this);buttons.addView(action(tr(R.string.lumen_text_044),()->{imports.clear();showContents();},false),new LinearLayout.LayoutParams(0,-2,1));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.leftMargin=dp(8);buttons.addView(action(moveImport?tr(R.string.lumen_text_226):"Guardar copia",this::confirmImport,true),lp);addSpaced(pending,buttons,8);LinearLayout.LayoutParams pendingLp=new LinearLayout.LayoutParams(-1,-2);pendingLp.setMargins(dp(12),dp(4),dp(12),dp(4));root.addView(pending,pendingLp);
+            pending.addView(label(getString(R.string.lumen_rc7_pending,imports.size()),14,foregroundColor,true));
+            LinearLayout buttons=new LinearLayout(this);buttons.addView(action(tr(R.string.lumen_text_044),()->{imports.clear();showContents();},false),new LinearLayout.LayoutParams(0,-2,1));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.leftMargin=dp(8);buttons.addView(action(moveImport?tr(R.string.lumen_text_226):tr(R.string.lumen_rc7_save_copy),this::confirmImport,true),lp);addSpaced(pending,buttons,8);LinearLayout.LayoutParams pendingLp=new LinearLayout.LayoutParams(-1,-2);pendingLp.setMargins(dp(12),dp(4),dp(12),dp(4));root.addView(pending,pendingLp);
         }
         privateSearchRow=new LinearLayout(this);privateSearchRow.setGravity(Gravity.CENTER_VERTICAL);privateSearchRow.setPadding(dp(12),0,dp(12),0);
         EditText search=new EditText(this);privateSearch=search;LumenUi.search(search,foregroundColor,mutedColor,surface);search.setHint(tr(R.string.lumen_text_008));search.setSaveEnabled(false);search.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);search.setText(query);search.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
