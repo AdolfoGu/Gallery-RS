@@ -150,7 +150,7 @@ public final class VaultActivity extends Activity {
     private Button action(String title,Runnable run,boolean primary){
         Button b=new Button(this);b.setAllCaps(false);b.setText(title);b.setTextSize(15);b.setTextColor(primary?onAccent:foregroundColor);
         b.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));b.setMinHeight(dp(48));b.setMinimumHeight(dp(48));b.setPadding(dp(14),dp(8),dp(14),dp(8));
-        b.setBackground(ripple(primary?accent:surface,14,primary?0:outline));b.setOnClickListener(w->run.run());return b;
+        LumenPalette tokens=LumenUi.palette(this);b.setBackground(LumenUi.controlRipple(this,primary?accent:surface,14,primary?0:tokens.controlOutline,primary?onAccent:accent,tokens.ripple));b.setOnClickListener(w->run.run());return b;
     }
     private Button button(String title,Runnable run){return action(title,run,false);}
     private void addSpaced(LinearLayout parent,View view,int top){
@@ -175,7 +175,7 @@ public final class VaultActivity extends Activity {
         e.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_VARIATION_PASSWORD);
         e.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(12)});
         e.setSingleLine(true);e.setSaveEnabled(false);e.setLongClickable(false);e.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
-        e.setTextSize(19);e.setLetterSpacing(.06f);e.setGravity(Gravity.CENTER);e.setPadding(dp(12),dp(12),dp(12),dp(12));e.setMinHeight(dp(56));e.setBackground(shape(background,14,outline));
+        e.setTextSize(19);e.setLetterSpacing(.06f);e.setGravity(Gravity.CENTER);e.setPadding(dp(12),dp(12),dp(12),dp(12));e.setMinHeight(dp(56));e.setBackground(LumenUi.controlRipple(this,background,14,LumenUi.palette(this).controlOutline,accent,LumenUi.palette(this).ripple));
         return e;
     }
     private void hideKeyboard(){

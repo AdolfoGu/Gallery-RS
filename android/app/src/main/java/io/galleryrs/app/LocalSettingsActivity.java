@@ -50,7 +50,7 @@ public final class LocalSettingsActivity extends Activity {
     private void note(LinearLayout parent,int id){TextView t=text(tr(id),13,palette.secondary);t.setPadding(0,dp(8),0,dp(8));parent.addView(t);}
     private Button action(LinearLayout parent,int title,Runnable run,boolean primary){
         Button b=new Button(this);b.setText(title);b.setAllCaps(false);b.setTextSize(14);b.setMinHeight(dp(48));b.setTextColor(primary?palette.onAccent:palette.foreground);b.setBackgroundTintList(null);
-        b.setBackground(LumenUi.ripple(this,primary?palette.accent:palette.background,14,primary?0:palette.outline,palette.ripple));
+        b.setBackground(LumenUi.controlRipple(this,primary?palette.accent:palette.background,14,primary?0:palette.controlOutline,primary?palette.onAccent:palette.accent,palette.ripple));
         b.setPadding(dp(10),dp(8),dp(10),dp(8));b.setOnClickListener(v->{if(resumed&&!busy)run.run();});
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,dp(6),0,0);parent.addView(b,p);return b;
     }

@@ -352,3 +352,7 @@ RC6.1 reports 192 audited coordinates / zero OSV matches, Lint 0 errors/57 warni
 
 ## LUMEN RC0 — compact filter preference
 Owner rejected permanent filter chips after seeing the Android UI. Restore original compact media-type selector next to status, including inside albums and Favorites; album overview remains unchanged. Preserve upper filter menu (sort, density, advanced filters, reset) and existing filtering logic. Verify portrait/landscape, ES/EN, all themes, type changes and independent advanced filters. No dependency, version or permission change. Local build/device confirmation pending.
+
+
+## LUMEN RC1 — visual system
+Owner authorized continuation after compact-filter preference; comparative RC0 reports not supplied. Add semantic controlOutline, visible focus and selected states, icon tooltips, adaptive compact filter and navigation sizing. Pure LumenPaletteTest extends contrast checks for foreground/secondary/accent/destructive text and interactive outlines across surfaces; run local Docker. Device checks: four theme modes, ES/EN, font scales 100/150/200%, narrow/landscape and tablet, touch targets, keyboard focus and TalkBack. No claim of full WCAG compliance or 9.5 rating. No dependency/version/permission or vault storage changes. No remote CI.

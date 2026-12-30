@@ -760,7 +760,7 @@ public final class MainActivity extends Activity {
         String label="image".equals(kind)?tr(R.string.lumen_text_001):"video".equals(kind)?tr(R.string.lumen_text_005):tr(R.string.lumen_text_004);
         mediaFilter.setText(label+(advancedActive()?" · +":"")+"  ▾");mediaFilter.setContentDescription(tr(R.string.lumen_text_134)+label+(advancedActive()?tr(R.string.lumen_text_135):""));
         mediaFilter.setTextColor(kind.isEmpty()?FG:ACCENT);
-        mediaFilter.setBackground(ripple(kind.isEmpty()?PANEL:SELECTED,16));
+        mediaFilter.setBackground(LumenUi.controlRipple(this,kind.isEmpty()?PANEL:SELECTED,16,kind.isEmpty()?lumen.controlOutline:lumen.accent,lumen.accent,lumen.ripple));
     }
     private void selectMediaKind(String value){
         if(kind.equals(value))return;
@@ -889,7 +889,7 @@ public final class MainActivity extends Activity {
         photosTab=navTab(tr(R.string.lumen_text_001),R.drawable.ic_lumen_photos,()->switchSection(false,"",""));
         albumsTab=navTab(tr(R.string.lumen_text_002),R.drawable.ic_lumen_albums,()->switchSection(true,"",""));
         favoritesTab=navTab(tr(R.string.lumen_text_003),R.drawable.ic_lumen_favorite,()->switchSection(false,"","",true));
-        if(sideNavigation){nav.addView(photosTab,new LinearLayout.LayoutParams(-1,-2));nav.addView(albumsTab,new LinearLayout.LayoutParams(-1,-2));nav.addView(favoritesTab,new LinearLayout.LayoutParams(-1,-2));shell.addView(nav,new LinearLayout.LayoutParams(dp(wideMosaic?88:76),-1));shell.addView(content,new LinearLayout.LayoutParams(0,-1,1));}
+        if(sideNavigation){nav.addView(photosTab,new LinearLayout.LayoutParams(-1,-2));nav.addView(albumsTab,new LinearLayout.LayoutParams(-1,-2));nav.addView(favoritesTab,new LinearLayout.LayoutParams(-1,-2));shell.addView(nav,new LinearLayout.LayoutParams(dp(Math.min(144,Math.round((wideMosaic?88:76)*Math.max(1f,getResources().getConfiguration().fontScale)))),-1));shell.addView(content,new LinearLayout.LayoutParams(0,-1,1));}
         else {nav.addView(photosTab,new LinearLayout.LayoutParams(0,-2,1));nav.addView(albumsTab,new LinearLayout.LayoutParams(0,-2,1));nav.addView(favoritesTab,new LinearLayout.LayoutParams(0,-2,1));shell.addView(content,new LinearLayout.LayoutParams(-1,0,1));shell.addView(nav,new LinearLayout.LayoutParams(-1,-2));}
         LinearLayout bar=new LinearLayout(this);normalBar=bar;bar.setGravity(Gravity.CENTER_VERTICAL);bar.setPadding(dp(8),0,dp(4),0);
         backButton=iconButton(R.drawable.ic_lumen_back,tr(R.string.lumen_text_013),()->switchSection(true,"",""));
@@ -924,8 +924,8 @@ public final class MainActivity extends Activity {
         search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int before,int count){search.removeCallbacks(searchAction);search.postDelayed(searchAction,250);}public void afterTextChanged(Editable e){}});
         LinearLayout summary=new LinearLayout(this);summary.setGravity(Gravity.CENTER_VERTICAL);summary.setPadding(dp(8),0,dp(8),0);
         status=new TextView(this);status.setTextColor(SECONDARY);status.setTextSize(13);status.setPadding(dp(4),dp(3),dp(8),dp(5));summary.addView(status,new LinearLayout.LayoutParams(0,-2,1));status.setOnClickListener(v->{if(!access())requestAccess();});
-        mediaFilter=new TextView(this);mediaFilter.setTextSize(13);mediaFilter.setGravity(Gravity.CENTER);mediaFilter.setPadding(dp(12),0,dp(12),0);mediaFilter.setMinWidth(dp(84));mediaFilter.setClickable(true);mediaFilter.setFocusable(true);mediaFilter.setOnClickListener(v->chooseMediaKind());
-        summary.addView(mediaFilter,new LinearLayout.LayoutParams(-2,dp(48)));content.addView(summary,new LinearLayout.LayoutParams(-1,-2));
+        mediaFilter=new TextView(this);mediaFilter.setTextSize(13);mediaFilter.setGravity(Gravity.CENTER);mediaFilter.setPadding(dp(12),0,dp(12),0);mediaFilter.setMinWidth(dp(84));mediaFilter.setMinHeight(dp(LumenPalette.TOUCH));mediaFilter.setMaxLines(2);mediaFilter.setClickable(true);mediaFilter.setFocusable(true);mediaFilter.setOnClickListener(v->chooseMediaKind());
+        summary.addView(mediaFilter,new LinearLayout.LayoutParams(-2,-2));content.addView(summary,new LinearLayout.LayoutParams(-1,-2));
         libraryBody=new FrameLayout(this);content.addView(libraryBody,new LinearLayout.LayoutParams(-1,0,1));
         grid=new SelectionGrid();grid.setNumColumns(GridView.AUTO_FIT);grid.setHorizontalSpacing(dp(3));grid.setVerticalSpacing(dp(3));grid.setPadding(dp(4),0,dp(4),dp(4));grid.setClipToPadding(false);grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);grid.setAdapter(new MediaAdapter());libraryBody.addView(grid,new FrameLayout.LayoutParams(-1,-1));
         grid.setRecyclerListener(v->{if(v instanceof LinearLayout&&((LinearLayout)v).getChildCount()>0&&((LinearLayout)v).getChildAt(0) instanceof FrameLayout){View child=((FrameLayout)((LinearLayout)v).getChildAt(0)).getChildAt(0);if(child instanceof ImageView)cancelThumb((ImageView)child);}});

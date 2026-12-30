@@ -63,7 +63,7 @@ final class LumenCleanerDialog extends Dialog {
     private Button button(int id,Runnable action,boolean primary){
         Button b=new Button(getContext());b.setText(id);b.setAllCaps(false);b.setMinHeight(dp(48));b.setMinimumWidth(0);b.setMinWidth(0);b.setTextSize(14);
         b.setTextColor(primary?palette.onAccent:palette.foreground);b.setBackgroundTintList(null);
-        b.setBackground(LumenUi.ripple(getContext(),primary?palette.accent:palette.surface,14,primary?0:palette.outline,palette.ripple));
+        b.setBackground(LumenUi.controlRipple(getContext(),primary?palette.accent:palette.surface,14,primary?0:palette.controlOutline,primary?palette.onAccent:palette.accent,palette.ripple));
         b.setPadding(dp(10),dp(6),dp(10),dp(6));b.setOnClickListener(v->{if(!authorized.getAsBoolean()){dismiss();return;}action.run();});return b;
     }
     private void addWeighted(LinearLayout row,View v){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-2,1);p.setMargins(dp(3),dp(3),dp(3),dp(3));row.addView(v,p);}
@@ -154,8 +154,8 @@ final class LumenCleanerDialog extends Dialog {
     private void switchMode(boolean large){
         if(busy)return;largeMode=large;
         duplicatesTab.setSelected(!large);largeTab.setSelected(large);
-        duplicatesTab.setBackground(LumenUi.ripple(getContext(),!large?palette.selected:palette.surface,14,!large?palette.accent:palette.outline,palette.ripple));
-        largeTab.setBackground(LumenUi.ripple(getContext(),large?palette.selected:palette.surface,14,large?palette.accent:palette.outline,palette.ripple));
+        duplicatesTab.setBackground(LumenUi.controlRipple(getContext(),!large?palette.selected:palette.surface,14,!large?palette.accent:palette.controlOutline,palette.accent,palette.ripple));
+        largeTab.setBackground(LumenUi.controlRipple(getContext(),large?palette.selected:palette.surface,14,large?palette.accent:palette.controlOutline,palette.accent,palette.ripple));
         thresholdButton.setVisibility(large?View.VISIBLE:View.GONE);thresholdButton.setText(fmt(R.string.lumen_cleaner_minimum,threshold));
         rebuild();
     }

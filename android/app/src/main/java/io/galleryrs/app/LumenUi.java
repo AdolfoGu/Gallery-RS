@@ -33,12 +33,21 @@ final class LumenUi {
     static RippleDrawable ripple(Context c,int color,int radius,int stroke,int tint){
         return new RippleDrawable(ColorStateList.valueOf(tint),shape(c,color,radius,stroke),shape(c,Color.WHITE,radius,0));
     }
+    /** Visible keyboard/D-pad focus, separate from selection and pressed feedback. */
+    static RippleDrawable controlRipple(Context c,int color,int radius,int stroke,int focus,int tint){
+        android.graphics.drawable.StateListDrawable content=new android.graphics.drawable.StateListDrawable();
+        GradientDrawable focused=shape(c,color,radius,0);
+        focused.setStroke(dp(c,2),focus);
+        content.addState(new int[]{android.R.attr.state_focused},focused);
+        content.addState(new int[0],shape(c,color,radius,stroke));
+        return new RippleDrawable(ColorStateList.valueOf(tint),content,shape(c,Color.WHITE,radius,0));
+    }
     static ImageButton icon(Context c,int resource,String description,Runnable action,int foreground,int ripple){
         ImageButton b=new ImageButton(c);b.setImageResource(resource);b.setColorFilter(foreground);
-        b.setBackground(ripple(c,Color.TRANSPARENT,LumenPalette.ICON_RADIUS,0,ripple));
+        b.setBackground(controlRipple(c,Color.TRANSPARENT,LumenPalette.ICON_RADIUS,0,foreground,ripple));
         b.setPadding(dp(c,12),dp(c,12),dp(c,12),dp(c,12));
         b.setMinimumWidth(dp(c,LumenPalette.TOUCH));b.setMinimumHeight(dp(c,LumenPalette.TOUCH));
-        b.setContentDescription(description);b.setFocusable(true);b.setOnClickListener(v->action.run());return b;
+        b.setContentDescription(description);b.setTooltipText(description);b.setFocusable(true);b.setOnClickListener(v->action.run());return b;
     }
     static TextView pill(Context c,String label,Runnable action,LumenPalette p,boolean active){
         TextView button=new TextView(c);
@@ -54,7 +63,7 @@ final class LumenUi {
         button.setTextColor(active?p.accent:p.foreground);
         button.setTypeface(Typeface.create(active?"sans-serif-medium":"sans-serif",Typeface.NORMAL));
         button.setBackground(new android.graphics.drawable.InsetDrawable(
-                ripple(c,active?p.selected:p.surface,22,active?0:p.outline,p.ripple),
+                controlRipple(c,active?p.selected:p.surface,22,active?p.accent:p.controlOutline,p.accent,p.ripple),
                 dp(c,2),dp(c,5),dp(c,2),dp(c,5)));
         return button;
     }
@@ -72,12 +81,13 @@ final class LumenUi {
     }
     static void search(EditText field,int foreground,int secondary,int surface){
         Context c=field.getContext();field.setSingleLine(true);field.setTextSize(16);field.setTextColor(foreground);
-        field.setHintTextColor(secondary);field.setBackground(shape(c,surface,LumenPalette.FIELD_RADIUS,0));
+        field.setHintTextColor(secondary);
+        LumenPalette p=palette(c);field.setBackground(controlRipple(c,surface,LumenPalette.FIELD_RADIUS,p.controlOutline,p.accent,p.ripple));
         field.setPadding(dp(c,14),0,dp(c,14),0);field.setMinHeight(dp(c,LumenPalette.TOUCH));
     }
     static TextView navTab(Context c,String label,int icon,Runnable action,LumenPalette p){
         TextView t=new TextView(c);t.setText(label);t.setTextSize(13);t.setGravity(Gravity.CENTER);
-        t.setPadding(dp(c,4),dp(c,6),dp(c,4),dp(c,6));t.setMinHeight(dp(c,LumenPalette.BAR));t.setMaxLines(2);
+        t.setPaddingRelative(dp(c,4),dp(c,6),dp(c,4),dp(c,6));t.setMinHeight(dp(c,LumenPalette.BAR));t.setMaxLines(3);
         Drawable d=c.getDrawable(icon).mutate();d.setBounds(0,0,dp(c,LumenPalette.NAV_ICON),dp(c,LumenPalette.NAV_ICON));
         t.setCompoundDrawables(null,d,null,null);t.setCompoundDrawablePadding(dp(c,4));
         t.setClickable(true);t.setFocusable(true);t.setOnClickListener(v->action.run());selectTab(t,false,p);return t;
@@ -85,7 +95,7 @@ final class LumenUi {
     static void selectTab(TextView t,boolean active,LumenPalette p){
         int color=active?p.accent:p.secondary;t.setTextColor(color);t.setSelected(active);
         t.setTypeface(Typeface.create(active?"sans-serif-medium":"sans-serif",Typeface.NORMAL));
-        t.setBackground(ripple(t.getContext(),active?p.selected:Color.TRANSPARENT,LumenPalette.FIELD_RADIUS,0,p.ripple));
+        t.setBackground(controlRipple(t.getContext(),active?p.selected:Color.TRANSPARENT,LumenPalette.FIELD_RADIUS,active?p.accent:0,p.accent,p.ripple));
         for(Drawable d:t.getCompoundDrawables())if(d!=null)d.setTint(color);
     }
 }

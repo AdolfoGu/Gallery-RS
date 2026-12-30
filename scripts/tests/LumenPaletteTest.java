@@ -18,6 +18,13 @@ public final class LumenPaletteTest {
             check(contrast(p.secondary,p.surface)>=4.5,mode+" secondary/surface");
             check(contrast(p.accent,p.selected)>=4.5,mode+" selected label");
             check(contrast(p.onAccent,p.accent)>=4.5,mode+" primary action");
+            for(int surface:new int[]{p.background,p.surface,p.selected}){
+                check(contrast(p.foreground,surface)>=4.5,mode+" foreground");
+                check(contrast(p.secondary,surface)>=4.5,mode+" secondary");
+                check(contrast(p.accent,surface)>=4.5,mode+" accent");
+                check(contrast(p.controlOutline,surface)>=3,mode+" interactive outline");
+                check(contrast(p.destructive(),surface)>=4.5,mode+" destructive text");
+            }
         }
         check(LumenPalette.TOUCH>=48,"touch target");
         System.out.println("LumenPaletteTest OK");
