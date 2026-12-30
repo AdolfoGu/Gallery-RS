@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lumen_wallpaper_title">Set as wallpaper</string>
+    <string name="lumen_wallpaper_preview">Wallpaper preview</string>
+    <string name="lumen_wallpaper_loading">Preparing preview…</string>
+    <string name="lumen_wallpaper_home">Home screen</string>
+    <string name="lumen_wallpaper_lock">Lock screen</string>
+    <string name="lumen_wallpaper_both">Both screens</string>
+    <string name="lumen_wallpaper_apply">Apply wallpaper</string>
+    <string name="lumen_wallpaper_note">Centered crop preview. Android may adjust the framing for your device. The original photo is not changed.</string>
+    <string name="lumen_wallpaper_unavailable">This image cannot be used or the device restricts wallpapers.</string>
+    <string name="lumen_wallpaper_applying">Applying wallpaper…</string>
+    <string name="lumen_wallpaper_success">Wallpaper applied.</string>
+    <string name="lumen_wallpaper_failure">Could not apply wallpaper. Check device restrictions and try again.</string>
+</resources>
