@@ -250,3 +250,7 @@ RC1 user reported working and merged. Run local Docker including PhotoCropTest; 
 
 ## 0.6 RC3 — EXIF Manager
 RC2 integrated after user confirmation to proceed. Run Docker including PhotoMetadataPolicyTest; verify JPEG with EXIF, PNG/no EXIF, inaccessible or corrupt metadata, camera fields, GPS visibility wording, ES/EN labels, both policy choices, reset/close/background/permission changes and no file mutation. Policy intent only; no saved output yet, actual metadata verification belongs to RC4. No local APK/device validation executed here.
+
+
+## 0.6 RC3.1 — Metadata Recovery
+Run local Docker including WhatsAppMediaNameTest and RC3 tests. Test genuine WhatsApp JPEG/MP4, document/original EXIF, business path, renamed files, invalid filename date, exported filename, ordinary camera photo, no EXIF, video without date or frame rate, corrupt/unsupported, partial/revoked permissions, rotation/background and ES/EN. Compare visible source dates with independent metadata tool; distinguish inferred filename date from capture. Confirm source bytes unchanged and no automatic timeline changes. No actual sample files or Android build tested here. RC3 EXIF validation also pending; no remote CI.

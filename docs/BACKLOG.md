@@ -101,3 +101,5 @@ Owner: technical/product direction delegated by Adolfo. Priority: P0 mandatory, 
 - v0.6 RC1: user reported working and authorized main merge at f672fdc3415aead910b925e8ac3a65d2c14d74ed. RC2 crop frame, aspect ratio, preview, normalized coordinates and composition; local validation pending. RC3 EXIF and RC4 save copy remain.
 
 - v0.6 RC2: user requested next stage; merged at 8490d2e54c6ced39a238972ad67f69cdcfa205a5, detailed checklist not reported. RC3 reads EXIF and configures per-session future-copy metadata policy; RC4 must implement and test actual export and metadata sanitization. No GPS coordinates displayed, no raw-location permissions requested.
+
+- v0.6 RC3.1: user requested expanded metadata recovery for WhatsApp photos/videos. Based on RC3 without separate acceptance; main stays RC2. On-demand public inspector, fresh catalog fields, EXIF/image header and video track/container data, explicit filename evidence. No inferred date write or chat access. Future optional date repair/manual review may be evaluated separately; RC4 export remains next planned feature.

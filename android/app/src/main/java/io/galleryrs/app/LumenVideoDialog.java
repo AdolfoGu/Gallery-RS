@@ -54,7 +54,8 @@ final class LumenVideoDialog extends Dialog {
     private LinearLayout header,controls;
     private ImageButton play,mute,rewind,forward,favoriteButton;
     private BooleanSupplier favoriteAvailable,favoriteSelected;
-    private Runnable favoriteToggle;
+    private Runnable favoriteToggle,infoAction;
+    void setInfoAction(Runnable action){if(!privatePlayback)infoAction=action;}
     void setFavoriteActions(BooleanSupplier available,BooleanSupplier selected,Runnable toggle){
         if(privatePlayback)return;
         favoriteAvailable=available;favoriteSelected=selected;favoriteToggle=toggle;
@@ -130,6 +131,9 @@ final class LumenVideoDialog extends Dialog {
             });
             addButton(header,favoriteButton);refreshFavoriteButton();
         }
+        if(!privatePlayback&&infoAction!=null)addButton(header,button(R.drawable.ic_lumen_info,tr(R.string.lumen_recovery_title),()->{
+            if(!released&&authorized.getAsBoolean()){cancelVideoGesture();infoAction.run();}
+        }));
         ImageButton fileMenu=button(R.drawable.ic_lumen_more,tr(R.string.lumen_text_028),()->{});
         fileMenu.setOnClickListener(w->{if(authorized.getAsBoolean()){cancelVideoGesture();if(player!=null)player.pause();fileActions.accept(w);}});addButton(header,fileMenu);
         root.addView(header,new FrameLayout.LayoutParams(-1,-2,Gravity.TOP));

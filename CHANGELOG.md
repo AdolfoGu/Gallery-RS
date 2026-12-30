@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0 RC3.1 — LUMEN Metadata Recovery (pending validation)
+
+- Read public media metadata on demand from photo/video viewer information action, with fresh MediaStore identity, image header/EXIF and video container/track metadata.
+- Detect WhatsApp filename/path evidence and inferred calendar day without inventing capture/message time. Separate indexed, added, modified and embedded dates. No chat access, GPS values, file writes or date changes.
+- ES/EN resources and JVM WhatsApp name/date tests. Based on RC3, not merged yet; RC4 export pending.
+
 ## 0.6.0 RC3 — LUMEN EXIF Manager (pending validation)
 
 - Read available EXIF in editor asynchronously from normal authorized provider stream; no coordinate display, require-original or new permissions.

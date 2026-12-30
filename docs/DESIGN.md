@@ -90,3 +90,7 @@ Canvas preview uses bounded bitmap and orthogonal matrix, normalized crop region
 
 ## 0.6 RC3 — EXIF Manager
 Information icon in editor header opens read-only metadata dialog, asynchronous platform EXIF reader with authorized normal stream. Do not display GPS coordinates or request original location access. Missing/redacted fields explicitly unavailable. Copy policy per editing session, default strip source tags, opt-in safe camera/date allowlist; never preserve original orientation, raw metadata blocks or GPS. Actual saving and verification deferred to RC4.
+
+
+## 0.6 RC3.1 — Metadata Recovery
+Information icon in public photo/video viewer opens secure-lifecycle read-only inspector. Source sections: current MediaStore row, WhatsApp filename/folder evidence, image header and EXIF or video container and track formats. Date-only filename evidence never becomes exact capture/message timestamp. Missing data omitted or flagged; GPS presence only. No filesystem traversal, chats, raw location, writes, or automatic timeline changes. Existing editor's RC3 copy policy remains independent.

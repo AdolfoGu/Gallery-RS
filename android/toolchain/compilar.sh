@@ -20,6 +20,8 @@ javac -d /tmp/gallery-java-tests android/app/src/main/java/io/galleryrs/app/Phot
 java -cp /tmp/gallery-java-tests io.galleryrs.app.PhotoCropTest
 javac -d /tmp/gallery-java-tests android/app/src/main/java/io/galleryrs/app/PhotoMetadataPolicy.java scripts/tests/PhotoMetadataPolicyTest.java
 java -cp /tmp/gallery-java-tests io.galleryrs.app.PhotoMetadataPolicyTest
+javac -d /tmp/gallery-java-tests android/app/src/main/java/io/galleryrs/app/WhatsAppMediaName.java scripts/tests/WhatsAppMediaNameTest.java
+java -cp /tmp/gallery-java-tests io.galleryrs.app.WhatsAppMediaNameTest
 (
   cd /work/core
   test -f Cargo.lock || { echo 'Falta core/Cargo.lock versionado' >&2; exit 1; }

@@ -11,12 +11,13 @@ import java.util.Map;
 
 /** Read-only, normal provider stream. No require-original, permission request, GPS values or logging. */
 final class LumenExif {
+    static final String[] EXTRA_TAGS={"Software","DateTimeDigitized","DateTime","OffsetTimeOriginal","Flash","WhiteBalance","ExposureBiasValue","ColorSpace"};
     static final class Result {
-        final Map<String,String> camera;
+        final Map<String,String> camera,extra;
         final String width,height,orientation;
         final boolean gpsVisible;
-        Result(Map<String,String> camera,String width,String height,String orientation,boolean gpsVisible){
-            this.camera=Collections.unmodifiableMap(new LinkedHashMap<>(camera));
+        Result(Map<String,String> camera,Map<String,String> extra,String width,String height,String orientation,boolean gpsVisible){
+            this.camera=Collections.unmodifiableMap(new LinkedHashMap<>(camera));this.extra=Collections.unmodifiableMap(new LinkedHashMap<>(extra));
             this.width=width;this.height=height;this.orientation=orientation;this.gpsVisible=gpsVisible;
         }
     }
@@ -36,7 +37,9 @@ final class LumenExif {
             String width=clean(exif.getAttribute("ImageWidth")),height=clean(exif.getAttribute("ImageLength"));
             String orientation=clean(exif.getAttribute("Orientation"));
             boolean gps=exif.getAttribute("GPSLatitude")!=null&&exif.getAttribute("GPSLongitude")!=null;
-            return new Result(fields,width,height,orientation,gps);
+            Map<String,String> extra=new LinkedHashMap<>();
+            for(String tag:EXTRA_TAGS){String value=clean(exif.getAttribute(tag));if(!value.isEmpty())extra.put(tag,value);}
+            return new Result(fields,extra,width,height,orientation,gps);
         }
     }
     private LumenExif(){}
