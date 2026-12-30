@@ -39,7 +39,7 @@ final class CleanerScan {
     static Result scan(ContentResolver resolver,String json,BooleanSupplier cancelled,Progress progress)throws Exception{
         Result result=new Result();JSONArray data=new JSONArray(json);
         Map<Long,ArrayList<Entry>> sizes=new HashMap<>();Set<String> seen=new HashSet<>();
-        int total=data.length();
+        int total=data.length();progress.update(0,total);
         for(int i=0;i<total;i++){
             check(cancelled);JSONObject o=data.optJSONObject(i);if(o==null){result.skipped++;continue;}
             Entry e=new Entry(o);
@@ -48,8 +48,9 @@ final class CleanerScan {
             result.scanned++;
             if(e.identity.size>=25L*1024*1024)result.large.add(e);
             sizes.computeIfAbsent(e.identity.size,k->new ArrayList<>()).add(e);
-            if(i%64==0)progress.update(i,total);
+            if((i+1)%64==0)progress.update(i+1,total);
         }
+        progress.update(total,total);
         int candidates=0;for(ArrayList<Entry> list:sizes.values())if(list.size()>1)candidates+=list.size();
         int done=0;progress.update(0,candidates);
         for(ArrayList<Entry> list:sizes.values()){
