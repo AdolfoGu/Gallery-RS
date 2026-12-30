@@ -210,10 +210,10 @@ public final class TrashActivity extends Activity{
     private void confirm(ArrayList<TrashStore.Entry> list,boolean permanent,boolean emptyAll){
         if(!ready()||list.isEmpty())return;
         int limit=StorageBatch.LIMIT;
-        if(list.size()>limit){Toast.makeText(this,"Selecciona hasta "+limit+" archivos por solicitud. No se modificó ninguno.",Toast.LENGTH_LONG).show();return;}
+        if(list.size()>limit){Toast.makeText(this,getString(R.string.lumen_rc7_limit,limit),Toast.LENGTH_LONG).show();return;}
         final int token=generation;final String expected=scope;
         String title=emptyAll?tr(entries.size()>StorageBatch.LIMIT?R.string.lumen_rc5_empty_partial:R.string.experience_empty_trash):permanent?tr(R.string.lumen_text_040):tr(R.string.lumen_text_043);
-        String detail=permanent?"Se eliminarán definitivamente "+list.size()+" archivos accesibles. No se podrán restaurar desde Gallery RS.":"Android intentará devolver "+list.size()+" archivos a su ubicación original.";
+        String detail=permanent?getString(R.string.lumen_rc7_trash_delete,list.size()):getString(R.string.lumen_rc7_restore,list.size());
         if(emptyAll)detail+="\n\n"+getString(R.string.lumen_rc5_empty_batch,list.size(),Math.max(0,entries.size()-list.size()));
         showDialog(new AlertDialog.Builder(this).setTitle(title).setMessage(detail).setNegativeButton(tr(R.string.lumen_text_044),null)
             .setPositiveButton(permanent?tr(R.string.lumen_text_040):tr(R.string.lumen_text_042),(d,n)->{if(token==generation&&ready()&&expected.equals(scope))request(list,permanent,expected);}).create());
@@ -232,7 +232,7 @@ public final class TrashActivity extends Activity{
                 try{
                     pendingConsent=true;updateSelection();status.setText(tr(R.string.lumen_text_205));
                     startIntentSenderForResult(consent.getIntentSender(),permanent?DELETE:RESTORE,null,0,0,0);
-                }catch(Exception e){pendingConsent=false;Toast.makeText(this,"No se pudo abrir la autorización de Android.",Toast.LENGTH_LONG).show();refresh();}
+                }catch(Exception e){pendingConsent=false;Toast.makeText(this,tr(R.string.lumen_rc7_consent_failed),Toast.LENGTH_LONG).show();refresh();}
             });
         });
     }
