@@ -56,9 +56,7 @@
     <string name="lumen_text_054">"Favorite"</string>
     <string name="lumen_text_055">"Pin album"</string>
     <string name="lumen_text_056">"Unpin album"</string>
-    <string name="lumen_text_057">"Pinned album"</string>
     <string name="lumen_text_058">"Pinned · "</string>
-    <string name="lumen_text_059">"Customize appearance"</string>
     <string name="lumen_text_060">"Theme"</string>
     <string name="lumen_text_061">"System"</string>
     <string name="lumen_text_062">"Light"</string>
@@ -75,7 +73,6 @@
     <string name="lumen_text_073">"Small"</string>
     <string name="lumen_text_074">"Very small"</string>
     <string name="lumen_text_075">"Featured photo"</string>
-    <string name="lumen_text_076">"Automatic navigation adapts to wide screens. The featured photo appears when the mosaic and filters allow it. The starting section applies when a new activity opens."</string>
     <string name="lumen_text_077">"Manage access"</string>
     <string name="lumen_text_078">"Refresh"</string>
     <string name="lumen_text_079">"Advanced media management"</string>
@@ -146,7 +143,6 @@
     <string name="lumen_text_144">"Loading photo"</string>
     <string name="lumen_text_145">"Loading image"</string>
     <string name="lumen_text_146">"Show file information"</string>
-    <string name="lumen_text_147">"Show or hide controls"</string>
     <string name="lumen_text_148">" · Show or hide controls"</string>
     <string name="lumen_text_149">"Share photo"</string>
     <string name="lumen_text_150">"Previous photo"</string>
@@ -260,15 +256,12 @@
     <string name="lumen_favorite_added">Added to favorites</string>
     <string name="lumen_favorite_removed">Removed from favorites</string>
     <string name="lumen_editor_title">Edit photo</string>
-    <string name="lumen_editor_preview">Edited photo preview</string>
-    <string name="lumen_editor_note">Preview only. Originals are not changed. Saving copies will arrive in a later version.</string>
     <string name="lumen_editor_left">Rotate left 90°</string>
     <string name="lumen_editor_right">Rotate right 90°</string>
     <string name="lumen_editor_horizontal">Flip horizontally</string>
     <string name="lumen_editor_vertical">Flip vertically</string>
     <string name="lumen_editor_reset">Reset</string>
     <string name="lumen_editor_close">Close editor</string>
-    <string name="lumen_crop_hint">Drag the frame or its corners. Save a copy when finished.</string>
     <string name="lumen_crop_frame">Photo crop frame</string>
     <string name="lumen_crop_ratio">Crop aspect ratio</string>
     <string name="lumen_crop_free">Free</string>
@@ -384,8 +377,6 @@
     <string name="lumen_color_tint">Green / magenta tint</string>
     <string name="lumen_color_fade">Fade</string>
     <string name="lumen_color_reset">Reset adjustments</string>
-    <string name="lumen_color_compare">View without color edits</string>
-    <string name="lumen_color_after">View with color edits</string>
     <string name="lumen_adv_tools">Advanced</string>
     <string name="lumen_adv_curves">RGB curves</string>
     <string name="lumen_adv_highlights">Highlights</string>
@@ -449,7 +440,6 @@
     <string name="lumen_cleaner_review_confirm">Verify and continue</string>
     <string name="lumen_cleaner_verifying">Rechecking selected files…</string>
     <string name="lumen_cleaner_changed">The library changed or the selection could not be verified. Scan again.</string>
-    <string name="lumen_cleaner_duplicate_member">Readable-byte match</string>
     <string name="lumen_cleaner_not_ready">Wait until the library is ready and close other operations.</string>
     <string name="lumen_cleaner_request_failed">Could not request deletion from Android.</string>
     <string name="lumen_cleaner_bulk">Select copies</string>
@@ -485,7 +475,6 @@
     <string name="lumen_local_index_size">Rebuildable disk index: %1$s</string>
     <string name="lumen_local_ram_size">Reusable thumbnails in RAM: %1$s</string>
     <string name="lumen_local_cache_note">Only the public index and its reusable thumbnail cache are managed. Vault files, photos, videos, favorites and preferences are not traversed or deleted.</string>
-    <string name="lumen_local_clear">Clear public cache</string>
     <string name="lumen_local_clear_confirm">Reusable thumbnails and the rebuildable local index will be discarded. The next opening may take longer. Originals and preferences are retained.</string>
     <string name="lumen_local_cleared">Public cache cleared.</string>
     <string name="lumen_local_backup">Preferences backup</string>
@@ -516,7 +505,6 @@
     <string name="lumen_compat_fingerprint">Use fingerprint</string>
     <string name="lumen_compat_unlock_private">Unlock private files</string>
     <string name="lumen_compat_vault_size">%1$s · Private vault</string>
-    <string name="lumen_compat_crop_steps">Adjust the frame with these buttons, without dragging.</string>
     <string name="lumen_compat_crop_left">Move left</string>
     <string name="lumen_compat_crop_right">Move right</string>
     <string name="lumen_compat_crop_up">Move up</string>
