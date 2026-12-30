@@ -537,10 +537,9 @@ public final class VaultActivity extends Activity {
         }
         privateGrid.setSelectionFromTop(0,0);
     }
+    private void refreshPrivateGrid(){refreshPrivateGrid(-1,null);}
     @SuppressWarnings("unchecked")
-    private void refreshPrivateGrid(){refreshPrivateGrid(-1);}
-    @SuppressWarnings("unchecked")
-    private void refreshPrivateGrid(int anchor){
+    private void refreshPrivateGrid(int anchor,String anchorId){
         if(!privateAuthorized()||privateGrid==null||!(privateGrid.getTag() instanceof List))return;
         clearPrivateSelection();privateGrid.cancelMotion();cancelPrivateThumbs();
         ArrayList<VaultStore.Entry> entries=new ArrayList<>();
@@ -552,7 +551,8 @@ public final class VaultActivity extends Activity {
         if("name".equals(privateSort))entries.sort(names);
         else{Comparator<VaultStore.Entry> date=Comparator.comparingLong(e->e.addedAt);if("newest".equals(privateSort))date=date.reversed();entries.sort(date.thenComparing(names));}
         visibleEntries=entries;updateFilters();gridStatus.setText(entries.size()+(entries.size()==1?tr(R.string.lumen_text_130):tr(R.string.lumen_text_128))+tr(R.string.lumen_text_185));
-        rebuildPrivateRows(anchor<0?-1:Math.min(anchor,entries.size()-1),Float.NaN);
+        ArrayList<String> orderedIds=new ArrayList<>();for(VaultStore.Entry e:entries)orderedIds.add(e.id);
+        rebuildPrivateRows(anchor<0?-1:VaultPaging.anchor(orderedIds,anchorId,anchor),Float.NaN);
         if(entries.isEmpty()){showEmpty(query.trim().isEmpty()&&"Todo".equals(filter)?tr(R.string.lumen_text_186):tr(R.string.lumen_text_119),query.trim().isEmpty()&&"Todo".equals(filter)?tr(R.string.lumen_text_187):tr(R.string.lumen_text_188));return;}
         emptyState.setVisibility(View.GONE);privateGrid.setVisibility(View.VISIBLE);
     }
@@ -1250,7 +1250,8 @@ public final class VaultActivity extends Activity {
             }
             boolean delete(VaultStore.Entry item){
                 if(!allowed.getAsBoolean()||preview!=dialog||busy||loading[0]||closing[0]||zoom.isPageAnimating()||transition.running()||photos.isEmpty()||!photos.get(index[0]).id.equals(item.id))return false;
-                int oldIndex=index[0];int anchor=firstPrivateMedia();
+                int oldIndex=index[0];int anchor=firstPrivateMedia();String anchorId=anchor>=0&&anchor<visibleEntries.size()?visibleEntries.get(anchor).id:null;
+                ArrayList<String> order=new ArrayList<>();for(VaultStore.Entry e:photos)order.add(e.id);
                 busy=true;zoom.setPageLoading(true);stopPreload.run();cancelPrivateThumbs();progress.setVisibility(View.VISIBLE);
                 worker.submit(()->{
                     byte[] session=null;List<VaultStore.Entry> entries=null;boolean success=false;
@@ -1270,12 +1271,15 @@ public final class VaultActivity extends Activity {
                         for(String id:privateThumbs.snapshot().keySet())if(!live.contains(id))privateThumbs.remove(id);
                         for(String id:neighbors.snapshot().keySet())if(!live.contains(id))neighbors.remove(id);
                         thumbFailures.retainAll(live);
-                        if(privateGrid!=null){privateGrid.setTag(fresh);refreshPrivateGrid(anchor);}
+                        if(privateGrid!=null){privateGrid.setTag(fresh);refreshPrivateGrid(anchor,anchorId);}
                         if(live.contains(item.id)){zoom.setPageLoading(false);preload.run();notice(tr(R.string.lumen_text_157));return;}
+                        String nextId=VaultPaging.nextAfterDelete(order,item.id,live);
                         photos.removeIf(e->!live.contains(e.id));
-                        if(photos.isEmpty()){closePreview();return;}
-                        int target=Math.min(oldIndex,photos.size()-1);index[0]=target;
-                        load(target,target<oldIndex?-1:1,true);
+                        if(nextId==null||photos.isEmpty()){closePreview();return;}
+                        int target=-1;for(int i=0;i<photos.size();i++)if(nextId.equals(photos.get(i).id)){target=i;break;}
+                        if(target<0){closePreview();return;}
+                        int direction=order.indexOf(nextId)<oldIndex?-1:1;index[0]=target;
+                        load(target,direction,true);
                     });
                 });
                 return true;
