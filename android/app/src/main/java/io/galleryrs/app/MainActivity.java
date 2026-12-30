@@ -107,6 +107,11 @@ public final class MainActivity extends Activity {
     private static final int MAX_SHARE_ITEMS=100;
     private TextView status, title, photosTab, albumsTab, favoritesTab;
     private TextView mediaFilter;
+    private HorizontalScrollView organizationStrip;
+    private LinearLayout organizationActions;
+    private int albumGroup=0,pinnedCount=0,otherCount=0,albumReturnPosition=-1,albumReturnTop=0;
+    private String albumReturnSearch="",albumAnchorId="";
+    private boolean albumReturnSearchVisible=false;
     private ImageView horizon;
     private ImageButton backButton, filterButton;
     private SelectionGrid grid;
@@ -219,6 +224,7 @@ public final class MainActivity extends Activity {
         backButton.setVisibility(!albumScreen&&!album.isEmpty()?View.VISIBLE:View.GONE);
         filterButton.setVisibility(albumScreen?View.GONE:View.VISIBLE);filterButton.setColorFilter(advancedActive()||!kind.isEmpty()?ACCENT:FG);filterButton.setContentDescription(advancedActive()?tr(R.string.lumen_text_011):tr(R.string.lumen_text_010));filterButton.setTooltipText(filterButton.getContentDescription());
         updateMediaFilter();
+        updateOrganizationActions();
         search.setHint(albumScreen?tr(R.string.lumen_text_006):tr(R.string.lumen_text_007));
         searchRow.setVisibility(searchVisible?View.VISIBLE:View.GONE);
         for(TextView tab:new TextView[]{photosTab,albumsTab,favoritesTab}){
@@ -248,6 +254,7 @@ public final class MainActivity extends Activity {
         selectionBar.setVisibility(selecting?View.VISIBLE:View.GONE);
         searchRow.setVisibility(!selecting&&searchVisible?View.VISIBLE:View.GONE);
         mediaFilter.setVisibility(!selecting&&!albumScreen?View.VISIBLE:View.GONE);
+        if(organizationStrip!=null)organizationStrip.setVisibility(!selecting&&organizationActions.getChildCount()>0?View.VISIBLE:View.GONE);
         selectionTitle.setText(selectedUris.size()+tr(R.string.lumen_text_131));
         selectionShare.setEnabled(!selectedUris.isEmpty());selectionShare.setAlpha(selectedUris.isEmpty()?0.4f:1f);
         boolean canMutate=!selectedUris.isEmpty()&&!copying&&pendingRename==null&&pendingMove==null&&!pendingTrash;
@@ -428,7 +435,7 @@ public final class MainActivity extends Activity {
             JSONObject card=albumCards.optJSONObject(i);
             if(card!=null&&id.equals(card.optString("id"))){
                 organization.setPinned(id,!organization.pinned(id));
-                restorePosition=0;restoreTop=0;renderCatalog(false);
+                rememberAlbumAnchor();renderCatalog(false);
                 return;
             }
         }
@@ -748,12 +755,70 @@ public final class MainActivity extends Activity {
     private void switchSection(boolean showAlbums,String selected,String label){switchSection(showAlbums,selected,label,false);}
     private void switchSection(boolean showAlbums,String selected,String label,boolean showFavorites){
         if(albumScreen==showAlbums&&favoritesScreen==showFavorites&&album.equals(selected)){exitSelection();return;}
+        boolean openingAlbum=albumScreen&&!showAlbums&&!selected.isEmpty();
+        boolean returningToAlbums=showAlbums&&!albumScreen&&!album.isEmpty();
+        if(openingAlbum){albumReturnPosition=grid.getFirstVisiblePosition();albumReturnTop=grid.getChildCount()>0?grid.getChildAt(0).getTop():0;albumReturnSearch=search.getText().toString();albumReturnSearchVisible=searchVisible;}
+        else if(showAlbums&&!returningToAlbums){albumGroup=0;albumReturnPosition=-1;albumReturnSearch="";albumReturnSearchVisible=false;}
+        albumAnchorId="";
         exitSelection();
         ++queryGeneration;cancelCatalogTask(pendingQuery);pendingQuery=null;
         albumScreen=showAlbums;favoritesScreen=showFavorites;album=selected;albumTitle=label;restorePosition=-1;restoreTop=0;restoreMedia=-1;
         items=PagedCatalog.empty();albumCards=new JSONArray();destinationAlbums=new JSONArray();clearTimeline();search.removeCallbacks(searchAction);search.setText("");search.removeCallbacks(searchAction);searchVisible=false;hideKeyboard();
+        if(returningToAlbums){restorePosition=albumReturnPosition;restoreTop=albumReturnTop;searchVisible=albumReturnSearchVisible;search.setText(albumReturnSearch);search.removeCallbacks(searchAction);}
         refreshChrome();((BaseAdapter)grid.getAdapter()).notifyDataSetChanged();grid.setSelection(0);
         if(access()&&!scanning){renderCatalog(true);}
+    }
+    private void rememberAlbumAnchor(){
+        if(!albumScreen||grid.getChildCount()==0)return;
+        restorePosition=grid.getFirstVisiblePosition();restoreTop=grid.getChildAt(0).getTop();
+        JSONObject anchor=albumCards.optJSONObject(restorePosition);
+        albumAnchorId=anchor==null?"":anchor.optString("id");
+    }
+    private TextView organizationAction(String label,boolean active,Runnable run){
+        TextView button=new TextView(this);
+        button.setText(label);button.setTextSize(13);button.setTextColor(active?ACCENT:FG);
+        button.setGravity(Gravity.CENTER);button.setPadding(dp(12),dp(4),dp(12),dp(4));
+        button.setMinHeight(dp(48));button.setFocusable(true);button.setClickable(true);
+        button.setBackground(LumenUi.controlRipple(this,active?SELECTED:PANEL,16,active?lumen.accent:lumen.controlOutline,lumen.accent,lumen.ripple));
+        button.setSelected(active);button.setOnClickListener(v->run.run());
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-2,-2);p.setMargins(0,0,dp(6),0);
+        organizationActions.addView(button,p);return button;
+    }
+    private void selectAlbumGroup(int group){
+        if(!albumScreen||albumGroup==group)return;
+        albumGroup=group;albumAnchorId="";restorePosition=0;restoreTop=0;updateOrganizationActions();renderCatalog(false);
+    }
+    private void updateOrganizationActions(){
+        if(organizationActions==null)return;
+        organizationActions.removeAllViews();
+        if(albumScreen){
+            organizationAction(getString(R.string.lumen_rc2_all_albums,pinnedCount+otherCount),albumGroup==0,()->selectAlbumGroup(0));
+            organizationAction(getString(R.string.lumen_rc2_pinned,pinnedCount),albumGroup==1,()->selectAlbumGroup(1));
+            organizationAction(getString(R.string.lumen_rc2_other,otherCount),albumGroup==2,()->selectAlbumGroup(2));
+        }else{
+            if(timelineMode()&&!"name".equals(sort))organizationAction(tr(R.string.lumen_rc2_jump_month),false,this::chooseMonth);
+            if(dateFilter!=0)organizationAction(tr(new int[]{R.string.lumen_text_096,R.string.lumen_text_097,R.string.lumen_text_098,R.string.lumen_text_099,R.string.lumen_text_100}[dateFilter])+" ×",true,()->applyAdvancedFilters(0,sizeFilter,formatFilter)).setContentDescription(getString(R.string.lumen_rc2_remove_filter,tr(R.string.lumen_text_093)));
+            if(sizeFilter!=0)organizationAction(tr(new int[]{R.string.lumen_text_101,R.string.lumen_text_102,R.string.lumen_text_103,R.string.lumen_text_104,R.string.lumen_text_105}[sizeFilter])+" ×",true,()->applyAdvancedFilters(dateFilter,0,formatFilter)).setContentDescription(getString(R.string.lumen_rc2_remove_filter,tr(R.string.lumen_text_094)));
+            if(formatFilter!=0)organizationAction(FORMAT_LABELS[formatFilter]+" ×",true,()->applyAdvancedFilters(dateFilter,sizeFilter,0)).setContentDescription(getString(R.string.lumen_rc2_remove_filter,tr(R.string.lumen_text_095)));
+            if(!kind.isEmpty())organizationAction(tr("image".equals(kind)?R.string.lumen_text_001:R.string.lumen_text_005)+" ×",true,()->selectMediaKind("")).setContentDescription(getString(R.string.lumen_rc2_remove_filter,tr(R.string.lumen_text_084)));
+        }
+        if(access()&&!(photosAccess()&&videosAccess()))organizationAction(tr(R.string.lumen_rc2_manage_access),false,this::requestAccess);
+        organizationStrip.setVisibility(!selecting&&organizationActions.getChildCount()>0?View.VISIBLE:View.GONE);
+    }
+    private void chooseMonth(){
+        if(!timelineMode()||scanning||!foreground||!access()||!publishedScope.equals(accessSnapshot()))return;
+        ArrayList<String> labels=new ArrayList<>();ArrayList<Integer> positions=new ArrayList<>();
+        for(int i=0;i<timelineRows.size();i++){
+            LumenMosaic.Row row=timelineRows.get(i);
+            if(row.label!=null){labels.add(row.label);positions.add(i>0&&timelineRows.get(i-1).hero?i-1:i);}
+        }
+        if(labels.isEmpty())return;
+        final int generation=queryGeneration;
+        new AlertDialog.Builder(this).setTitle(R.string.lumen_rc2_jump_month).setItems(labels.toArray(new String[0]),(d,n)->{
+            if(generation==queryGeneration&&foreground&&!destroyed&&publishedScope.equals(accessSnapshot())&&timelineMode()&&positions.get(n)<timelineRows.size()){
+                timeline.cancelMotion();timeline.setSelectionFromTop(positions.get(n),0);
+            }
+        }).setNegativeButton(R.string.lumen_text_044,null).show();
     }
     private void updateMediaFilter(){
         filterButton.setColorFilter(advancedActive()||!kind.isEmpty()?ACCENT:FG);
@@ -765,7 +830,7 @@ public final class MainActivity extends Activity {
     private void selectMediaKind(String value){
         if(kind.equals(value))return;
         exitSelection();
-        kind=value;restorePosition=-1;restoreMedia=-1;updateMediaFilter();
+        kind=value;restorePosition=-1;restoreMedia=-1;updateMediaFilter();updateOrganizationActions();
         items=PagedCatalog.empty();clearTimeline();clearTileImages(grid);
         ((BaseAdapter)grid.getAdapter()).notifyDataSetChanged();
         if(!access()){status.setText(tr(R.string.lumen_text_115));return;}
@@ -869,6 +934,7 @@ public final class MainActivity extends Activity {
             albumScreen="albums".equals(start);favoritesScreen="favorites".equals(start);
         }
         if(state!=null){
+            albumGroup=Math.max(0,Math.min(2,state.getInt("album_group",0)));albumReturnPosition=state.getInt("album_return_position",-1);albumReturnTop=state.getInt("album_return_top",0);albumReturnSearch=state.getString("album_return_search","");albumReturnSearchVisible=state.getBoolean("album_return_search_visible",false);
             album=state.getString("album","");albumTitle=state.getString("album_title","");albumScreen=state.getBoolean("album_screen",false);favoritesScreen=state.getBoolean("favorites_screen",false)&&!albumScreen&&album.isEmpty();searchVisible=state.getBoolean("search_visible",false);
             kind=state.getString("kind","");sort=state.getString("sort","newest");dateFilter=Math.max(0,Math.min(DATE_FILTERS.length-1,state.getInt("date_filter",0)));sizeFilter=Math.max(0,Math.min(SIZE_FILTERS.length-1,state.getInt("size_filter",0)));formatFilter=Math.max(0,Math.min(FORMAT_LABELS.length-1,state.getInt("format_filter",0)));restorePosition=state.getInt("grid_position",-1);restoreTop=state.getInt("grid_top",0);restoreMedia=state.getInt("timeline_media",-1);restorePhotoUri=state.getString("viewer_uri","");restoreVideoPosition=state.getLong("viewer_video_ms",0L);
         }
@@ -926,6 +992,9 @@ public final class MainActivity extends Activity {
         status=new TextView(this);status.setTextColor(SECONDARY);status.setTextSize(13);status.setPadding(dp(4),dp(3),dp(8),dp(5));summary.addView(status,new LinearLayout.LayoutParams(0,-2,1));status.setOnClickListener(v->{if(!access())requestAccess();});
         mediaFilter=new TextView(this);mediaFilter.setTextSize(13);mediaFilter.setGravity(Gravity.CENTER);mediaFilter.setPadding(dp(12),0,dp(12),0);mediaFilter.setMinWidth(dp(84));mediaFilter.setMinHeight(dp(LumenPalette.TOUCH));mediaFilter.setMaxLines(2);mediaFilter.setClickable(true);mediaFilter.setFocusable(true);mediaFilter.setOnClickListener(v->chooseMediaKind());
         summary.addView(mediaFilter,new LinearLayout.LayoutParams(-2,-2));content.addView(summary,new LinearLayout.LayoutParams(-1,-2));
+        organizationStrip=new HorizontalScrollView(this);organizationStrip.setHorizontalScrollBarEnabled(false);organizationStrip.setFillViewport(false);
+        organizationActions=new LinearLayout(this);organizationActions.setGravity(Gravity.CENTER_VERTICAL);organizationActions.setPadding(dp(8),0,dp(2),dp(4));organizationStrip.addView(organizationActions,new FrameLayout.LayoutParams(-2,-2));
+        content.addView(organizationStrip,new LinearLayout.LayoutParams(-1,-2));
         libraryBody=new FrameLayout(this);content.addView(libraryBody,new LinearLayout.LayoutParams(-1,0,1));
         grid=new SelectionGrid();grid.setNumColumns(GridView.AUTO_FIT);grid.setHorizontalSpacing(dp(3));grid.setVerticalSpacing(dp(3));grid.setPadding(dp(4),0,dp(4),dp(4));grid.setClipToPadding(false);grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);grid.setAdapter(new MediaAdapter());libraryBody.addView(grid,new FrameLayout.LayoutParams(-1,-1));
         grid.setRecyclerListener(v->{if(v instanceof LinearLayout&&((LinearLayout)v).getChildCount()>0&&((LinearLayout)v).getChildAt(0) instanceof FrameLayout){View child=((FrameLayout)((LinearLayout)v).getChildAt(0)).getChildAt(0);if(child instanceof ImageView)cancelThumb((ImageView)child);}});
@@ -968,6 +1037,7 @@ public final class MainActivity extends Activity {
         super.onSaveInstanceState(out);
         out.putString("viewer_uri",!activePhotoUri.isEmpty()?activePhotoUri:!restorePhotoUri.isEmpty()?restorePhotoUri:pausedPhotoUri);
         out.putLong("viewer_video_ms",activeViewer instanceof LumenVideoDialog?((LumenVideoDialog)activeViewer).position():!restorePhotoUri.isEmpty()?restoreVideoPosition:pausedVideoPosition);
+        out.putInt("album_group",albumGroup);out.putInt("album_return_position",albumReturnPosition);out.putInt("album_return_top",albumReturnTop);out.putString("album_return_search",albumReturnSearch);out.putBoolean("album_return_search_visible",albumReturnSearchVisible);
         out.putString("album",album);out.putString("album_title",albumTitle);out.putBoolean("album_screen",albumScreen);out.putBoolean("favorites_screen",favoritesScreen);out.putBoolean("search_visible",searchVisible);
         out.putString("kind",kind);out.putString("sort",sort);out.putInt("date_filter",dateFilter);out.putInt("size_filter",sizeFilter);out.putInt("format_filter",formatFilter);out.putString("search",search.getText().toString());
         if(timelineMode()){out.putInt("timeline_media",firstTimelineMedia());out.putInt("grid_top",0);out.putInt("grid_position",-1);}
@@ -1215,12 +1285,20 @@ public final class MainActivity extends Activity {
                 if(!scope.equals(accessSnapshot())){scan();return;}
                 if(canonical)defaultCatalog=result;
                 JSONArray allAlbums=result.albums;albumCards=new JSONArray();destinationAlbums=allAlbums==null?new JSONArray():allAlbums;boolean exists=requestedAlbum.isEmpty();ArrayList<JSONObject> unpinned=new ArrayList<>();
+                if(showAlbums){pinnedCount=0;otherCount=0;}
                 if(allAlbums!=null)for(int i=0;i<allAlbums.length();i++){
                     JSONObject obj=allAlbums.optJSONObject(i);if(obj==null)continue;
                     if(obj.optString("id").equals(requestedAlbum)){exists=true;albumTitle=albumLabel(obj);}
-                    if(showAlbums&&obj.optString("name").toLowerCase(Locale.ROOT).contains(text.trim().toLowerCase(Locale.ROOT))){if(organization.pinned(obj.optString("id")))albumCards.put(obj);else unpinned.add(obj);}
+                    if(showAlbums&&obj.optString("name").toLowerCase(Locale.ROOT).contains(text.trim().toLowerCase(Locale.ROOT))){
+                         if(organization.pinned(obj.optString("id"))){pinnedCount++;if(albumGroup!=2)albumCards.put(obj);}
+                         else{otherCount++;if(albumGroup!=1)unpinned.add(obj);}
+                     }
                 }
                 for(JSONObject card:unpinned)albumCards.put(card);
+                if(showAlbums&&!albumAnchorId.isEmpty()){
+                    for(int i=0;i<albumCards.length();i++){JSONObject card=albumCards.optJSONObject(i);if(card!=null&&albumAnchorId.equals(card.optString("id"))){restorePosition=i;break;}}
+                    albumAnchorId="";
+                }
                 if(!exists&&!showAlbums){restorePhotoUri="";album="";albumTitle="";restorePosition=-1;refreshChrome();renderCatalog(false);return;}
                 exitSelection();
                 items=showAlbums?PagedCatalog.empty():result;publishedScope=scope;
@@ -1230,7 +1308,7 @@ public final class MainActivity extends Activity {
                 if(!timelineMode()&&restorePosition>=0&&count>0){grid.setSelectionFromTop(Math.min(restorePosition,count-1),restoreTop);restorePosition=-1;}
                 status.setText(count+(showAlbums?tr(R.string.lumen_text_129):tr(R.string.lumen_text_128))+" · "+accessLabel()+(count==0?(rawCount==0?tr(R.string.lumen_text_121):tr(R.string.lumen_text_120)):""));
                 boolean favoriteEmpty=count==0&&showFavorites&&text.trim().isEmpty()&&k.isEmpty()&&!advancedActive();
-                showLibraryState(count>0?null:favoriteEmpty?tr(R.string.lumen_text_109):rawCount==0?tr(R.string.lumen_text_117):tr(R.string.lumen_text_118),false,favoriteEmpty);
+                showLibraryState(count>0?null:favoriteEmpty?tr(R.string.lumen_text_109):showAlbums&&albumGroup==1?tr(R.string.lumen_rc2_empty_pinned):showAlbums&&albumGroup==2?tr(R.string.lumen_rc2_empty_other):rawCount==0?tr(R.string.lumen_text_117):tr(R.string.lumen_text_118),false,favoriteEmpty);
                 if(!restorePhotoUri.isEmpty()){
                     String wanted=restorePhotoUri;long videoPosition=restoreVideoPosition;restorePhotoUri="";restoreVideoPosition=0L;
                     if(!showAlbums&&activeViewer==null){
