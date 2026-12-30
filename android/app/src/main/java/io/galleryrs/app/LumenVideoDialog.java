@@ -84,9 +84,7 @@ final class LumenVideoDialog extends Dialog {
         TextView v=new TextView(getContext());v.setText(label);v.setTextSize(size);v.setTextColor(Color.WHITE);v.setGravity(Gravity.CENTER_VERTICAL);return v;
     }
     private ImageButton button(int icon,String description,Runnable action){
-        ImageButton b=new ImageButton(getContext());b.setImageResource(icon);b.setColorFilter(Color.WHITE);b.setContentDescription(description);
-        android.graphics.drawable.RippleDrawable ripple=new android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(0x44ffffff),null,null);
-        b.setBackground(ripple);b.setPadding(dp(12),dp(12),dp(12),dp(12));b.setOnClickListener(v->action.run());return b;
+        return LumenUi.icon(getContext(),icon,description,action,Color.WHITE,LumenPalette.MEDIA_RIPPLE);
     }
     private void addButton(LinearLayout row,ImageButton button){row.addView(button,new LinearLayout.LayoutParams(dp(48),dp(48)));}
     private String clock(long ms){
@@ -127,7 +125,7 @@ final class LumenVideoDialog extends Dialog {
         play=button(R.drawable.ic_lumen_play,"Reproducir",this::togglePlayback);
         forward=button(R.drawable.ic_lumen_forward,"Avanzar diez segundos",()->jump(10000L));
         mute=button(R.drawable.ic_lumen_volume,"Silenciar",()->{if(player!=null&&authorized.getAsBoolean()){muted=!muted;player.setVolume(muted?0f:1f);refresh();}});
-        addButton(actions,rewind);if(privatePlayback){GradientDrawable circle=new GradientDrawable();circle.setColor(0xffa9c7ff);circle.setCornerRadius(dp(30));play.setBackground(new android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(0x33000000),circle,null));play.setColorFilter(0xff111318);LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(dp(56),dp(56));pp.setMargins(dp(12),0,dp(12),0);actions.addView(play,pp);}else addButton(actions,play);addButton(actions,forward);addButton(actions,mute);controls.addView(actions,new LinearLayout.LayoutParams(-1,-2));
+        addButton(actions,rewind);play.setBackground(LumenUi.ripple(c,LumenPalette.MEDIA_ACCENT,30,0,0x33000000));play.setColorFilter(LumenPalette.MEDIA_ON_ACCENT);LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(dp(56),dp(56));pp.setMargins(dp(12),0,dp(12),0);actions.addView(play,pp);addButton(actions,forward);addButton(actions,mute);controls.addView(actions,new LinearLayout.LayoutParams(-1,-2));
         root.addView(controls,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
         seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
             @Override public void onStartTrackingTouch(SeekBar bar){dragging=true;}

@@ -62,3 +62,7 @@ MediaStore remains the only authorization source. Fresh per-volume URI/generatio
 
 ## 0.4 RC2 Favorites & Startup
 Public navigation Photos/Albums/Favorites; favorites via existing viewer and selection menus, album pin via long press. Bookmarks are local preferences, independent of the disposable authorized metadata index; no private media inclusion. Platform startup branding and in-app progress/empty/error, no mandatory splash duration.
+
+
+## 0.5 RC1 — LUMEN Visual System
+LumenPalette is the shared Java source of color and geometry tokens (including documented AMOLED foreground); LumenUi centralizes native headings, search, shapes, bounded ripples, icon buttons and selected navigation. Apply across MainActivity, VaultActivity, TrashActivity and LumenVideoDialog, preserving distinct security state and black immersive backgrounds. Favorites empty view uses an accent heart mark, title and guidance only when no unfiltered visible favorites; filtered empty results remain distinct. Both video players use the same accent primary playback button. Existing mosaic geometry and business logic unchanged. JVM checks theme resolution and 4.5:1 contrast of representative foreground, secondary, selected and primary action pairs. Full device accessibility, tablet customization and localization belong to later RCs.

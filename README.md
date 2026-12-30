@@ -2,7 +2,7 @@
 
 Galería Android ligera, local y de código abierto con núcleo Rust y puente Java/JNI para MediaStore. Sin cuentas, backend, publicidad ni permiso INTERNET. Proyecto independiente de QuickPic, licencia MIT.
 
-**Estado:** v0.4.0 — LUMEN Smart Organization, cierre interno preparado. RC4 reportada funcionando por el usuario y fusionada a `main`; compilación y prueba de actualización de la versión final pendientes. Sin publicación pública.
+**Estado:** v0.5.0 RC1 — LUMEN Visual System, rama de validación basada en el cierre interno v0.4.0. RC4 reportada funcionando; no se recibió confirmación separada de la compilación final v0.4.0. Sin publicación pública.
 
 
 ## Cierre interno v0.4.0 — Smart Organization
@@ -133,3 +133,7 @@ Mantiene miniaturas públicas en RAM dentro de la instantánea del proceso, no d
 
 ## v0.4.0 RC4 — LUMEN Catalog Pagination
 Rust conserva el resultado ordenado de cada consulta en una sesión nativa. Java recibe el índice compacto (URI, mes, si es imagen) y los álbumes; solicita fichas completas en páginas de 128 elementos por JNI y conserva hasta 4 páginas decodificadas por resultado. Primera página preparada en el trabajador de catálogo; páginas siguientes solicitadas bajo demanda desde la UI, sin I/O de disco en esa llamada. El visor y Seleccionar todo consultan el índice global, incluso más allá de las páginas cargadas. La sesión nativa se libera mediante referencia fantasma cuando ya no tiene propietarios Java. La caché de catálogo y miniaturas revalidadas se conserva; los permisos siguen siendo autoridad. No es paginación SQL de extremo a extremo: el índice persistente, la entrada JSON y el resultado ordenado completo aún existen en memoria nativa/Java según su función. Se medirán CPU, RAM y latencia en el dispositivo; sin permisos, dependencias ni CI nuevos. Tres pruebas Rust añadidas; compilación y validación pendientes.
+
+
+## v0.5.0 RC1 — LUMEN Visual System
+Paleta y controles nativos compartidos por galería, bóveda, papelera y visores: colores Sistema/Claro/Oscuro/AMOLED, encabezados, campos de búsqueda, botones iconográficos, superficies y navegación seleccionada. Estado vacío de Favoritos con icono y orientación; sin mezclar favoritos del sistema o bóveda. Reproductor con control central destacado consistente en ambos contextos. No altera índice, paginación, operaciones, permisos, datos, gestos, autenticación ni almacenamiento. Prueba JVM de tokens y contraste de pares principales añadida al Docker local. RC2 personalización/adaptabilidad y RC3 localización/accesibilidad completa quedan pendientes.

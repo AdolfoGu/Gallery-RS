@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0 RC1 — LUMEN Visual System (pending validation)
+
+- Consolidate palette and native controls across public gallery, authenticated vault, trash and immersive viewers; selected navigation and empty Favorites state.
+- Unify emphasized video playback action in both public/private players; preserve gestures and authorization.
+- Add JVM palette/contrast checks to local Docker. No domain, permission, storage, dependency or CI changes. Final v0.4.0 build was not separately reported; RC1 includes its internal closure commit.
+
 ## 0.4.0 — Smart Organization (internal closure; final build pending)
 
 - Persistent local SQLite metadata index, Rust incremental reconciliation and current MediaStore authorization checks.

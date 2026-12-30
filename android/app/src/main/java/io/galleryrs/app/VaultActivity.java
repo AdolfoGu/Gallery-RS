@@ -80,27 +80,21 @@ public final class VaultActivity extends Activity {
 
     private int mutedColor=0xffaab4c4,outline=0xff303744,onAccent=0xff111318;
     private boolean lightTheme;
+    private LumenPalette lumen;
     private int columns=4;
     private String filter="Todo", query="";
     private int background=0xff111318,foregroundColor=0xffeef1f8,surface=0xff1b1f27,accent=0xffa9c7ff;
     private static final int AUTH=BiometricManager.Authenticators.BIOMETRIC_STRONG|BiometricManager.Authenticators.DEVICE_CREDENTIAL;
     @Override protected void onCreate(Bundle state){
-        String initialTheme=getSharedPreferences("lumen_ui",MODE_PRIVATE).getString("theme","dark");
-        boolean initialLight="light".equals(initialTheme)||"system".equals(initialTheme)&&(getResources().getConfiguration().uiMode&android.content.res.Configuration.UI_MODE_NIGHT_MASK)!=android.content.res.Configuration.UI_MODE_NIGHT_YES;
-        setTheme(initialLight?R.style.LumenLight:"amoled".equals(initialTheme)?R.style.LumenAmoled:R.style.AppTheme);
+        lumen=LumenUi.palette(this);LumenUi.applyTheme(this,lumen);
         super.onCreate(state);getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         landscape=getResources().getConfiguration().orientation==android.content.res.Configuration.ORIENTATION_LANDSCAPE;
         store=new VaultStore(this);
         autoUnlockPending=state==null;
         moveImport=getIntent().getBooleanExtra("move_into_vault",false)&&Build.VERSION.SDK_INT>=30;
-        String theme=getSharedPreferences("lumen_ui",MODE_PRIVATE).getString("theme","dark");
-        boolean light="light".equals(theme)||"system".equals(theme)&&(getResources().getConfiguration().uiMode&android.content.res.Configuration.UI_MODE_NIGHT_MASK)!=android.content.res.Configuration.UI_MODE_NIGHT_YES;
-        lightTheme=light;
-        if(light){background=0xfff8f9fc;foregroundColor=0xff171b23;surface=0xffffffff;accent=0xff345da8;mutedColor=0xff515a69;outline=0xffdce2ed;onAccent=Color.WHITE;selectedColor=0xffd8e5ff;}
-        else {
-            mutedColor=0xffb9c2d0;
-            if("amoled".equals(theme)){background=Color.BLACK;surface=0xff101114;}
-        }
+        boolean light=lumen.light;lightTheme=light;
+        background=lumen.background;foregroundColor=lumen.foreground;surface=lumen.surface;accent=lumen.accent;
+        mutedColor=lumen.secondary;outline=lumen.outline;onAccent=lumen.onAccent;selectedColor=lumen.selected;
         columns=Math.max(2,Math.min(6,getSharedPreferences("lumen_ui",MODE_PRIVATE).getInt("vault_density",getSharedPreferences("lumen_ui",MODE_PRIVATE).getInt("timeline_density",4))));
         // Window appearance is optional; never block the authentication screen for it.
         try{
@@ -140,11 +134,10 @@ public final class VaultActivity extends Activity {
         TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(foregroundColor);t.setPadding(0,dp(8),0,dp(8));return t;
     }
     private android.graphics.drawable.GradientDrawable shape(int color,int radius,int stroke){
-        android.graphics.drawable.GradientDrawable d=rounded(color,radius);
-        if(stroke!=0)d.setStroke(dp(1),stroke);return d;
+        return LumenUi.shape(this,color,radius,stroke);
     }
     private android.graphics.drawable.RippleDrawable ripple(int color,int radius,int stroke){
-        return new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(lightTheme?0x19345da8:0x26a9c7ff),shape(color,radius,stroke),null);
+        return LumenUi.ripple(this,color,radius,stroke,lumen.ripple);
     }
     private TextView label(String value,int size,int color,boolean strong){
         TextView t=text(value,size);t.setTextColor(color);t.setPadding(0,0,0,0);
@@ -384,11 +377,10 @@ public final class VaultActivity extends Activity {
         }catch(Exception e){cancelAuth();authNotice("No se pudo iniciar la autenticación ("+e.getClass().getSimpleName()+"). Usa el PIN.");}
     }
     private android.graphics.drawable.GradientDrawable rounded(int color,int radius){
-        android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;
+        return LumenUi.shape(this,color,radius,0);
     }
     private ImageButton glyph(int res,String description,Runnable action,boolean white){
-        ImageButton b=new ImageButton(this);b.setImageResource(res);b.setColorFilter(white?Color.WHITE:foregroundColor);b.setContentDescription(description);
-        b.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(white?0x44ffffff:lightTheme?0x22345da8:0x33a9c7ff),rounded(Color.TRANSPARENT,24),rounded(Color.WHITE,24)));b.setPadding(dp(12),dp(12),dp(12),dp(12));b.setOnClickListener(w->action.run());return b;
+        return LumenUi.icon(this,res,description,action,white?Color.WHITE:foregroundColor,white?LumenPalette.MEDIA_RIPPLE:lumen.ripple);
     }
     private boolean privateAuthorized(){return key!=null&&resumed&&!isFinishing();}
     @Override public void onBackPressed(){
@@ -436,11 +428,11 @@ public final class VaultActivity extends Activity {
         page("",true);
         LinearLayout bar=new LinearLayout(this);bar.setGravity(Gravity.CENTER_VERTICAL);bar.setPadding(dp(8),0,dp(4),0);
         bar.addView(glyph(R.drawable.ic_lumen_back,"Volver a Gallery RS",this::finish,false),new LinearLayout.LayoutParams(dp(48),dp(48)));
-        TextView title=new TextView(this);title.setText("Bóveda privada");title.setTextSize(22);title.setTextColor(foregroundColor);title.setSingleLine(true);title.setEllipsize(android.text.TextUtils.TruncateAt.END);title.setPadding(dp(4),0,0,0);bar.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+        TextView title=LumenUi.heading(this,"Bóveda privada",foregroundColor);bar.addView(title,new LinearLayout.LayoutParams(0,-2,1));
         bar.addView(glyph(R.drawable.ic_lumen_search,"Buscar",this::togglePrivateSearch,false),new LinearLayout.LayoutParams(dp(48),dp(48)));
         bar.addView(glyph(R.drawable.ic_lumen_filter,"Filtros y orden",this::showPrivateFilters,false),new LinearLayout.LayoutParams(dp(48),dp(48)));
         bar.addView(glyph(R.drawable.ic_lumen_more,"Más opciones",this::showPrivateOptions,false),new LinearLayout.LayoutParams(dp(48),dp(48)));
-        root.addView(bar,new LinearLayout.LayoutParams(-1,dp(52)));privateNormalBar=bar;
+        root.addView(bar,new LinearLayout.LayoutParams(-1,dp(LumenPalette.BAR)));privateNormalBar=bar;
         privateSelectionBar=new LinearLayout(this);privateSelectionBar.setGravity(Gravity.CENTER_VERTICAL);privateSelectionBar.setBackgroundColor(surface);privateSelectionBar.setPadding(dp(4),0,dp(4),0);
         privateSelectionBar.addView(glyph(R.drawable.ic_lumen_close,"Cancelar selección",this::clearPrivateSelection,false),new LinearLayout.LayoutParams(dp(48),dp(48)));
         privateSelectionTitle=label("0 seleccionados",18,foregroundColor,true);privateSelectionTitle.setSingleLine(true);privateSelectionTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);privateSelectionBar.addView(privateSelectionTitle,new LinearLayout.LayoutParams(0,-2,1));
@@ -448,14 +440,14 @@ public final class VaultActivity extends Activity {
         privateSelectionDelete=glyph(R.drawable.ic_lumen_delete,"Eliminar seleccionados de la bóveda",()->askPrivateDelete(selectedPrivate()),false);
         privateSelectionDelete.setEnabled(false);privateSelectionDelete.setAlpha(0.4f);
         privateSelectionBar.addView(privateSelectionDelete,new LinearLayout.LayoutParams(dp(48),dp(48)));
-        privateSelectionActions=glyph(R.drawable.ic_lumen_more,"Operaciones de archivos",this::privateBatchActions,false);privateSelectionBar.addView(privateSelectionActions,new LinearLayout.LayoutParams(dp(48),dp(48)));privateSelectionBar.setVisibility(View.GONE);root.addView(privateSelectionBar,new LinearLayout.LayoutParams(-1,dp(52)));
+        privateSelectionActions=glyph(R.drawable.ic_lumen_more,"Operaciones de archivos",this::privateBatchActions,false);privateSelectionBar.addView(privateSelectionActions,new LinearLayout.LayoutParams(dp(48),dp(48)));privateSelectionBar.setVisibility(View.GONE);root.addView(privateSelectionBar,new LinearLayout.LayoutParams(-1,dp(LumenPalette.BAR)));
         if(!imports.isEmpty()){
             LinearLayout pending=vertical();pending.setPadding(dp(12),dp(12),dp(12),dp(12));pending.setBackground(shape(surface,16,outline));
             pending.addView(label(imports.size()+" archivos pendientes",14,foregroundColor,true));
             LinearLayout buttons=new LinearLayout(this);buttons.addView(action("Cancelar",()->{imports.clear();showContents();},false),new LinearLayout.LayoutParams(0,-2,1));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.leftMargin=dp(8);buttons.addView(action(moveImport?"Mover":"Guardar copia",this::confirmImport,true),lp);addSpaced(pending,buttons,8);LinearLayout.LayoutParams pendingLp=new LinearLayout.LayoutParams(-1,-2);pendingLp.setMargins(dp(12),dp(4),dp(12),dp(4));root.addView(pending,pendingLp);
         }
         privateSearchRow=new LinearLayout(this);privateSearchRow.setGravity(Gravity.CENTER_VERTICAL);privateSearchRow.setPadding(dp(12),0,dp(12),0);
-        EditText search=new EditText(this);privateSearch=search;search.setSingleLine(true);search.setTextSize(16);search.setHint("Buscar archivos");search.setTextColor(foregroundColor);search.setHintTextColor(mutedColor);search.setBackground(rounded(surface,16));search.setPadding(dp(14),0,dp(14),0);search.setSaveEnabled(false);search.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);search.setText(query);search.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
+        EditText search=new EditText(this);privateSearch=search;LumenUi.search(search,foregroundColor,mutedColor,surface);search.setHint("Buscar archivos");search.setSaveEnabled(false);search.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);search.setText(query);search.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
         privateSearchRow.addView(search,new LinearLayout.LayoutParams(-1,dp(48)));root.addView(privateSearchRow,new LinearLayout.LayoutParams(-1,-2));privateSearchRow.setVisibility(searchVisible?View.VISIBLE:View.GONE);
         search.setOnEditorActionListener((w,id,event)->{if(id==android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH){hideKeyboard();return true;}return false;});
         LinearLayout summary=new LinearLayout(this);summary.setGravity(Gravity.CENTER_VERTICAL);summary.setPadding(dp(8),0,dp(8),0);

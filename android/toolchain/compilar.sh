@@ -8,6 +8,8 @@ mkdir -p /tmp/gallery-java-tests
 javac -d /tmp/gallery-java-tests android/app/src/main/java/io/galleryrs/app/MediaIdentity.java scripts/tests/MediaIdentityTest.java android/app/src/main/java/io/galleryrs/app/LumenMosaic.java scripts/tests/LumenMosaicTest.java
 java -cp /tmp/gallery-java-tests io.galleryrs.app.MediaIdentityTest
 java -cp /tmp/gallery-java-tests io.galleryrs.app.LumenMosaicTest
+javac -d /tmp/gallery-java-tests android/app/src/main/java/io/galleryrs/app/LumenPalette.java scripts/tests/LumenPaletteTest.java
+java -cp /tmp/gallery-java-tests io.galleryrs.app.LumenPaletteTest
 (
   cd /work/core
   test -f Cargo.lock || { echo 'Falta core/Cargo.lock versionado' >&2; exit 1; }

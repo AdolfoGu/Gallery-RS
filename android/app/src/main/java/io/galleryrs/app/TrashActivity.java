@@ -41,6 +41,7 @@ public final class TrashActivity extends Activity{
     private String scope="",message="";
     private CancellationSignal signal;
     private AlertDialog dialog;
+    private LumenPalette lumen;
     private int BG=0xff111318,FG=0xffeef1f8,PANEL=0xff1b1f27,ACCENT=0xffa9c7ff,SECONDARY=0xffb9c2d0;
     private static final int RESTORE=101,DELETE=102;
     private final Runnable refreshLater=()->{if(foreground&&!loading&&!pendingConsent)refresh();};
@@ -49,17 +50,13 @@ public final class TrashActivity extends Activity{
     };
     private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
     private void palette(){
-        String mode=getSharedPreferences("lumen_ui",MODE_PRIVATE).getString("theme","dark");
-        light="light".equals(mode)||"system".equals(mode)&&(getResources().getConfiguration().uiMode&Configuration.UI_MODE_NIGHT_MASK)!=Configuration.UI_MODE_NIGHT_YES;
-        if(light){BG=0xfff8f9fc;FG=0xff171b23;PANEL=0xffffffff;ACCENT=0xff345da8;SECONDARY=0xff515a69;setTheme(R.style.LumenLight);}
-        else if("amoled".equals(mode)){BG=Color.BLACK;PANEL=0xff101114;setTheme(R.style.LumenAmoled);}
-        else setTheme(R.style.AppTheme);
+        lumen=LumenUi.palette(this);light=lumen.light;
+        BG=lumen.background;FG=lumen.foreground;PANEL=lumen.surface;ACCENT=lumen.accent;SECONDARY=lumen.secondary;LumenUi.applyTheme(this,lumen);
     }
-    private GradientDrawable rounded(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;}
+    private GradientDrawable rounded(int color,int radius){return LumenUi.shape(this,color,radius,0);}
     private TextView text(String value,int size,int color){TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(color);return t;}
     private ImageButton icon(int res,String label,Runnable action){
-        ImageButton b=new ImageButton(this);b.setImageResource(res);b.setColorFilter(FG);b.setContentDescription(label);b.setPadding(dp(12),dp(12),dp(12),dp(12));
-        b.setBackground(new RippleDrawable(ColorStateList.valueOf(light?0x22345da8:0x33a9c7ff),rounded(Color.TRANSPARENT,24),rounded(Color.WHITE,24)));b.setOnClickListener(v->action.run());return b;
+        return LumenUi.icon(this,res,label,action,FG,lumen.ripple);
     }
     private void addIcon(LinearLayout bar,ImageButton b){bar.addView(b,new LinearLayout.LayoutParams(dp(48),dp(48)));}
     private LinearLayout bar(){LinearLayout b=new LinearLayout(this);b.setGravity(Gravity.CENTER_VERTICAL);b.setPadding(dp(4),0,dp(4),0);return b;}
@@ -72,15 +69,15 @@ public final class TrashActivity extends Activity{
         getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);
         getWindow().getDecorView().setSystemUiVisibility(light?View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR:0);
         normalBar=bar();addIcon(normalBar,icon(R.drawable.ic_lumen_back,"Volver a la galería",this::finish));
-        TextView heading=text("Papelera",22,FG);heading.setSingleLine(true);normalBar.addView(heading,new LinearLayout.LayoutParams(0,-2,1));
-        more=icon(R.drawable.ic_lumen_more,"Opciones de papelera",this::menu);addIcon(normalBar,more);root.addView(normalBar,new LinearLayout.LayoutParams(-1,dp(52)));
+        TextView heading=LumenUi.heading(this,"Papelera",FG);normalBar.addView(heading,new LinearLayout.LayoutParams(0,-2,1));
+        more=icon(R.drawable.ic_lumen_more,"Opciones de papelera",this::menu);addIcon(normalBar,more);root.addView(normalBar,new LinearLayout.LayoutParams(-1,dp(LumenPalette.BAR)));
         selectionBar=bar();selectionBar.setBackgroundColor(PANEL);addIcon(selectionBar,icon(R.drawable.ic_lumen_close,"Cancelar selección",this::clearSelection));
         selectionTitle=text("",18,FG);selectionTitle.setSingleLine(true);selectionTitle.setEllipsize(TextUtils.TruncateAt.END);selectionBar.addView(selectionTitle,new LinearLayout.LayoutParams(0,-2,1));
         all=icon(R.drawable.ic_lumen_select_all,"Seleccionar todo",this::selectAll);addIcon(selectionBar,all);
         restore=icon(R.drawable.ic_lumen_restore,"Restaurar seleccionados",()->confirm(snapshot(),false,false));addIcon(selectionBar,restore);
         delete=icon(R.drawable.ic_lumen_delete,"Eliminar definitivamente",()->confirm(snapshot(),true,false));addIcon(selectionBar,delete);
-        root.addView(selectionBar,new LinearLayout.LayoutParams(-1,dp(52)));
-        trashSettings=new LinearLayout(this);trashSettings.setOrientation(LinearLayout.VERTICAL);trashSettings.setPadding(dp(14),dp(6),dp(14),dp(10));trashSettings.setBackgroundColor(PANEL);
+        root.addView(selectionBar,new LinearLayout.LayoutParams(-1,dp(LumenPalette.BAR)));
+        trashSettings=new LinearLayout(this);trashSettings.setOrientation(LinearLayout.VERTICAL);trashSettings.setPadding(dp(14),dp(6),dp(14),dp(10));trashSettings.setBackground(LumenUi.shape(this,PANEL,16,lumen.outline));
         trashSwitch=new Switch(this);trashSwitch.setText("Usar papelera");trashSwitch.setTextColor(FG);trashSwitch.setTextSize(16);trashSwitch.setMinHeight(dp(48));trashSwitch.setSaveEnabled(false);
         trashSwitch.setThumbTintList(new ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{ACCENT,SECONDARY}));
         trashSwitch.setTrackTintList(new ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{light?0xffafc6ed:0xff405777,light?0xffdce2ed:0xff414650}));
