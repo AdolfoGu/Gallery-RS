@@ -124,5 +124,22 @@ final class LumenCropView extends View {
         }
         return true;
     }
+    private final int[] cropActions={R.id.wallpaper_action_left,R.id.wallpaper_action_right,R.id.wallpaper_action_up,R.id.wallpaper_action_down,R.id.wallpaper_action_zoom_out,R.id.wallpaper_action_zoom_in};
+    private boolean canAdjust(){return !compareOriginal&&!croppedPreview&&cropEditing&&authorized.getAsBoolean()&&bitmap!=null&&!bitmap.isRecycled();}
+    @Override public void onInitializeAccessibilityNodeInfo(android.view.accessibility.AccessibilityNodeInfo info){
+        super.onInitializeAccessibilityNodeInfo(info);if(!canAdjust())return;
+        int[] labels={R.string.lumen_compat_crop_left,R.string.lumen_compat_crop_right,R.string.lumen_compat_crop_up,R.string.lumen_compat_crop_down,R.string.lumen_compat_crop_smaller,R.string.lumen_compat_crop_larger};
+        for(int i=0;i<cropActions.length;i++)info.addAction(new android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction(cropActions[i],getContext().getString(labels[i])));
+    }
+    @Override public boolean performAccessibilityAction(int action,android.os.Bundle args){
+        if(canAdjust())for(int i=0;i<cropActions.length;i++)if(action==cropActions[i]){
+            if(i<4)crop.move(crop.rect(),i==0?-.03:i==1?.03:0,i==2?-.03:i==3?.03:0);
+            else crop.scaleCentered(i==4?.9:1/.9,transform.width(bitmap.getWidth(),bitmap.getHeight()),transform.height(bitmap.getWidth(),bitmap.getHeight()));
+            double[] q=crop.rect();announceForAccessibility(getContext().getString(R.string.lumen_compat_crop_state,
+                Math.round(q[0]*100),Math.round(q[1]*100),Math.round((q[2]-q[0])*100),Math.round((q[3]-q[1])*100)));
+            changed.run();invalidate();return true;
+        }
+        return super.performAccessibilityAction(action,args);
+    }
     @Override public boolean performClick(){super.performClick();return true;}
 }
