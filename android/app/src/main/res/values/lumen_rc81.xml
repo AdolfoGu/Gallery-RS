@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lumen_rc81_selected">Seleccionados: %1$d</string>
+    <string name="lumen_rc81_extension">Se conservará la extensión %1$s</string>
+    <string name="lumen_rc81_dropdown">%1$s  ▾</string>
+    <string name="lumen_rc81_dropdown_count">%1$s · %2$d  ▾</string>
+    <string name="lumen_rc81_refresh">Actualizando · %1$s</string>
+    <string name="lumen_rc81_loading">Cargando archivos locales… · %1$s</string>
+    <string name="lumen_rc81_status">%1$s · %2$s%3$s%4$s</string>
+    <string name="lumen_rc81_counter">%1$d / %2$d</string>
+    <string name="lumen_rc81_pixels">%1$d × %2$d px</string>
+    <string name="lumen_rc81_detail_mode">%1$s · %2$s</string>
+    <string name="lumen_rc81_lines">%1$s\n%2$s</string>
+    <string name="lumen_rc81_percent">%1$d%%</string>
+    <string name="lumen_rc81_positive">+%1$d</string>
+    <string name="lumen_rc81_number">%1$d</string>
+    <string name="lumen_rc81_point">Punto %1$d</string>
+    <string name="lumen_rc81_preview_size">Vista previa · %1$d × %2$d px</string>
+    <string name="lumen_rc81_private_summary">%1$s · Acceso privado</string>
+    <string name="lumen_rc81_trash_status">%1$s · %2$s\n%3$s</string>
+    <string name="lumen_rc81_storage">%1$s\n\n%2$s\n%3$s\n%4$s\n%5$s\n\n%6$s\n%7$s</string>
+    <string name="lumen_rc81_cleaner_detail">%1$s · %2$s\n%3$s%4$s%5$s</string>
+    <string name="lumen_rc81_default_album" translatable="false">Gallery RS</string>
+    <string name="lumen_rc81_recovered_album" translatable="false">Gallery RS Recuperados</string>
+    <string name="lumen_rc81_edit_destination" translatable="false">Pictures/Gallery RS Edited/</string>
+    <plurals name="lumen_rc81_files">
+        <item quantity="one">%1$d archivo</item>
+        <item quantity="other">%1$d archivos</item>
+    </plurals>
+    <plurals name="lumen_rc81_albums">
+        <item quantity="one">%1$d álbum</item>
+        <item quantity="other">%1$d álbumes</item>
+    </plurals>
+</resources>
