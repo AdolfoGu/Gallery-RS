@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lumen_sr_tab">Resolución</string>
+    <string name="lumen_sr_title">Mejorar resolución</string>
+    <string name="lumen_sr_help">Superresolución neuronal local 2×. Compara una región real antes de guardar. La IA estima detalles; el original no se modifica.</string>
+    <string name="lumen_sr_off">Mejora desactivada</string>
+    <string name="lumen_sr_on">Mejora 2× activada para guardar copia</string>
+    <string name="lumen_sr_preview">Vista previa IA</string>
+    <string name="lumen_sr_disable">Desactivar</string>
+    <string name="lumen_sr_preparing">Preparando superresolución…</string>
+    <string name="lumen_sr_before">Ver original</string>
+    <string name="lumen_sr_after">Ver mejora</string>
+    <string name="lumen_sr_enable">Usar mejora 2×</string>
+    <string name="lumen_sr_compare_hint">Pellizca y arrastra para comparar la misma región.</string>
+    <string name="lumen_sr_sample">Muestra central: %1$d × %2$d → %3$d × %4$d px. La copia completa se procesa al guardar.</string>
+    <string name="lumen_sr_unsupported">No compatible: se requiere Android ARM64 y una imagen sin transparencia en la región procesada.</string>
+    <string name="lumen_sr_large">Imagen demasiado grande o memoria insuficiente. Recorta la imagen e inténtalo de nuevo.</string>
+    <string name="lumen_sr_error">No se pudo ejecutar el modelo neuronal. No se aplicó escalado alternativo.</string>
+    <string name="lumen_sr_export_note">La copia tendrá el doble de ancho y alto. El procesamiento local puede tardar; puedes cancelarlo.</string>
+    <string name="lumen_sr_progress">Superresolución: %1$d%%</string>
+</resources>
