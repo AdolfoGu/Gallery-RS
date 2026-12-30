@@ -348,3 +348,7 @@ Owner supplied JSON/ZIP for d2cb0c9; all 157 hashes and embedded index verified,
 
 ## v0.9.0 — internal development closure
 RC6.1 reports 192 audited coordinates / zero OSV matches, Lint 0 errors/57 warnings. RC6.2 supplied license evidence verified (157/157 hashes); no complete notice clearance. Final versionCode 74 and versionName 0.9.0; final local build and same-signature update not executed here. Device matrix, accessibility/biometric API warnings, final distribution signature and license obligations remain open. Prior to v1.0.0 conduct UX/UI audit and approved prototype, then native implementation and regression checks. No new media storage or permission changes, no remote CI.
+
+
+## LUMEN RC0 — compact filter preference
+Owner rejected permanent filter chips after seeing the Android UI. Restore original compact media-type selector next to status, including inside albums and Favorites; album overview remains unchanged. Preserve upper filter menu (sort, density, advanced filters, reset) and existing filtering logic. Verify portrait/landscape, ES/EN, all themes, type changes and independent advanced filters. No dependency, version or permission change. Local build/device confirmation pending.

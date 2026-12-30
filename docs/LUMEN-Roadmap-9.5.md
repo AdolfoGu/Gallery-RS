@@ -83,3 +83,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/compilar-android.p
 ```
 
 Salida esperada tras una compilación satisfactoria en dist/android/Gallery-RS.apk. Guardar BUILD-INFO.txt, informe Lint, PERFORMANCE.csv y evidencias de dispositivo sin medios privados. Al registrar resultados incluir commit, modelo, sistema, ABI, permisos, tema, idioma, escala, orientación y resultado. El número de versión de la base sigue siendo 0.9.0 (74). Identificar la compilación por commit.
+
+
+### Ajuste visual solicitado por el propietario — 29 de diciembre de 2026
+Se restaura el selector compacto de tipo de multimedia de v0.9.0 junto al contador en las vistas de Fotos y contenido de álbumes (también Favoritos, que comparte la misma vista multimedia). La lista de álbumes mantiene el comportamiento previo, sin selector de tipo. Se eliminan las pastillas permanentes Todo/Fotos/Videos/columnas y las etiquetas removibles de filtros avanzados; tipo, orden, densidad y filtros avanzados siguen disponibles mediante el menú superior y el selector. Para RC2 se sustituye el criterio de cambio de tipo en un toque por acceso al selector en un toque y elección explícita del tipo; la eliminación individual de filtros deberá comprobarse en el diálogo avanzado. No cambia la lógica de búsqueda ni el resto del rediseño. Validar en APK antes de cerrar RC0.
