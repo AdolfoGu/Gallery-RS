@@ -8,9 +8,9 @@
     <string name="lumen_rc7_zoom_state">Zoom: %1$d%%</string>
     <string name="lumen_rc7_trash_changed">Trash settings changed. Confirm deletion again.</string>
     <string name="lumen_rc7_delete_failed">Could not request deletion from Android.</string>
-    <string name="lumen_rc7_limit">Select up to %1$d files per request. No files were changed.</string>
-    <string name="lumen_rc7_trash_delete">%1$d accessible files will be permanently deleted. They cannot be restored from Gallery RS.</string>
-    <string name="lumen_rc7_restore">Android will attempt to return %1$d files to their original location.</string>
+    <string name="lumen_rc7_limit">File limit per request: %1$d. No files were changed.</string>
+    <string name="lumen_rc7_trash_delete">Accessible files to permanently delete: %1$d. They cannot be restored from Gallery RS.</string>
+    <string name="lumen_rc7_restore">Android will attempt to return the files to their original location. Count: %1$d.</string>
     <string name="lumen_rc7_consent_failed">Could not open Android authorization.</string>
     <string name="lumen_rc7_pending">Pending files: %1$d</string>
     <string name="lumen_rc7_save_copy">Save copy</string>
