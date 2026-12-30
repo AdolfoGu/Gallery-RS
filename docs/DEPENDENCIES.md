@@ -24,3 +24,22 @@ Reports in dist/android:
 No automatic updates: update only after reviewing compatibility and advisories, regenerate locked graph and repeat regression tests. A failed/incomplete online lookup must not be mistaken for a clean scan. Public release remains blocked until reviewed licenses/notices, vulnerability triage, device validation are complete. The owner explicitly chose to retain app-private vault storage without per-file encryption on 2026-12-29; disclose that limitation.
 
 References: https://google.github.io/osv.dev/post-v1-querybatch/ ; https://developer.android.com/jetpack/androidx/releases/exifinterface ; https://developer.android.com/jetpack/androidx/releases/media3 .
+
+
+## RC5 audit evidence and RC6 remediation (2026-12-29 local)
+Source 9a9fb528fac8efeea936e80263261f4a09df88e1, OSV UTC 2026-12-30T04:06:41.313155+00:00. Scan status complete, 192 components; exact component coordinate set matches DEPENDENCIES.json. 155 Maven (123 build only, 31 runtime only, 1 both), 37 Cargo (all targets). 14 affected package/version coordinates, 53 distinct advisory IDs. No Cargo advisory matches. No OS, SDK, cargo-ndk, source or shaded-code clearance.
+
+| Scope | Component family | RC5 version | RC6 requested version |
+|---|---|---|---|
+| Runtime | Guava | 33.3.1-android | 33.8.0-android |
+| Build | Guava | 32.0.1-jre | 33.8.0-jre |
+| Build | Netty (aligned 4.1 modules) | 4.1.93.Final | 4.1.142.Final |
+| Build | Protobuf Java and util | 3.24.4 / 3.22.3 | 3.25.5 |
+| Build | Commons Compress | 1.21 | 1.26.2 |
+| Build | jose4j | 0.9.5 | 0.9.6 |
+| Build | Bouncy Castle prov/pkix/util | 1.79 | 1.87 |
+| Build | JDOM | 2.0.6 | 2.0.6.1 |
+
+Guava GHSA-xxph-c9ww-hj94 is a deserialization DoS, patched from 33.7.2; 33.8.0 also addresses later reported issue. No evidence Gallery RS deserializes attacker-controlled Java objects, but patch anyway. Build-only coordinates do not demonstrate APK runtime exposure; keep Gradle/AGP pinned and retest targeted overrides. Actual resolution and advisory clearance must be verified with new reports. References: https://github.com/google/guava/releases/tag/v33.8.0 ; https://github.com/advisories/GHSA-xxph-c9ww-hj94 ; https://netty.io/news/2026/12/07/4-1-142-Final.html ; https://github.com/advisories/GHSA-735f-pc8j-v9w8 ; https://github.com/advisories/GHSA-4265-ccf5-phj5 ; https://github.com/advisories/GHSA-4g9r-vxhx-9pgx ; https://github.com/advisories/GHSA-3677-xxcr-wjqv ; https://github.com/advisories/GHSA-2363-cqg2-863c ; https://www.bouncycastle.org/resources/new-release-bouncy-castle-java-1-87/ .
+
+License report: 156 coordinates have declared licenses, 36 require review because POM lacks an explicit license; 33 build-only and 3 runtime (Guava, failureaccess, listenablefuture empty conflict marker; marker also build). This is not evidence of unlicensed code. Inspect actual license texts, copyright and notices including Rust dependencies; regenerate after upgrades. Do not redistribute a final APK until applicable notices are included and reviewed. Toolchain and device compatibility remain separate gates. RC6 is a candidate, not stable closure.

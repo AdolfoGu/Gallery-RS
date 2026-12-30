@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.0 RC6 — Final Fixes & Dependency Remediation (pending local validation)
+
+- Review RC5 OSV, dependency and license reports: 192 components, 14 affected versions, 53 unique advisory IDs, 36 absent explicit license declarations; Lint 0 errors/77 warnings.
+- Upgrade Guava runtime/build and targeted Gradle build-only dependency families; verify actual selected versions. Re-scan required; no claim of zero advisories yet.
+- Fix Cleaner plural grammar and neutral multi-count labels, RTL margin, API branch and bundle language split configuration. No vault format changes or remote CI.
+
 ## 0.9.0 RC5 — Compatibility & Accessibility (pending local validation)
 
 - Add non-gesture crop movement and centered scaling with accessibility announcements, geometry regression cases and accessible wrapping headings.

@@ -328,3 +328,7 @@ Run local Docker with -AuditOnline for OSV evidence (public coordinates only). K
 
 ## v0.9.0 RC5 — Compatibility & Accessibility
 Owner authorized continuation after RC4, declined vault per-file encryption. No RC4 audit output supplied. Run local Docker with -AuditOnline; review reports. Crop test cases cover repeated center scale, aspect, bounds and movement. Validate visible crop buttons, TalkBack announcements, curves sliders, 200% font scale, ES/EN date and labels, portrait/landscape, Android 10/11/12/13/14/15 and ARM64/ARMv7 where devices available. Same-signature upgrade without uninstall; test vault legacy/current files, permissions, export/cleaner, backup/import. Record untested cells and full lint output. No local execution or device results here.
+
+
+## RC6 — Final fixes and dependency remediation
+RC5 supplied Lint 0 errors/77 warnings, OSV complete, 192 components / 14 affected coordinates / 53 distinct advisory IDs; 36 license declarations need review. RC6 targeted dependency version updates, resolved-version checks and plural/RTL/API/bundle locale changes. Run local Docker -AuditOnline, confirm actual resolved graph and compare advisory IDs, review licenses and notice obligations; do not assume all findings fixed. Test video playback, photo export, cleaner singular/plural dialogs (0/1/many), Android 10 MediaStore branches, language switch, same-signature update, vault and permission regression. No new local compilation or device results supplied. Vault stays app-private without individual encryption per owner decision; no migration.

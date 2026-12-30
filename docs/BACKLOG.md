@@ -145,3 +145,7 @@ RC2 reports supplied with source commit 958ff0a: 0 errors / 88 warnings, 11/12 m
 
 ## v0.9.0 RC4
 User authorized proceeding after RC3. Inventory exact selected Maven versions and Cargo all-target metadata, declared licenses and artifact hashes; optional OSV advisory lookup from local build only. Review actual results, missing licenses and required notices; inspect toolchain/SDK/cargo-ndk separately. No blanket clean scan or license clearance. Remaining RC5/RC6 and vault encryption decision from SECURITY.md.
+
+
+## RC6
+RC5 local reports reviewed. Targeted security overrides for Maven runtime/build findings; actual Gradle/OSV resolution pending. Lint 77 warnings before RC6, plural/RTL/API/locale candidates addressed; residual warnings require triage, not suppressed. License/notice distribution review still open (36 missing explicit declarations pre-RC6); device matrix and stable signing/release pending. No remote CI.

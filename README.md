@@ -2,7 +2,7 @@
 
 Galería Android ligera, local y de código abierto con núcleo Rust y puente Java/JNI para MediaStore. Sin cuentas, backend, publicidad ni permiso INTERNET. Proyecto independiente de QuickPic, licencia MIT.
 
-**Estado:** v0.9.0 RC5 — Compatibility & Accessibility (rama de validación). Main permanece v0.8.0.
+**Estado:** v0.9.0 RC6 — Final Fixes & Dependency Remediation (rama de validación). Main permanece v0.8.0.
 
 
 ## Cierre interno v0.8.0 — LUMEN Local Experience
@@ -247,3 +247,7 @@ Docker local generates resolved runtime/build Maven inventory with artifact hash
 
 ## v0.9.0 RC5 — Compatibility & Accessibility
 Controles de recorte por botones (desplazamiento 3% y escala centrada conservando proporción), anuncios accesibles y correcciones de etiquetas/fechas ES/EN, encabezados de hasta dos líneas. Pruebas de geometría JVM ampliadas. Matriz Android 10–15/ARM64/ARMv7, permisos, actualización con misma firma y accesibilidad en docs/COMPATIBILITY.md; resultados en dispositivo pendientes. Decisión explícita del propietario 2026-12-29: conservar formato actual de bóveda privada sin cifrado individual ni migración; PIN, biometría, sandbox y reglas de exclusión de respaldo se mantienen. No afirmar cifrado por archivo para .private. RC4 autorizado para continuar, informes de dependencias/licencias/OSV aún no recibidos y revisión pendiente. No CI remoto.
+
+
+## v0.9.0 RC6 — Final Fixes & Dependency Remediation
+RC5 reports supplied: 192 components (155 Maven, 37 Cargo), 14 Maven versions with OSV advisory matches (13 build only, 1 runtime), 53 distinct advisory IDs; 36 missing explicit POM license declarations, 3 runtime. Lint 0 errors / 77 warnings. RC6 updates Guava runtime and build variants to 33.8.0, aligns selected build-only libraries, verifies selected versions in resolved inventory, corrects plural resources, RTL margin, API branch and bundle locale configuration. No vault format changes, no new permissions or remote CI. Build, new OSV scan, notice review and device regression pending. See docs/DEPENDENCIES.md.
