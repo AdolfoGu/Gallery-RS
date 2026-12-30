@@ -243,7 +243,7 @@ final class LumenVideoDialog extends Dialog {
     private final class VideoGestureSurface extends View {
         private final GestureDetector detector;
         private final int slop;
-        private boolean holding,blocked,firstTapLeft,ignoreHold,down;
+        private boolean holding,blocked,firstTapLeft,ignoreHold,down,infoDrag;
         private float startX,startY;
         VideoGestureSurface(Context context){
             super(context);
@@ -273,7 +273,7 @@ final class LumenVideoDialog extends Dialog {
         private boolean isLeft(float x){return x>=0f&&x<getWidth()/2f;}
         @Override public boolean performClick(){return super.performClick();}
         void cancelGesture(){
-            down=false;holding=false;blocked=true;ignoreHold=true;
+            down=false;holding=false;blocked=true;ignoreHold=true;infoDrag=false;
             long now=android.os.SystemClock.uptimeMillis();
             MotionEvent cancel=MotionEvent.obtain(now,now,MotionEvent.ACTION_CANCEL,0f,0f,0);
             detector.onTouchEvent(cancel);cancel.recycle();stopTemporarySpeed();
@@ -282,18 +282,28 @@ final class LumenVideoDialog extends Dialog {
             int action=e.getActionMasked();
             if(action==MotionEvent.ACTION_DOWN){
                 if(released||!authorized.getAsBoolean())return false;
-                blocked=false;holding=false;ignoreHold=false;down=true;startX=e.getX();startY=e.getY();
+                blocked=false;holding=false;ignoreHold=false;infoDrag=false;down=true;startX=e.getX();startY=e.getY();
             }
             if(action==MotionEvent.ACTION_CANCEL||e.getPointerCount()>1){
                 cancelGesture();return true;
             }
             if(blocked){if(action==MotionEvent.ACTION_UP)down=false;return true;}
+            if(infoDrag){
+                if(action==MotionEvent.ACTION_UP){
+                    float dx=e.getX()-startX,dy=e.getY()-startY;
+                    boolean inspect=dy<-Math.max(slop*4f,getHeight()*0.10f)&&-dy>Math.abs(dx)*1.5f;
+                    cancelGesture();if(inspect&&!released&&authorized.getAsBoolean()&&infoAction!=null)infoAction.run();
+                }
+                return true;
+            }
             if(action==MotionEvent.ACTION_MOVE){
                 float dx=e.getX()-startX,dy=e.getY()-startY;
                 if(Math.hypot(dx,dy)>slop){
-                    if(!privatePlayback&&infoAction!=null&&dy<-Math.max(slop*4f,getHeight()*0.10f)&&-dy>Math.abs(dx)*1.5f){cancelGesture();infoAction.run();return true;}
-                    if(Math.abs(dx)>Math.abs(dy)*1.5f||dy>slop){cancelGesture();return true;}
-                    if(!privatePlayback&&infoAction!=null)return true;
+                    if(!privatePlayback&&infoAction!=null&&dy<0&&-dy>Math.abs(dx)){
+                        long now=android.os.SystemClock.uptimeMillis();
+                        MotionEvent cancel=MotionEvent.obtain(now,now,MotionEvent.ACTION_CANCEL,0f,0f,0);
+                        detector.onTouchEvent(cancel);cancel.recycle();holding=false;ignoreHold=true;infoDrag=true;stopTemporarySpeed();return true;
+                    }
                     cancelGesture();return true;
                 }
             }
