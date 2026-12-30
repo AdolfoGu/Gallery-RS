@@ -2,7 +2,7 @@ plugins { id 'com.android.application' }
 android {
     namespace 'io.galleryrs.app'
     compileSdk 35
-    defaultConfig { applicationId 'io.galleryrs.app'; minSdk 29; targetSdk 35; versionCode 72; versionName '0.9.0-rc6.1' }
+    defaultConfig { applicationId 'io.galleryrs.app'; minSdk 29; targetSdk 35; versionCode 73; versionName '0.9.0-rc6.2' }
     bundle { language { enableSplit = false } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
@@ -29,6 +29,7 @@ tasks.register('galleryDependencyInventory') {
     doLast {
         def entries = [:]
         def unresolved = []
+        def localArtifacts = [:]
         def configs = [
             debugRuntime: configurations.getByName('debugRuntimeClasspath'),
             releaseRuntime: configurations.getByName('releaseRuntimeClasspath'),
@@ -63,6 +64,7 @@ tasks.register('galleryDependencyInventory') {
                         }
                         def item = [file:artifact.file.name, sha256:md.digest().encodeHex().toString()]
                         if (!entry.artifacts.contains(item)) entry.artifacts.add(item)
+                        localArtifacts[id.group+':'+id.module+':'+id.version+'|'+item.sha256] = [name:entry.name, version:entry.version, sha256:item.sha256, path:artifact.file.absolutePath]
                     }
                 }
             }
@@ -119,6 +121,8 @@ tasks.register('galleryDependencyInventory') {
             if (!entries.values().any { e -> e.name == 'com.google.guava:guava' && e.version == '33.8.0-android' && e.scopes.contains(scope) })
                 throw new GradleException('Missing patched Guava in '+scope)
         }
+        // Local paths are used only inside Docker; do not include them in exported reports.
+        new File('/tmp/gallery-license-artifacts.json').text = groovy.json.JsonOutput.toJson(localArtifacts.values().toList())
         def out = new File('/output/GRADLE-INVENTORY.json')
         out.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson([
             components:entries.sort().values().collect { e -> e.findAll { k,v -> k != 'id' } },

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.0 RC6.2 — License Evidence (pending local build)
+
+- Record verified RC6.1 audit: 192 components, zero OSV matches, Lint 0 errors and 57 warnings.
+- Collect upstream license/notice texts from exact resolved artifacts and Cargo source trees, with evidence index and explicit review status. No dependency or runtime behavior changes; no remote CI.
+
 ## 0.9.0 RC6.1 — Dependency Follow-up (pending local validation)
 
 - RC6 reports confirm previous advisory matches removed; one new build-only Commons Lang advisory remains. Pin Commons Lang 3.18.0 and check resolved version.

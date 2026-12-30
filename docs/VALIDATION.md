@@ -336,3 +336,7 @@ RC5 supplied Lint 0 errors/77 warnings, OSV complete, 192 components / 14 affect
 
 ## RC6.1
 RC6 user supplied matching dependency/license/OSV reports. One build-only advisory remains (Commons Lang 3.14.0). Pin 3.18.0 and verify resolved graph. Run Docker -AuditOnline, retain LINT-REPORT, BUILD-INFO and VULNERABILITIES; confirm no new advisories. No RC6 lint report, no RC6.1 execution or device test independently performed. License notices and final release gates still pending.
+
+
+## RC6.1 accepted audit evidence / RC6.2 notice collection
+OSV complete, 192 coordinates and zero matches; Lint 0 errors/57 warnings (35 SetTextI18n, 6 UnusedResources, 4 InlinedApi, 3 UseRequiresApi, 2 ObsoleteSdkInt, 2 ViewConstructor, 2 ClickableViewAccessibility, 1 AppBundleLocaleChanges, 1 UsableSpace, 1 MonochromeLauncherIcon). Biometric API warnings, SmartIndex/Trash API annotations, gesture accessibility and Android 10/11 device behavior remain verification items; do not hide or remove guards. Other warnings are UI/maintenance or conservative disk-space policy, not observed runtime failures. RC6.2 local license collector/test and evidence artifacts added; rerun Docker -AuditOnline, inspect LICENSE-EVIDENCE.json/zip and review actual notice coverage. No new dependency or functional changes. Device tests, notices and public release gates remain open. Owner decision retains unencrypted individual vault records. No remote CI.

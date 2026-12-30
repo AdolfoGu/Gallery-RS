@@ -2,7 +2,7 @@
 
 Galería Android ligera, local y de código abierto con núcleo Rust y puente Java/JNI para MediaStore. Sin cuentas, backend, publicidad ni permiso INTERNET. Proyecto independiente de QuickPic, licencia MIT.
 
-**Estado:** v0.9.0 RC6.1 — Dependency Follow-up (rama de validación). Main permanece v0.8.0.
+**Estado:** v0.9.0 RC6.2 — License Evidence (rama de validación). Main permanece v0.8.0.
 
 
 ## Cierre interno v0.8.0 — LUMEN Local Experience
@@ -254,3 +254,6 @@ RC5 reports supplied: 192 components (155 Maven, 37 Cargo), 14 Maven versions wi
 
 
 RC6.1: RC6 OSV completo (192 componentes, un aviso exclusivamente de compilación; cero coincidencias en Maven runtime y Cargo). Actualiza Commons Lang 3.14.0 a 3.18.0. Validación local y revisión de avisos/licencias pendientes; sin cambios a bóveda ni CI remoto.
+
+
+RC6.1 verificada: 192 componentes, cero coincidencias OSV, 0 errores y 57 advertencias Lint. RC6.2 recopila textos y avisos originales disponibles en artefactos Maven y fuentes Cargo (`LICENSE-EVIDENCE.json` y `.zip`); revisión documental todavía necesaria antes de distribuir. Sin cambios de funciones, permisos, dependencias ni formato de bóveda. Compilación y pruebas locales pendientes.

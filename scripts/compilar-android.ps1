@@ -30,7 +30,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'No se pudo archivar HEAD.' }
     & docker run --rm --platform linux/amd64 --env "GALLERY_AUDIT_ONLINE=$([int]$AuditOnline.IsPresent)" --env "GALLERY_SOURCE_COMMIT=$commit" --env "GALLERY_DOCKER_IMAGE=$imageId" --mount "type=bind,source=$tar,target=/input/source.tar,readonly" --mount "type=bind,source=$out,target=/output" --mount "type=bind,source=$sign,target=/root/.android" --mount 'type=volume,source=gallery-rs-android-gradle,target=/root/.gradle' --mount 'type=volume,source=gallery-rs-android-cargo,target=/usr/local/cargo/registry' $image bash -ec 'tar -xf /input/source.tar -C /work; bash /work/android/toolchain/compilar.sh'
     if ($LASTEXITCODE -ne 0) { throw 'Compilacion o comprobaciones fallidas. No se publica un APK nuevo.' }
-    foreach ($name in @('Gallery-RS.apk','Gallery-RS.apk.sha256','Cargo.lock','BUILD-INFO.txt','PERFORMANCE-RAW.txt','PERFORMANCE.csv','GRADLE-INVENTORY.json','DEPENDENCIES.json','LICENSES.csv','VULNERABILITIES.json','TOOLCHAIN-PACKAGES.tsv')) {
+    foreach ($name in @('Gallery-RS.apk','Gallery-RS.apk.sha256','Cargo.lock','BUILD-INFO.txt','PERFORMANCE-RAW.txt','PERFORMANCE.csv','GRADLE-INVENTORY.json','DEPENDENCIES.json','LICENSES.csv','LICENSE-EVIDENCE.json','LICENSE-EVIDENCE.zip','VULNERABILITIES.json','TOOLCHAIN-PACKAGES.tsv')) {
         if (-not (Test-Path (Join-Path $out $name) -PathType Leaf)) { throw "Falta $name" }
     }
     $dest = 'dist/android'
@@ -40,7 +40,7 @@ try {
     Copy-Item (Join-Path $out 'BUILD-INFO.txt') $dest -Force
     Copy-Item (Join-Path $out 'PERFORMANCE-RAW.txt') $dest -Force
     Copy-Item (Join-Path $out 'PERFORMANCE.csv') $dest -Force
-    foreach ($report in @('GRADLE-INVENTORY.json','DEPENDENCIES.json','LICENSES.csv','VULNERABILITIES.json','TOOLCHAIN-PACKAGES.tsv')) { Copy-Item (Join-Path $out $report) $dest -Force }
+    foreach ($report in @('GRADLE-INVENTORY.json','DEPENDENCIES.json','LICENSES.csv','LICENSE-EVIDENCE.json','LICENSE-EVIDENCE.zip','VULNERABILITIES.json','TOOLCHAIN-PACKAGES.tsv')) { Copy-Item (Join-Path $out $report) $dest -Force }
     if (Test-Path (Join-Path $out 'LINT-REPORT.txt')) { Copy-Item (Join-Path $out 'LINT-REPORT.txt') $dest -Force }
     Write-Host "APK generado: $dest/Gallery-RS.apk" -ForegroundColor Green
     Write-Host "Conserva en privado la firma debug: $sign"
