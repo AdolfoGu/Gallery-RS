@@ -1,0 +1,21 @@
+<resources>
+    <string name="experience_private">LUMEN  /  PRIVATE</string>
+    <string name="experience_setup">Set up access</string>
+    <string name="experience_unlock">Unlock your vault</string>
+    <string name="experience_new_pin">New PIN</string>
+    <string name="experience_repeat_pin">Repeat PIN</string>
+    <string name="experience_verify">Verifying access…</string>
+    <string name="experience_denied">Incorrect PIN or access unavailable.</string>
+    <string name="experience_alternative">OTHER SIGN-IN OPTIONS</string>
+    <string name="experience_warning">Create a 6 to 12 digit PIN. Without your PIN and phone access, your copies cannot be recovered. Uninstalling or clearing app data deletes your vault.</string>
+    <string name="experience_retry">Wait %1$d seconds before trying again.</string>
+    <string name="experience_attempts">Too many attempts. Wait %1$d seconds.</string>
+    <string name="experience_preview">Theme and column preview</string>
+    <string name="experience_clear_filter">Remove filter for %1$s</string>
+    <string name="experience_featured">Featured</string>
+    <string name="experience_empty_trash">Empty visible trash</string>
+    <string name="experience_review">Review selection</string>
+    <string name="experience_matching">Compare copies</string>
+    <string name="experience_listing">Check files</string>
+    <string name="experience_columns">%1$d columns</string>
+</resources>

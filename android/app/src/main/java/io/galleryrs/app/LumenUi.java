@@ -40,6 +40,24 @@ final class LumenUi {
         b.setMinimumWidth(dp(c,LumenPalette.TOUCH));b.setMinimumHeight(dp(c,LumenPalette.TOUCH));
         b.setContentDescription(description);b.setFocusable(true);b.setOnClickListener(v->action.run());return b;
     }
+    static TextView pill(Context c,String label,Runnable action,LumenPalette p,boolean active){
+        TextView button=new TextView(c);
+        button.setGravity(Gravity.CENTER);
+        button.setMinWidth(dp(c,48));
+        button.setMinHeight(dp(c,48));
+        button.setPadding(dp(c,13),dp(c,6),dp(c,13),dp(c,6));
+        button.setTextSize(14);
+        button.setText(label);
+        button.setFocusable(true);
+        button.setOnClickListener(v->action.run());
+        button.setSelected(active);
+        button.setTextColor(active?p.accent:p.foreground);
+        button.setTypeface(Typeface.create(active?"sans-serif-medium":"sans-serif",Typeface.NORMAL));
+        button.setBackground(new android.graphics.drawable.InsetDrawable(
+                ripple(c,active?p.selected:p.surface,22,active?0:p.outline,p.ripple),
+                dp(c,2),dp(c,5),dp(c,2),dp(c,5)));
+        return button;
+    }
     static void favoriteButton(ImageButton button,boolean selected,boolean enabled){
         button.setImageResource(selected?R.drawable.ic_lumen_favorite_filled:R.drawable.ic_lumen_favorite);
         button.setColorFilter(selected?LumenPalette.MEDIA_ACCENT:Color.WHITE);
@@ -48,9 +66,9 @@ final class LumenUi {
         button.setContentDescription(label);button.setTooltipText(label);
     }
     static TextView heading(Context c,String value,int color){
-        TextView t=new TextView(c);t.setText(value);t.setTextSize(22);t.setTextColor(color);
+        TextView t=new TextView(c);t.setText(value);t.setTextSize(22);t.setLetterSpacing(-0.02f);t.setTextColor(color);
         t.setMaxLines(2);t.setEllipsize(TextUtils.TruncateAt.END);t.setPaddingRelative(dp(c,4),0,0,0);t.setAccessibilityHeading(true);
-        t.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));t.setAccessibilityHeading(true);return t;
+        t.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));return t;
     }
     static void search(EditText field,int foreground,int secondary,int surface){
         Context c=field.getContext();field.setSingleLine(true);field.setTextSize(16);field.setTextColor(foreground);
@@ -58,10 +76,10 @@ final class LumenUi {
         field.setPadding(dp(c,14),0,dp(c,14),0);field.setMinHeight(dp(c,LumenPalette.TOUCH));
     }
     static TextView navTab(Context c,String label,int icon,Runnable action,LumenPalette p){
-        TextView t=new TextView(c);t.setText(label);t.setTextSize(12);t.setGravity(Gravity.CENTER);
-        t.setPadding(dp(c,4),dp(c,4),dp(c,4),dp(c,4));t.setMinHeight(dp(c,LumenPalette.BAR));t.setMaxLines(2);
+        TextView t=new TextView(c);t.setText(label);t.setTextSize(13);t.setGravity(Gravity.CENTER);
+        t.setPadding(dp(c,4),dp(c,6),dp(c,4),dp(c,6));t.setMinHeight(dp(c,LumenPalette.BAR));t.setMaxLines(2);
         Drawable d=c.getDrawable(icon).mutate();d.setBounds(0,0,dp(c,LumenPalette.NAV_ICON),dp(c,LumenPalette.NAV_ICON));
-        t.setCompoundDrawables(null,d,null,null);t.setCompoundDrawablePadding(dp(c,2));
+        t.setCompoundDrawables(null,d,null,null);t.setCompoundDrawablePadding(dp(c,4));
         t.setClickable(true);t.setFocusable(true);t.setOnClickListener(v->action.run());selectTab(t,false,p);return t;
     }
     static void selectTab(TextView t,boolean active,LumenPalette p){

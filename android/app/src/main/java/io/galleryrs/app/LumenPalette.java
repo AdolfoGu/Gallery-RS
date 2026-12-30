@@ -18,6 +18,7 @@ final class LumenPalette {
         onAccent=light?0xffffffff:MEDIA_ON_ACCENT;
         ripple=light?0x22345da8:0x33a9c7ff;
     }
+    int destructive(){return light?0xffaf2031:0xffffb4b9;}
     static LumenPalette resolve(String mode,boolean systemNight){
         return new LumenPalette("light".equals(mode)||("system".equals(mode)&&!systemNight),"amoled".equals(mode));
     }
