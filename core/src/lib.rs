@@ -870,6 +870,61 @@ mod tests {
         assert!(reconcile_json(&duplicate,&cached).is_err());
         assert!(reconcile_json("[]",&serde_json::to_string(&vec![rows[0].clone(),rows[0].clone()]).unwrap()).is_err());
     }
+    #[test]
+    #[ignore]
+    fn performance_advanced(){
+        use std::{hint::black_box,time::Instant};
+        fn paired(n:usize,phase:&str,mut old:impl FnMut(),mut new:impl FnMut()){
+            fn time(f:&mut impl FnMut())->u128{let start=Instant::now();f();start.elapsed().as_micros()}
+            old();new();
+            let mut a=Vec::with_capacity(9);let mut b=Vec::with_capacity(9);
+            for i in 0..9{
+                if i%2==0{a.push(time(&mut old));b.push(time(&mut new));}
+                else{b.push(time(&mut new));a.push(time(&mut old));}
+            }
+            a.sort_unstable();b.sort_unstable();
+            println!("GALLERY_AB,{n},{phase},{},{},{},{}",a[4],b[4],a[8],b[8]);
+        }
+        fn owned_payload(c:&Catalog)->(String,String){
+            (serde_json::to_string(&catalog_header(c)).unwrap(),
+             serde_json::to_string(catalog_page(c,0,128).unwrap()).unwrap())
+        }
+        fn shared_payload(c:&NativeResult)->(String,String){
+            (serde_json::to_string(&c.header()).unwrap(),result_page_json(c.rows().page(0,128).unwrap()).unwrap())
+        }
+        for n in [1000usize,10000]{
+            let data=performance_fixture(n);
+            let raw=serde_json::to_string(&data).unwrap();
+            let live=serde_json::json!(data.iter().enumerate().map(|(i,m)|serde_json::json!({"uri":m.uri,"generation":if i%10==0{m.generation+1}else{m.generation}})).collect::<Vec<_>>()).to_string();
+            let source=NativeResult::Prepared(Arc::new(PreparedCatalog::new(serde_json::from_str(&raw).unwrap())));
+            let direct=catalog(data.clone(),Query::default());
+            assert_eq!(owned_payload(&direct),shared_payload(&source));
+            for (phase,query) in [
+                ("warm_search",r#"{"text":"Media-00042.jpg"}"#),
+                ("warm_sort",r#"{"sort":"name"}"#),
+                ("warm_album",r#"{"album":"external_primary|DCIM/Album-02/"}"#),
+                ("warm_combined",r#"{"text":"Media-00","kind":"image","format_mimes":["image/jpeg"],"size_before":3000000,"sort":"oldest"}"#)
+            ]{
+                let old=catalog(serde_json::from_str(&raw).unwrap(),serde_json::from_str(query).unwrap());
+                let new=source.derived(serde_json::from_str(query).unwrap()).unwrap();
+                assert_eq!(owned_payload(&old),shared_payload(&new));
+                paired(n,phase,
+                    ||{let c=catalog(serde_json::from_str(&raw).unwrap(),serde_json::from_str(query).unwrap());black_box(owned_payload(&c));},
+                    ||{let c=source.derived(serde_json::from_str(query).unwrap()).unwrap();black_box(shared_payload(&c));});
+            }
+            paired(n,"cold_catalog",
+                ||{let c=catalog(serde_json::from_str(&raw).unwrap(),Query::default());black_box(owned_payload(&c));},
+                ||{let c=NativeResult::Prepared(Arc::new(PreparedCatalog::new(serde_json::from_str(&raw).unwrap())));black_box(shared_payload(&c));});
+            paired(n,"all_pages",
+                ||{for offset in (0..n).step_by(128){black_box(serde_json::to_string(catalog_page(&direct,offset,128).unwrap()).unwrap());}},
+                ||{for offset in (0..n).step_by(128){black_box(result_page_json(source.rows().page(offset,128).unwrap()).unwrap());}});
+            let reference=serde_json::to_string(&index_missing(serde_json::from_str(&live).unwrap(),serde_json::from_str(&raw).unwrap()).unwrap()).unwrap();
+            assert_eq!(reference,reconcile_json(&live,&raw).unwrap());
+            paired(n,"reconcile_json",
+                ||{black_box(serde_json::to_string(&index_missing(serde_json::from_str(&live).unwrap(),serde_json::from_str(&raw).unwrap()).unwrap()).unwrap());},
+                ||{black_box(reconcile_json(&live,&raw).unwrap());});
+        }
+    }
     #[test] fn performance_regression_1000(){check_performance_catalog(1_000);}
     #[test] fn performance_regression_10000(){check_performance_catalog(10_000);}
     // Explicit benchmark, run in release mode and isolated from normal parallel tests.
