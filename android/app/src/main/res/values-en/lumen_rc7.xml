@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lumen_rc7_previous">Previous photo</string>
+    <string name="lumen_rc7_next">Next photo</string>
+    <string name="lumen_rc7_zoom_in">Zoom in</string>
+    <string name="lumen_rc7_zoom_out">Zoom out</string>
+    <string name="lumen_rc7_zoom_reset">Reset zoom</string>
+    <string name="lumen_rc7_zoom_state">Zoom: %1$d%%</string>
+    <string name="lumen_rc7_trash_changed">Trash settings changed. Confirm deletion again.</string>
+    <string name="lumen_rc7_delete_failed">Could not request deletion from Android.</string>
+    <string name="lumen_rc7_limit">Select up to %1$d files per request. No files were changed.</string>
+    <string name="lumen_rc7_trash_delete">%1$d accessible files will be permanently deleted. They cannot be restored from Gallery RS.</string>
+    <string name="lumen_rc7_restore">Android will attempt to return %1$d files to their original location.</string>
+    <string name="lumen_rc7_consent_failed">Could not open Android authorization.</string>
+    <string name="lumen_rc7_pending">Pending files: %1$d</string>
+    <string name="lumen_rc7_save_copy">Save copy</string>
+    <string name="lumen_rc7_vault_failed">Could not open the mosaic. Your files are preserved.</string>
+    <plurals name="lumen_rc7_direct_delete">
+        <item quantity="one">Trash is disabled. %1$d file will be permanently deleted without going to trash. It cannot be restored from Gallery RS.</item>
+        <item quantity="other">Trash is disabled. %1$d files will be permanently deleted without going to trash. They cannot be restored from Gallery RS.</item>
+    </plurals>
+</resources>
