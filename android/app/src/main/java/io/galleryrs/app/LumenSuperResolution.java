@@ -19,6 +19,7 @@ final class LumenSuperResolution {
     static final int MAX_INPUT_PIXELS=1_500_000, TILE=96, HALO=36;
     static final class Unsupported extends IOException {}
     static final class ModelFailure extends IOException {ModelFailure(Throwable cause){super(cause);}}
+    private static final java.util.concurrent.locks.ReentrantLock INFERENCE=new java.util.concurrent.locks.ReentrantLock();
     private LumenSuperResolution(){}
     static boolean supported(){
         return android.os.Process.is64Bit()&&Arrays.asList(Build.SUPPORTED_64_BIT_ABIS).contains("arm64-v8a");
@@ -55,9 +56,10 @@ final class LumenSuperResolution {
         long available=rt.maxMemory()-(rt.totalMemory()-rt.freeMemory());
         if((long)w*h*16L+32L*1024*1024>available)throw new LumenPhotoExport.TooLarge();
         check(cancelled);
+        if(!INFERENCE.tryLock())throw new ModelFailure(new IOException("Neural inference busy"));
         Bitmap result=null;boolean completed=false;
         try{
-            byte[] bytes=model(context);
+            byte[] bytes;try{bytes=model(context);}catch(Exception e){throw new ModelFailure(e);}
             OrtEnvironment env=OrtEnvironment.getEnvironment();
             try(OrtSession.SessionOptions opts=new OrtSession.SessionOptions()){
                 opts.setIntraOpNumThreads(Math.max(1,Math.min(2,Runtime.getRuntime().availableProcessors())));
@@ -106,7 +108,7 @@ final class LumenSuperResolution {
             }
             check(cancelled);completed=true;return result;
         }catch(OrtException|LinkageError e){throw new ModelFailure(e);}
-        finally{if(!completed&&result!=null)result.recycle();}
+        finally{try{if(!completed&&result!=null)result.recycle();}finally{INFERENCE.unlock();}}
     }
     private static int average(FloatBuffer f,int i,int stride)throws IOException{
         return byteValue((f.get(i)+f.get(i+1)+f.get(i+stride)+f.get(i+stride+1))*.25f);
