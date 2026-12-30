@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lumen_rc5_empty_batch">This batch includes %1$d accessible files. Up to %2$d will remain for another request. No new batch starts automatically.</string>
+    <string name="lumen_rc5_trash_summary">%1$d files · %2$s\n%3$d photos · %4$d videos</string>
+    <string name="lumen_rc5_expiry_order">Sorted by expiry. Android determines when files are removed.</string>
+    <string name="lumen_rc5_batch_limit">Maximum 100 files per operation. Review this batch before continuing.</string>
+    <string name="lumen_rc5_selection">%1$d / %2$d selected</string>
+    <string name="lumen_rc5_empty_partial">Empty next batch</string>
+    <string name="lumen_rc5_cancel_lock">Cancel and lock</string>
+    <string name="lumen_rc5_private_delete">Delete from vault</string>
+    <string name="lumen_rc5_delete_detail">%1$d files (%2$s) will be permanently deleted.</string>
+    <string name="lumen_rc5_cancel_analysis">Cancel scan or verification</string>
+    <string name="lumen_rc5_cancelled">Operation cancelled. No deletion was requested.</string>
+    <string name="lumen_rc5_group_review">Kept: %1$d · Selected for removal: %2$d</string>
+    <string name="lumen_rc5_remove_copy">Selected for removal</string>
+    <string name="lumen_rc5_keep_copy">Kept</string>
+</resources>
