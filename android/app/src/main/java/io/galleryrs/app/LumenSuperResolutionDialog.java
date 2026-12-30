@@ -93,10 +93,14 @@ final class LumenSuperResolutionDialog extends Dialog {
     }
     private final class CompareView extends View {
         private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
+        private final RectF destination=new RectF();
         private final ScaleGestureDetector scale;
+        private final int slop=ViewConfiguration.get(context).getScaledTouchSlop();
+        private boolean moved;
+        private float downX,downY;
         private float zoom=1,dx,dy,lastX,lastY;
         CompareView(Context c){
-            super(c);setBackgroundColor(Color.BLACK);
+            super(c);setBackgroundColor(Color.BLACK);setFocusable(true);
             scale=new ScaleGestureDetector(c,new ScaleGestureDetector.SimpleOnScaleGestureListener(){
                 @Override public boolean onScale(ScaleGestureDetector d){
                     zoom=Math.max(1,Math.min(5,zoom*d.getScaleFactor()));clamp();invalidate();return true;
@@ -113,17 +117,33 @@ final class LumenSuperResolutionDialog extends Dialog {
             super.onDraw(canvas);Bitmap b=after?enhanced:original;if(b==null)return;
             float fit=Math.min(getWidth()/(float)b.getWidth(),getHeight()/(float)b.getHeight())*zoom;
             float w=b.getWidth()*fit,h=b.getHeight()*fit,x=(getWidth()-w)/2+dx,y=(getHeight()-h)/2+dy;
-            canvas.drawBitmap(b,null,new RectF(x,y,x+w,y+h),paint);
+            destination.set(x,y,x+w,y+h);canvas.drawBitmap(b,null,destination,paint);
         }
         @Override public boolean onTouchEvent(MotionEvent e){
-            if(original==null)return false;scale.onTouchEvent(e);
+            if(!available())return false;scale.onTouchEvent(e);
             int action=e.getActionMasked();
-            if(action==MotionEvent.ACTION_DOWN){lastX=e.getX();lastY=e.getY();}
-            else if(action==MotionEvent.ACTION_POINTER_UP){int i=e.getActionIndex()==0?1:0;lastX=e.getX(i);lastY=e.getY(i);}
+            if(action==MotionEvent.ACTION_DOWN){lastX=e.getX();lastY=e.getY();downX=lastX;downY=lastY;moved=false;}
+            if(e.getPointerCount()>1||Math.hypot(e.getX()-downX,e.getY()-downY)>slop)moved=true;
+            if(action==MotionEvent.ACTION_POINTER_UP){int i=e.getActionIndex()==0?1:0;lastX=e.getX(i);lastY=e.getY(i);}
             else if(action==MotionEvent.ACTION_MOVE&&e.getPointerCount()==1&&!scale.isInProgress()){
                 dx+=e.getX()-lastX;dy+=e.getY()-lastY;lastX=e.getX();lastY=e.getY();clamp();invalidate();
             }
+            if(action==MotionEvent.ACTION_UP&&!moved)performClick();
             return true;
+        }
+        @Override public boolean performClick(){return super.performClick();}
+        private boolean available(){return original!=null&&!closed&&authorized.getAsBoolean();}
+        @Override public void onInitializeAccessibilityNodeInfo(android.view.accessibility.AccessibilityNodeInfo info){
+            super.onInitializeAccessibilityNodeInfo(info);if(!available())return;
+            if(Build.VERSION.SDK_INT>=30)info.setStateDescription(context.getString(R.string.lumen_rc7_zoom_state,Math.round(zoom*100)));
+            if(zoom<5)info.addAction(new android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction(R.id.viewer_zoom_in,tr(R.string.lumen_rc7_zoom_in)));
+            if(zoom>1){info.addAction(new android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction(R.id.viewer_zoom_out,tr(R.string.lumen_rc7_zoom_out)));info.addAction(new android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction(R.id.viewer_zoom_reset,tr(R.string.lumen_rc7_zoom_reset)));}
+        }
+        @Override public boolean performAccessibilityAction(int action,Bundle args){
+            if(available()&&(action==R.id.viewer_zoom_in||action==R.id.viewer_zoom_out||action==R.id.viewer_zoom_reset)){
+                zoom=action==R.id.viewer_zoom_reset?1:Math.max(1,Math.min(5,zoom*(action==R.id.viewer_zoom_in?1.25f:.8f)));clamp();invalidate();return true;
+            }
+            return super.performAccessibilityAction(action,args);
         }
     }
 }
