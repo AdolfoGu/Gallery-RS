@@ -129,3 +129,7 @@ User requested all Local Experience stages together. Central settings, authorize
 
 ## v0.8.0 internal closure — 2026-12-29
 User authorized RC1 closure after lint correction aedcebdfd70b1888cda9149b8b16a5f81a974cdf. Final versionName 0.8.0 / versionCode 65; final local Docker build and upgrade smoke test pending; no full checklist or 92-warning report received. All four functional stages delivered together. Next v0.9.0: RC1 reproducible 1k/10k tests, RC2 measured CPU/RAM/storage improvements, RC3 privacy/security, RC4 dependency/license audit, RC5 compatibility and upgrades, RC6 final fixes. No remote CI. No public release yet.
+
+
+## v0.9.0 RC1
+Baseline tests and reproducible local host measurements added; no measured speedup until baseline and post-change comparable runs. RC2 must use host and device evidence; RC3 security/privacy (including cleaner consent race, provider/redaction, vault and backup), RC4 dependencies/licenses (including build toolchain and transitive graph), RC5 Android 10–35+ and ABI/update smoke, RC6 fixes. Review full Lint warning output; do not suppress checks. No remote CI.

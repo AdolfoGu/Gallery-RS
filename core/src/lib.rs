@@ -360,6 +360,96 @@ mod tests {
     #[test] fn blank_query_matches_all() {
         assert_eq!(catalog(sample(),Query{text:"   ".into(),..Default::default()}).items.len(),3);
     }
+
+    // Deterministic, realistic mixed-volume catalog fixture. No real filenames or media bytes.
+    fn performance_fixture(n:usize)->Vec<Media>{
+        (0..n).map(|i|{
+            let video=i%5==0;
+            let volume=if i%2==0{"external_primary"}else{"0123-4567"};
+            let album=format!("DCIM/Album-{:02}/",i%20);
+            Media{
+                uri:format!("content://media/{}/{}/media/{}",volume,if video{"video"}else{"images"},i+1),
+                name:format!("Media-{i:05}.{}",if video{"mp4"}else{"jpg"}),
+                album:album.clone(),album_id:format!("{volume}|{album}"),volume:volume.into(),
+                mime:if video{"video/mp4".into()}else{"image/jpeg".into()},
+                modified:1_700_000_000+i as i64,taken:(1_700_000_000+i as i64)*1000,
+                month:"2023-11".into(),relative_path:album,size:if video{50_000_000}else{2_000_000},
+                generation:10,added:1_700_000_000+i as i64
+            }
+        }).collect()
+    }
+    fn check_performance_catalog(n:usize){
+        let data=performance_fixture(n);
+        let c=catalog(data.clone(),Query::default());
+        assert_eq!(c.items.len(),n);assert_eq!(c.albums.len(),20);
+        assert_eq!(c.albums.iter().map(|a|a.count).sum::<usize>(),n);
+        assert!(c.items.windows(2).all(|w|media_date(&w[0])>=media_date(&w[1])));
+        let header=catalog_header(&c);assert_eq!(header.index.len(),n);
+        let mut offset=0;
+        while offset<n{
+            let p=catalog_page(&c,offset,MAX_CATALOG_PAGE).unwrap();
+            assert!(!p.is_empty()&&p.len()<=MAX_CATALOG_PAGE);
+            assert_eq!(p[0].uri,header.index[offset].0);offset+=p.len();
+        }
+        assert_eq!(offset,n);assert!(catalog_page(&c,n,128).unwrap().is_empty());
+        let video=catalog(data.clone(),Query{kind:"video".into(),..Default::default()});
+        assert_eq!(video.items.len(),n/5);
+        let name=catalog(data.clone(),Query{text:"Media-00042.jpg".into(),..Default::default()});
+        assert_eq!(name.items.len(),1);
+        let keys=||data.iter().enumerate().filter(|(i,_)|i%10!=0).map(|(i,m)|IndexKey{uri:m.uri.clone(),generation:if i%10==1{11}else{10}}).collect::<Vec<_>>();
+        assert_eq!(index_missing(keys(),data.clone()).unwrap().len(),n/10);
+        assert_eq!(index_missing(keys(),Vec::new()).unwrap().len(),n-n/10);
+    }
+    #[test] fn performance_regression_1000(){check_performance_catalog(1_000);}
+    #[test] fn performance_regression_10000(){check_performance_catalog(10_000);}
+    // Explicit benchmark, run in release mode and isolated from normal parallel tests.
+    // No absolute timing assertions: machines, Docker and memory limits differ.
+    #[test]
+    #[ignore]
+    fn performance_baseline(){
+        use std::time::Instant;
+        use std::hint::black_box;
+        fn measure(mut f:impl FnMut())->(u128,u128){
+            f(); // warmup not included
+            let mut samples=Vec::with_capacity(7);
+            for _ in 0..7{let start=Instant::now();f();samples.push(start.elapsed().as_micros());}
+            samples.sort_unstable();(samples[3],samples[6])
+        }
+        fn emit(n:usize,phase:&str,m:(u128,u128)){
+            println!("GALLERY_BENCH,{n},{phase},{},{}",m.0,m.1);
+        }
+        for n in [1_000usize,10_000]{
+            let data=performance_fixture(n);
+            let raw=serde_json::to_string(&data).unwrap();
+            let c=catalog(data.clone(),Query::default());
+            emit(n,"decode_and_catalog",measure(||{
+                let input:Vec<Media>=serde_json::from_str(&raw).unwrap();
+                black_box(catalog(input,Query::default()));
+            }));
+            emit(n,"search_name",measure(||{
+                black_box(catalog(data.clone(),Query{text:"Media-00042.jpg".into(),..Default::default()}));
+            }));
+            emit(n,"sort_name",measure(||{
+                black_box(catalog(data.clone(),Query{sort:"name".into(),..Default::default()}));
+            }));
+            emit(n,"header_json",measure(||{black_box(serde_json::to_string(&catalog_header(&c)).unwrap());}));
+            emit(n,"all_pages_json",measure(||{
+                let mut offset=0;
+                while offset<n{let p=catalog_page(&c,offset,MAX_CATALOG_PAGE).unwrap();black_box(serde_json::to_string(p).unwrap());offset+=p.len();}
+            }));
+            emit(n,"reconcile_10pct_changed",measure(||{
+                let live=data.iter().enumerate().map(|(i,m)|IndexKey{uri:m.uri.clone(),generation:if i%10==0{11}else{10}}).collect();
+                let missing=index_missing(live,data.clone()).unwrap();assert_eq!(missing.len(),n/10);black_box(missing);
+            }));
+            println!("GALLERY_SIZE,{n},input_json_bytes,{}",raw.len());
+        }
+        if let Ok(status)=std::fs::read_to_string("/proc/self/status"){
+            if let Some(line)=status.lines().find(|l|l.starts_with("VmHWM:")){
+                if let Some(kib)=line.split_whitespace().nth(1){println!("GALLERY_PEAK_RSS_KIB,{kib}");}
+            }
+        }
+    }
+
     #[test] fn synthetic_large_catalog() {
         let data:Vec<_>=(0..10_000).map(|i|Media{
             uri:format!("content://media/external/images/{i}"),

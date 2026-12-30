@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.0 RC1 — Performance Baseline (pending local execution)
+
+- Add deterministic mixed-volume 1k/10k catalog regression fixtures and isolated release-mode measurements of parse/catalog, search, sort, header, pages and index reconciliation.
+- Emit median/max microseconds, JSON size and optional host process peak RSS; retain CSV, raw benchmark output and available Lint text report in local Docker artifacts.
+- Device benchmark protocol and audit gates documented. No performance improvement claimed, no new dependency or remote CI.
+
 ## 0.8.0 — LUMEN Local Experience (internal development closure)
 
 - Integrates unified RC1: centralized settings, authorized storage statistics, disposable public cache management and seven-field portable JSON preferences.

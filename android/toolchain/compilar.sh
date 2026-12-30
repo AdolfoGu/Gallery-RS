@@ -36,9 +36,15 @@ java -cp /tmp/gallery-java-tests io.galleryrs.app.LocalPreferenceRulesTest
   cd /work/core
   test -f Cargo.lock || { echo 'Falta core/Cargo.lock versionado' >&2; exit 1; }
   cargo test --locked
+  # Reproducible host-side measurements, not Android device benchmarks.
+  cargo test --release --locked performance_baseline -- --ignored --nocapture --test-threads=1 | tee /output/PERFORMANCE-RAW.txt
+  python3 /work/scripts/performance_report.py /output/PERFORMANCE-RAW.txt /output/PERFORMANCE.csv
   cargo ndk -t arm64-v8a -t armeabi-v7a --platform 29 -o /work/android/app/src/main/jniLibs build --release --locked
 )
 gradle -p android --no-daemon :app:assembleDebug :app:lintDebug
+# Preserve warnings for the next audit, without disabling Lint.
+lint_report=android/app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt
+if [ -f "$lint_report" ]; then cp "$lint_report" /output/LINT-REPORT.txt; fi
 apk=android/app/build/outputs/apk/debug/app-debug.apk
 apksigner verify --verbose "$apk"
 zipalign -c -P 16 4 "$apk"

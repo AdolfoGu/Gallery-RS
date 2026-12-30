@@ -308,3 +308,7 @@ User local Docker build reached lintDebug; WrongConstant in LocalSettingsActivit
 
 ## v0.8.0 — LUMEN Local Experience internal closure
 User authorized closure after local lint fix. No complete device checklist or final build log supplied. Build final version 0.8.0 (versionCode 65), install update with same key, smoke test settings, gallery, vault, trash, cleaner, editor, cache, preference export/import. Review full Lint report in v0.9.0; previous failed build had 92 warnings, not assumed current count. Quantitative benchmarks and broader device/permission tests pending. No remote CI.
+
+
+## v0.9.0 RC1 — Performance Baseline
+New Rust tests: 1k/10k mixed fixtures, global album counts, order, complete pagination, search, video filter, changed/revoked index keys. Explicit ignored release benchmark invoked by local Docker (1 warmup, 7 samples; median/max). CSV parser fails missing/duplicate phases; raw output retained. Host RSS process high-water mark is not Android RAM. Device logs and dumpsys protocol in PERFORMANCE.md; no results supplied yet. Lint remains enforced, report copied on successful build if available. RC1 pending local execution.

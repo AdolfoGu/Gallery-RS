@@ -2,7 +2,7 @@
 
 Galería Android ligera, local y de código abierto con núcleo Rust y puente Java/JNI para MediaStore. Sin cuentas, backend, publicidad ni permiso INTERNET. Proyecto independiente de QuickPic, licencia MIT.
 
-**Estado:** v0.8.0 — LUMEN Local Experience, cierre interno de desarrollo en main. RC1 aceptada por el usuario después de corregir Lint; compilación final Docker y prueba de actualización pendientes. Próxima etapa: v0.9.0 — Performance & Security.
+**Estado:** v0.9.0 RC1 — Performance Baseline (rama de validación). Main permanece v0.8.0.
 
 
 ## Cierre interno v0.8.0 — LUMEN Local Experience
@@ -227,3 +227,7 @@ User reported remaining RC1 functionality validated, requested easier selection 
 
 ## v0.8.0 RC1 — Local Experience (entrega unificada)
 Configuración centralizada LUMEN desde menú principal: idioma, tema, inicio, navegación, densidad pública y de bóveda, foto destacada, papelera con confirmación para desactivar y acceso a permisos Android. Estadísticas de medios públicos visibles por volumen, tamaño conocido y omisiones, espacio interno disponible/total, índice público regenerable y miniaturas RAM reutilizables. La caché pública se limpia por ruta específica de SmartIndex; no se recorre la bóveda ni se borran medios, preferencias o favoritos. Exportación/importación JSON versionada de siete preferencias visuales guardadas, selección explícita por Android SAF con EXTRA_LOCAL_ONLY, validación de tipos/valores/tamaño máximo 16 KiB y confirmación antes de aplicar. No exporta permisos, credenciales, favoritos, medios ni ajustes de eliminación. El proveedor elegido controla la ubicación; no se solicita acceso adicional. Sin cuentas, backend, CI ni nuevas dependencias. Android 10+; validación local pendiente.
+
+
+## v0.9.0 RC1 — Performance Baseline
+Pruebas de regresión deterministas con 1,000/10,000 registros sintéticos mixtos, volúmenes, filtros y paginación; reconciliación con filas eliminadas y generaciones modificadas. Benchmark Rust release aislado, 1 calentamiento + 7 mediciones por fase, mediana y máximo en microsegundos, tamaño JSON y pico RSS del proceso Linux cuando está disponible. Docker genera dist/android/PERFORMANCE.csv, PERFORMANCE-RAW.txt y LINT-REPORT.txt si existe. No son métricas Android reales, ni prueba de rendimiento de hash, SQLite, miniaturas, GPU o editor. La prueba no impone tiempos absolutos ni promete mejoras. Ver docs/PERFORMANCE.md para la segunda fase de mediciones en dispositivo. No cambios funcionales en la app ni CI remoto.
