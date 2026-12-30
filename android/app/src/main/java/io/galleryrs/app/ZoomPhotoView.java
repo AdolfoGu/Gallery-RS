@@ -20,6 +20,7 @@ import android.widget.ImageView;
 /** Bounded, focal-point image gestures. The timeline has its own independent gesture engine. */
 final class ZoomPhotoView extends ImageView {
     interface PageListener { void onPage(int direction); }
+    interface Neighbors { Bitmap preview(int direction); boolean exists(int direction); }
     private static final float MAX_ZOOM=5f;
     private final Matrix matrix=new Matrix();
     private final ScaleGestureDetector pinch;
@@ -33,6 +34,11 @@ final class ZoomPhotoView extends ImageView {
     private boolean pageLoading;
     private boolean animationWanted;
     private PageListener pageListener;
+    private Neighbors neighbors;
+    private android.view.VelocityTracker velocity;
+    private float dragOffset;
+    private boolean dragging;
+    void setNeighbors(Neighbors n){neighbors=n;}
     ZoomPhotoView(Context context){
         super(context);
         setScaleType(ScaleType.MATRIX);setClickable(true);
@@ -70,6 +76,7 @@ final class ZoomPhotoView extends ImageView {
     @Override public boolean performClick(){super.performClick();return true;}
     private void cancelZoom(){if(zoomAnimator!=null){zoomAnimator.cancel();zoomAnimator=null;}}
     private void finishPage(){
+        dragOffset=0;dragging=false;
         setTranslationX(0f);setAlpha(1f);
         if(outgoing!=null){if(outgoing.getDrawable() instanceof AnimatedImageDrawable)((AnimatedImageDrawable)outgoing.getDrawable()).stop();outgoing.setTranslationX(0f);outgoing.setVisibility(View.GONE);outgoing.setImageDrawable(null);}
     }
@@ -82,6 +89,7 @@ final class ZoomPhotoView extends ImageView {
         zoom=1f;fit=1f;x=0f;y=0f;matrix.reset();setImageMatrix(matrix);
     }
     void showMedia(Drawable drawable,int direction){
+        float initialOffset=dragOffset;
         cancelZoom();animationWanted=false;stopAnimation();cancelPage();animate().cancel();
         Drawable old=getDrawable();
         Matrix oldMatrix=new Matrix(getImageMatrix());
@@ -96,14 +104,24 @@ final class ZoomPhotoView extends ImageView {
         }
         outgoing.setImageDrawable(old);outgoing.setImageMatrix(oldMatrix);outgoing.setVisibility(View.VISIBLE);
         float distance=getWidth()*direction;
-        setTranslationX(distance);outgoing.setTranslationX(0f);
-        ValueAnimator motion=ValueAnimator.ofFloat(0f,1f);pageAnimator=motion;
-        motion.setDuration(260);motion.setInterpolator(easing);
+        float start=Math.max(0f,Math.min(1f,-initialOffset/distance));
+        setTranslationX(distance*(1f-start));outgoing.setTranslationX(-distance*start);
+        ValueAnimator motion=ValueAnimator.ofFloat(start,1f);pageAnimator=motion;
+        motion.setDuration(Math.max(90,Math.round(250*(1f-start))));motion.setInterpolator(easing);
         motion.addUpdateListener(a->{float progress=(float)a.getAnimatedValue();setTranslationX(distance*(1f-progress));outgoing.setTranslationX(-distance*progress);});
         motion.addListener(new AnimatorListenerAdapter(){
             @Override public void onAnimationEnd(Animator animation){if(pageAnimator==motion){pageAnimator=null;finishPage();startAnimationIfReady();}}
         });
         motion.start();
+    }
+    void refineMedia(Drawable drawable){
+        // Never replace an animating page's outgoing drawable; the current page keeps its zoom.
+        float oldZoom=zoom;float cx=getWidth()/2f,cy=getHeight()/2f;
+        Drawable old=getDrawable();float nx=old==null?.5f:(cx-x)/(fit*zoom*Math.max(1,old.getIntrinsicWidth()));
+        float ny=old==null?.5f:(cy-y)/(fit*zoom*Math.max(1,old.getIntrinsicHeight()));
+        stopAnimation();setImageDrawable(drawable);resetFit();zoom=oldZoom;
+        x=cx-nx*drawable.getIntrinsicWidth()*fit*zoom;y=cy-ny*drawable.getIntrinsicHeight()*fit*zoom;apply();
+        animationWanted=hasAnimation();startAnimationIfReady();
     }
     @Override protected void onAttachedToWindow(){super.onAttachedToWindow();startAnimationIfReady();}
     @Override protected void onWindowVisibilityChanged(int visibility){super.onWindowVisibilityChanged(visibility);if(visibility==View.VISIBLE)startAnimationIfReady();else stopAnimation();}
@@ -132,23 +150,68 @@ final class ZoomPhotoView extends ImageView {
         zoomAnimator=ValueAnimator.ofFloat(zoom,target);zoomAnimator.setDuration(220);zoomAnimator.setInterpolator(easing);
         zoomAnimator.addUpdateListener(a->scaleTo((float)a.getAnimatedValue(),fx,fy));zoomAnimator.start();
     }
+    private void recycleVelocity(){if(velocity!=null){velocity.recycle();velocity=null;}}
+    private void drawDrag(float offset){
+        dragOffset=offset;setTranslationX(offset);
+        if(outgoing==null||neighbors==null||offset==0){if(outgoing!=null)outgoing.setVisibility(View.GONE);return;}
+        int direction=offset<0?1:-1;Bitmap bitmap=neighbors.preview(direction);
+        if(bitmap==null||bitmap.isRecycled()){outgoing.setVisibility(View.GONE);return;}
+        Drawable d=outgoing.getDrawable();
+        if(!(d instanceof BitmapDrawable)||((BitmapDrawable)d).getBitmap()!=bitmap)outgoing.setImageBitmap(bitmap);
+        Matrix m=new Matrix();float fit=Math.min(getWidth()/(float)bitmap.getWidth(),getHeight()/(float)bitmap.getHeight());
+        m.setScale(fit,fit);m.postTranslate((getWidth()-bitmap.getWidth()*fit)/2f,(getHeight()-bitmap.getHeight()*fit)/2f);
+        outgoing.setImageMatrix(m);outgoing.setTranslationX(offset+direction*getWidth());outgoing.setVisibility(View.VISIBLE);
+    }
+    private void returnPage(){
+        if(dragOffset==0||!ValueAnimator.areAnimatorsEnabled()){finishPage();return;}
+        ValueAnimator motion=ValueAnimator.ofFloat(dragOffset,0);pageAnimator=motion;motion.setDuration(180);motion.setInterpolator(easing);
+        motion.addUpdateListener(a->drawDrag((float)a.getAnimatedValue()));
+        motion.addListener(new AnimatorListenerAdapter(){@Override public void onAnimationEnd(Animator a){if(pageAnimator==motion){pageAnimator=null;finishPage();startAnimationIfReady();}}});
+        motion.start();
+    }
     @Override public boolean onTouchEvent(MotionEvent e){
         if(pageLoading||isPageAnimating())return true;
         int action=e.getActionMasked();
         if(action==MotionEvent.ACTION_DOWN){
-            multi=false;doubleTap=false;cancelZoom();downX=e.getX();downY=e.getY();startedZoomed=zoom>1.001f;
+            multi=false;doubleTap=false;dragging=false;cancelZoom();downX=e.getX();downY=e.getY();startedZoomed=zoom>1.001f;
+            recycleVelocity();velocity=android.view.VelocityTracker.obtain();
         }
+        if(velocity!=null)velocity.addMovement(e);
         if(e.getPointerCount()>1&&!multi){
             multi=true;MotionEvent cancel=MotionEvent.obtain(e);cancel.setAction(MotionEvent.ACTION_CANCEL);taps.onTouchEvent(cancel);cancel.recycle();
+            if(dragging){finishPage();dragging=false;}
         }
         pinch.onTouchEvent(e);
-        if(!multi)taps.onTouchEvent(e);
-        if(action==MotionEvent.ACTION_UP&&!multi&&!doubleTap&&!startedZoomed&&zoom<=1.001f){
+        if(!multi&&!startedZoomed&&!doubleTap&&zoom<=1.001f&&action==MotionEvent.ACTION_MOVE){
             float dx=e.getX()-downX,dy=e.getY()-downY;
-            float threshold=Math.max(slop*3f,getWidth()*0.12f);
-            if(Math.abs(dx)>threshold&&Math.abs(dx)>Math.abs(dy)*1.5f&&pageListener!=null)pageListener.onPage(dx<0?1:-1);
+            if(!dragging&&Math.abs(dx)>slop&&Math.abs(dx)>Math.abs(dy)*1.3f){
+                dragging=true;MotionEvent cancel=MotionEvent.obtain(e);cancel.setAction(MotionEvent.ACTION_CANCEL);taps.onTouchEvent(cancel);cancel.recycle();
+            }
+            if(dragging){
+                int direction=dx<0?1:-1;
+                boolean available=neighbors!=null&&neighbors.exists(direction)&&neighbors.preview(direction)!=null;
+                // Keep the current image on screen if the neighbor has not been decoded.
+                float offset=available?Math.max(-getWidth(),Math.min(getWidth(),dx)):Math.max(-getWidth()*.10f,Math.min(getWidth()*.10f,dx*.18f));
+                if(ValueAnimator.areAnimatorsEnabled())drawDrag(offset);return true;
+            }
+        }
+        if(!multi&&!dragging)taps.onTouchEvent(e);
+        if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_CANCEL){
+            float dx=e.getX()-downX,dy=e.getY()-downY,vx=0;
+            if(velocity!=null){velocity.computeCurrentVelocity(1000);vx=velocity.getXVelocity();}
+            recycleVelocity();
+            if(action==MotionEvent.ACTION_UP&&!multi&&!doubleTap&&!startedZoomed&&zoom<=1.001f){
+                int direction=dx<0?1:-1;
+                float threshold=Math.max(slop*3f,getWidth()*.16f);
+                boolean fling=Math.abs(dx)>slop*2&&Math.abs(vx)>750&&Math.signum(vx)==Math.signum(dx);
+                if((Math.abs(dx)>threshold||fling)&&Math.abs(dx)>Math.abs(dy)*1.3f&&pageListener!=null&&neighbors!=null&&neighbors.exists(direction)){
+                    dragging=false;pageListener.onPage(direction);return true;
+                }
+            }
+            if(dragging||dragOffset!=0){dragging=false;returnPage();}
         }
         return true;
     }
-    @Override protected void onDetachedFromWindow(){stopAnimation();cancelZoom();cancelPage();animate().cancel();super.onDetachedFromWindow();}
+    void rejectPage(){returnPage();}
+    @Override protected void onDetachedFromWindow(){recycleVelocity();stopAnimation();cancelZoom();cancelPage();animate().cancel();super.onDetachedFromWindow();}
 }
