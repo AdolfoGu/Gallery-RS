@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lumen_rc5_empty_batch">Este lote incluye %1$d archivos accesibles. Quedarán hasta %2$d para revisar en otra solicitud. No se iniciará otro lote automáticamente.</string>
+    <string name="lumen_rc5_trash_summary">%1$d archivos · %2$s\n%3$d fotos · %4$d videos</string>
+    <string name="lumen_rc5_expiry_order">Ordenados por vencimiento. Android determina cuándo se eliminan.</string>
+    <string name="lumen_rc5_batch_limit">Máximo 100 archivos por operación. Revisa este lote antes de continuar.</string>
+    <string name="lumen_rc5_selection">%1$d / %2$d seleccionados</string>
+    <string name="lumen_rc5_empty_partial">Vaciar siguiente lote</string>
+    <string name="lumen_rc5_cancel_lock">Cancelar y bloquear</string>
+    <string name="lumen_rc5_private_delete">Eliminar de la bóveda</string>
+    <string name="lumen_rc5_delete_detail">Se eliminarán definitivamente %1$d archivos (%2$s).</string>
+    <string name="lumen_rc5_cancel_analysis">Cancelar análisis o verificación</string>
+    <string name="lumen_rc5_cancelled">Operación cancelada. No se solicitó eliminar archivos.</string>
+    <string name="lumen_rc5_group_review">Se conservan: %1$d · Seleccionadas para retirar: %2$d</string>
+    <string name="lumen_rc5_remove_copy">Seleccionada para retirar</string>
+    <string name="lumen_rc5_keep_copy">Se conserva</string>
+</resources>
