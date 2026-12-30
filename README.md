@@ -2,8 +2,21 @@
 
 Galería Android ligera, local y de código abierto con núcleo Rust y puente Java/JNI para MediaStore. Sin cuentas, backend, publicidad ni permiso INTERNET. Proyecto independiente de QuickPic, licencia MIT.
 
-**Estado:** v0.6.0 RC4 — LUMEN Save Edited Copy, rama de validación basada en RC3/RC3.1. Main permanece RC2.
+**Estado:** v0.6.0 — LUMEN Photo Tools, cierre interno de desarrollo en main. RC4.3 aceptada por el usuario para integración; compilación final Docker y prueba de actualización pendientes. Próxima etapa: v0.7.0 — Gallery Cleaner.
 
+
+## Cierre interno v0.6.0 — LUMEN Photo Tools
+
+- Editor no destructivo de fotografías estáticas públicas: rotación, volteo, recorte libre y seis proporciones fijas.
+- Ocho filtros más Original, intensidad regulable y siete ajustes globales de color.
+- Altas luces, sombras, blancos, negros, nitidez, textura, claridad, viñeta y reducción local de ruido de luminancia.
+- Curvas RGB y canales individuales con cinco puntos fijos en X; histograma de luminosidad y RGB sobre una muestra del recorte editado.
+- Inspector de metadatos de fotografías y videos, EXIF, contenedor/pistas y evidencia de nombres y carpetas WhatsApp/Business. Fecha inferida del nombre no equivale a captura ni envío. Sin recuperación automática de fechas ni acceso a conversaciones.
+- Exportación explícita JPEG calidad 95 o PNG sin pérdida a Pictures/Gallery RS Edited, sin sobrescribir originales. JPEG permite excluir metadatos de origen o conservar datos seleccionados de cámara/fecha sin GPS; PNG no conserva metadatos del original.
+- Procesamiento local SDR/sRGB; vista previa avanzada acotada, exportación a resolución de origen dentro de presupuesto dinámico de memoria, sin reducción silenciosa. Los efectos espaciales pueden variar con la escala; no es un revelador RAW/HDR.
+- RC4.2 integrada a main y RC4.3 autorizada para cierre por el usuario. No se adjuntaron resultados completos de aceptación RC4.3, mediciones ni registros de compilación final. versionName 0.6.0 / versionCode 60. Compilar localmente y actualizar con la misma firma, sin desinstalar.
+- Pendientes: recuperación de fechas individual/por lotes e historial, mediciones de memoria/latencia, equivalencia visual preview/exportación, accesibilidad, pruebas de permisos y compatibilidad ampliada. No se crean etiquetas ni releases públicos en este cierre interno.
+- Próxima etapa: v0.7.0 RC1 — Duplicate Detection, identificación exacta mediante hash, revisión manual; ninguna eliminación automática.
 
 ## Cierre interno v0.4.0 — Smart Organization
 

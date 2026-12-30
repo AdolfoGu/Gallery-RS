@@ -107,3 +107,7 @@ Owner: technical/product direction delegated by Adolfo. Priority: P0 mandatory, 
 - v0.6 RC4: user requested direct export stage; defer date repair individual/batch/history. RC3/RC3.1 included; main stays RC2 pending validation. Explicit full-resolution copy, JPEG/PNG, safe memory limit, metadata policy, pending row verification. Final closure after local device tests.
 
 - RC4.2 merged at 1c4d2d1 on user approval. RC4.3 single advanced photo deliverable, full functionality and validation pending. Evaluate preview/full-size detail matching, memory and accessibility; date repair remains deferred.
+
+
+## v0.6.0 internal closure — 2026-12-29
+User authorized RC4.3 merge and requested closure. RC4.3 source d1857596b6dc56cc950b6b7cf0706e0895d94cfd, versionName 0.6.0 / versionCode 60 in closure commit. Development scope complete; final local build and upgrade smoke test still pending, no detailed RC4.3 checklist or benchmarks received. Deferred date repair remains optional, not automatically implemented. Preserve accessibility and performance verification backlog. Next v0.7.0 Gallery Cleaner: RC1 exact duplicate detection (hash), RC2 group review, RC3 large files, RC4 explicit manual cleanup, Final validation. No automatic deletion; public media only within current permissions; private vault excluded unless separately designed and authorized. No public release or remote CI.

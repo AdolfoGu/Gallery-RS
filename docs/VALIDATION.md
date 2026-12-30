@@ -274,3 +274,9 @@ Rebuild locally including PhotoColorTest. Check each preset, strength 0/100, sev
 
 ## 0.6 RC4.3 — Advanced Photo Studio
 RC4.2 approved and merged. Run Docker including PhotoAdvancedTest. Verify independent tonal regions on gray ramp; whites/blacks endpoints, all curve channels and neutral/reset, fixed point dragging/slider labels, RGB histogram changes with crop and edits, luminance noise smoothing on noisy images, sharpening and texture/clarity on edges, vignette at crop center/edges, alpha PNG and white JPEG background, combination with existing filters, compare without effects, cancellation, rotate/flip, EXIF orientations, permissions and background. Preview uses bounded SDR sample and spatial effects are approximate versus full-size. Check actual export, original SHA unchanged, device memory and latency on large images. No APK/device validation performed here; no remote CI.
+
+
+## v0.6.0 — LUMEN Photo Tools internal closure
+- RC1 reported working, RC2 authorized to proceed, RC4 reported working after compile fix, RC4.2 user authorized main merge, RC4.3 user authorized main merge and closure on 2026-12-29. No complete RC4.3 checklist/logs supplied; do not infer individual test outcomes from authorization.
+- Final build 0.6.0 (versionCode 60) pending local Docker. Retain same signing key, install as update, verify media access, favorites, vault, trash, photo editor, WhatsApp metadata, JPEG/PNG export and original unchanged. Record BUILD-INFO and SHA256.
+- Outstanding: detailed tonal/spatial/export verification, memory and latency on representative files, accessibility/TalkBack, partial and revoked access, Android/ABI matrix, no automatic date repair. No remote CI or independent device testing.

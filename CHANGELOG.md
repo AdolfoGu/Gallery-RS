@@ -1,46 +1,54 @@
 # Changelog
 
-## 0.6.0 RC4.3 — Advanced Photo Studio (pending validation)
+## 0.6.0 — LUMEN Photo Tools (internal development closure)
+
+- Integrates RC1–RC4.3: photo transform and crop, EXIF and WhatsApp-aware metadata inspector for photos/videos, non-destructive JPEG/PNG export, visual polish, global color presets and advanced tonal/detail tools, curves and sampled histogram.
+- User authorized RC4.3 merge and closure on 2026-12-29. Final versionName 0.6.0, versionCode 60; final local Docker build and upgrade smoke test pending. No detailed RC4.3 acceptance log supplied.
+- Source originals remain untouched by editing; no new network permission, dependencies or remote CI.
+- Deferred: manual/batch date correction, performance/device matrix, accessibility, pixel-level preview/export comparisons. Next: v0.7 Gallery Cleaner. No public release/tag.
+
+
+## 0.6.0 RC4.3 — Advanced Photo Studio (user authorized merge; detailed validation pending)
 
 - Add separate tonal ranges, sharpening, texture, clarity, vignette, luminance noise reduction, RGB and per-channel curves, sampled luminance/RGB histogram.
 - Debounced asynchronous bounded preview, shared full-resolution export processing, immutable render snapshots and row-window processing.
 - Five fixed curve points per channel with accessible sliders; no source writes or new dependencies. RC4.2 merged per user confirmation; local tests and visual/performance acceptance pending.
 
-## 0.6.0 RC4.2 — Photo Color (pending validation)
+## 0.6.0 RC4.2 — Photo Color (user approved merge)
 
 - Eight color presets plus Original, thumbnail choices and adjustable intensity; seven manual color controls, comparison and reset.
 - Shared color matrix in preview and export, preserve alpha and original files. No new permissions or dependencies. Local JVM tests added; Android validation pending.
 
-## 0.6.0 RC4.1 — Photo Editor Visual Polish (pending validation)
+## 0.6.0 RC4.1 — Photo Editor Visual Polish (integrated with RC4.2)
 
 - Reorganize photo editing into three tool sections, LUMEN-styled buttons and icons, persistent primary save action and consolidated export dialog.
 - Keep crop/transform/metadata/export behavior and local storage unchanged. RC4 user reported working; visual regression pending.
 
-## 0.6.0 RC4 — Save Edited Copy (pending validation)
+## 0.6.0 RC4 — Save Edited Copy (user reported working after compile fix)
 
 - Explicit full-resolution JPEG/PNG crop and transform export to new pending MediaStore image; bounded memory, no silent downsampling.
 - JPEG camera/date allowlist or strip; PNG strips source metadata. Verify encoded bounds, MIME, JPEG tags and source identity before publication. Cancel and clean pending rows where possible.
 - Date recovery deferred; RC3/RC3.1 included. Local JVM geometry test; no remote CI.
 
-## 0.6.0 RC3.1 — LUMEN Metadata Recovery (pending validation)
+## 0.6.0 RC3.1 — LUMEN Metadata Recovery (integrated with RC4.2; separate checklist not supplied)
 
 - Read public media metadata on demand from photo/video viewer information action, with fresh MediaStore identity, image header/EXIF and video container/track metadata.
 - Detect WhatsApp filename/path evidence and inferred calendar day without inventing capture/message time. Separate indexed, added, modified and embedded dates. No chat access, GPS values, file writes or date changes.
 - ES/EN resources and JVM WhatsApp name/date tests. Based on RC3, not merged yet; RC4 export pending.
 
-## 0.6.0 RC3 — LUMEN EXIF Manager (pending validation)
+## 0.6.0 RC3 — LUMEN EXIF Manager (integrated with RC4.2; separate checklist not supplied)
 
 - Read available EXIF in editor asynchronously from normal authorized provider stream; no coordinate display, require-original or new permissions.
 - Add per-session future-copy metadata policy: strip source metadata by default or allowlisted camera/date tags, never GPS or stale orientation. No actual export or metadata writes yet.
 - ES/EN resources, JVM policy test and lifecycle cleanup. No new dependency or remote CI.
 
-## 0.6.0 RC2 — LUMEN Photo Crop (pending validation)
+## 0.6.0 RC2 — LUMEN Photo Crop (integrated on user authorization)
 
 - Add draggable crop frame/corners, free and six fixed aspect options, rule-of-thirds overlay and cropped preview using the bounded viewer bitmap.
 - Preserve selected region through rotations/flips, reset all, scrollable controls and landscape split; no file writes.
 - Add JVM normalized crop tests and ES/EN labels. No new dependencies, permissions or remote CI.
 
-## 0.6.0 RC1 — LUMEN Photo Transform (pending validation)
+## 0.6.0 RC1 — LUMEN Photo Transform (user reported working and merged)
 
 - Preview-only public static photo editor with exact 90-degree rotation, horizontal/vertical flips and reset, using existing bounded bitmap and display matrix.
 - No writes or export yet; discard on close/access loss, leave animated media and vault unchanged. ES/EN labels and JVM transform tests. No remote CI.

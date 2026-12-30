@@ -110,3 +110,7 @@ Five tool tabs via horizontal scroll. Filter strip with source thumbnails and st
 
 ## 0.6 RC4.3 — Advanced Photo Studio
 Seven horizontally scrollable tool tabs. Advanced sliders and curves/histogram section. Global color matrix, geometry, nonlinear tone/LUT then spatial luminance effects and crop-relative vignette. Fixed five curve knots per channel, adjustable y, piecewise linear, master then individual. Bounded software preview with debounce and generation/cancellation; histogram computed from edited sampled crop, 256 bins/channel. Export shares same algorithms, row ring bounds allocations; no additional full-resolution effect bitmap. Spatial approximation varies with scale; no raw/HDR or AI. Preserve privacy and pending publication checks.
+
+
+## v0.6.0 — internal development closure
+Consolidate existing editor and inspector (RC1–RC4.3); no visual or algorithmic change in closure. Advanced SDR/sRGB with bounded sample and approximate spatial effects, separate read-only metadata evidence, explicit non-destructive export. Date repair deferred. Next Gallery Cleaner: evidence-driven duplicate grouping and large-file review with explicit user consent before deletion; never auto-delete or traverse private vault. Validation remains documented in VALIDATION.md.
