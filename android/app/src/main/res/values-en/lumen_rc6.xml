@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lumen_rc6_gallery_sample">Gallery preview</string>
+    <string name="lumen_rc6_vault_sample">Vault preview</string>
+    <string name="lumen_rc6_preview_description">Gallery: %1$d columns · Vault: %2$d columns · %3$s</string>
+    <string name="lumen_rc6_side">Side navigation</string>
+    <string name="lumen_rc6_bottom">Bottom navigation</string>
+    <string name="lumen_rc6_unsaved">Unsaved changes</string>
+    <string name="lumen_rc6_saved">Settings saved</string>
+    <string name="lumen_rc6_preview_note">Visual simulation without actual photos. Changes are applied only when saved.</string>
+    <string name="lumen_rc6_phone">Phone</string>
+    <string name="lumen_rc6_wide">Wide screen</string>
+    <string name="lumen_rc6_busy">An operation is in progress.</string>
+    <string name="lumen_rc6_discard_message">Leaving now discards unsaved appearance changes.</string>
+    <string name="lumen_rc6_discard">Discard changes</string>
+    <string name="lumen_rc6_cache_scope">Public cache only: RAM thumbnails or rebuildable index. Photos, videos, favorites, private files and preferences are not deleted.</string>
+    <string name="lumen_rc6_clear_ram">Clear RAM thumbnails</string>
+    <string name="lumen_rc6_rebuild_index">Rebuild public index</string>
+    <string name="lumen_rc6_saved_only">Backup contains only the seven saved settings, not the current draft.</string>
+    <string name="lumen_rc6_clear_ram_confirm">Public thumbnails in the shared RAM cache will be released. The index and files remain intact.</string>
+    <string name="lumen_rc6_amoled">AMOLED</string>
+    <string name="lumen_rc6_import_draft">Confirming also replaces the unsaved appearance draft.</string>
+    <string name="lumen_rc6_no_changes">No differences from the saved settings.</string>
+</resources>
