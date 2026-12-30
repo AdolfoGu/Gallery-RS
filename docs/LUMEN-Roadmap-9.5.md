@@ -1,0 +1,85 @@
+# Gallery RS · LUMEN Experience Edition
+## Roadmap hacia 9.5 antes de v1.0.0
+
+**Estado al 29 de diciembre de 2026** · Diseño de primera iteración aprobado. Integración inicial en Java y recursos Android. Falta compilar y evaluar el APK. El objetivo de 9.5 corresponde a la experiencia completa en Android.
+
+| Referencia | Resultado | Alcance |
+|---|---:|---|
+| v0.9.0 · 279e6e0 | 6.8 | Estimación histórica por inspección del código |
+| Primer prototipo de MagicPath | 8.1 | Estimación heurística de la propuesta web con contenido de muestra |
+| Integración Android | Pendiente | Requiere evidencia de dispositivo |
+| Candidata a v1.0.0 | ≥ 9.5 | Meta sujeta a las condiciones de aceptación |
+
+Corrección de la auditoría inicial. En la base ya existían accesos directos para compartir y marcar favoritas, además del menú. La mejora consiste en ubicar el corazón arriba y compartir junto a editar abajo. Recalificar estos flujos desde el APK. No interpretar la diferencia entre los dos valores históricos como una mejora medida.
+
+## Qué se integra ahora
+
+- Sistema visual compartido en LumenUi y LumenPalette. Encabezado Horizon, selección de tipo, densidad, etiquetas removibles y portada en MainActivity. Fijado directo de álbumes y menú de pulsación larga.
+- Acciones del visor reordenadas, tiempos de video más legibles y títulos diferenciados en LumenMediaInspector. El editor mantiene sus siete herramientas y la comparación queda accesible en las pestañas de color, ajustes, herramientas avanzadas y curvas.
+- En LumenCleanerDialog el análisis diferencia inventario y comparación. Se conserva la revisión y se identifica a los favoritos en ella. TrashActivity separa restaurar y borrar con botones de texto. VaultActivity usa recursos localizados para mensajes de acceso. LocalSettingsActivity muestra el tema y las columnas elegidos en una muestra antes de guardar.
+- Se conservan MediaStore, Rust, JNI, los formatos de bóveda, el guardado de copias, las preferencias y las reglas de consentimiento. No introducir medios de muestra, dependencias web ni simulaciones en el APK.
+
+La implementación respeta el mosaico y los controles nativos. La maqueta no equivale a una especificación píxel por píxel. Aún hay que revisar la paridad visual, los grupos de álbumes, la composición del editor, la limpieza comparativa y la adaptación de los diálogos a pantallas estrechas.
+
+## Secuencia de entrega
+
+Cada RC es un bloque de trabajo propuesto. La numeración no crea versiones, etiquetas ni publicaciones. Complejidad baja implica cambios locales, media coordina varias vistas y alta requiere pruebas de gestos, estado o rendimiento.
+
+| Bloque | Prioridad y esfuerzo | Trabajo y archivos | Evidencia necesaria para cerrar |
+|---|---|---|---|
+| RC0 · Base reproducible | P0 · Media | Compilar base y nueva interfaz en árboles limpios separados. Revisar scripts/compilar-android.ps1 y docs/VALIDATION.md. | APK, hash, commit, versión, ABI, resultados de pruebas, Lint y rendimiento. Verificar actualización con la misma firma sin desinstalar. |
+| RC1 · Sistema visual | P1 · Media | LumenPalette, LumenUi, recursos ES/EN. Ajustar estados, textos largos, márgenes de sistema y tamaño de controles. | Matriz claro, oscuro, AMOLED y sistema. Contraste de texto normal ≥ 4.5 a 1, texto grande y controles relevantes ≥ 3 a 1. Objetivos de 48 dp. |
+| RC2 · Galería, álbumes y búsqueda | P1 · Alta | MainActivity, LumenMosaic. Separar fijados, mantener posición, atajo por fecha, filtros con recuento y estados de acceso parcial. | Cambiar tipo en un toque. Quitar cada filtro sin perder los demás. Verificar 2–6 columnas, favoritos, últimos elementos de página y cero fotos repetidas por el destacado. |
+| RC3 · Visor y video | P1 · Alta | MainActivity, LumenVideoDialog, LumenMediaInspector. Transiciones desde miniatura, zoom, gesto para información con botón equivalente y controles que respeten insets. | Volver al mismo archivo y posición. Verificar giro, gesto atrás, GIF, WebP, reproducción, silencio y fin de audio al cerrar. |
+| RC4 · Editor | P1 · Alta | LumenPhotoEditor, LumenCropView, LumenHistogramView. Ampliar el lienzo, ajustar el panel horizontal, comparar sin perder ajustes y evaluar historial de edición reversible. | Recorte, rotación, curvas, filtros y comparación accesibles. Exportar JPEG y PNG y verificar integridad del original. Cancelar y simular memoria insuficiente sin pérdida. |
+| RC5 · Bóveda, papelera y limpieza | P0 y P1 · Alta | VaultActivity, TrashActivity, LumenCleanerDialog. Afinar bloqueo, grupos visuales, copias conservadas, listas largas y eliminación irreversible. | Android 10 con PIN, biometría cuando proceda, segundo plano y cancelación. Probar 201 copias, máximo 100 por lote, favoritos fuera de selección automática, una conservada por grupo y ninguna eliminación sin confirmación. |
+| RC6 · Ajustes | P2 · Media | LocalSettingsActivity. Refinar vista previa, navegación adaptativa, densidad privada y alcance de caché e importación. | Cancelar sin aplicar. Guardar y reiniciar. Exportar e importar solo las siete preferencias admitidas. Rechazar JSON inválido sin cambios. |
+| RC7 · Accesibilidad y respuesta | P1 · Alta | Las doce áreas. TalkBack, teclado, orden de foco, texto 100/150/200 %, reducción de movimiento y orientación. | Ninguna acción depende exclusivamente de color, gesto o pulsación larga. Conservar el foco al cerrar controles y completar cada tarea en ambos idiomas. |
+| RC8 · Candidata | P0 · Alta | Repetir matriz y evaluación. Revisar docs/PERFORMANCE.md, docs/COMPATIBILITY.md y docs/SECURITY.md. | Evidencia de puntuación, regresiones, permisos, actualización, firma y licencias. No publicar automáticamente. |
+
+**P3 opcional** · Comparar variantes de transiciones y respuesta háptica. Priorizar solo las que reduzcan errores o tiempo de tarea sin degradar rendimiento. Deshacer y rehacer requieren diseño funcional adicional y aprobación antes de modificar el motor de edición.
+
+## Cómo demostrar el 9.5
+
+Mantener los cuatro ejes y el mismo peso de la auditoría anterior. Para cada pantalla puntuar de 0 a 10 claridad visual, interacción, consistencia y accesibilidad. Calcular el promedio de las 48 notas sin redondear antes de tomar la decisión. Cada nota debe tener una captura o registro reproducible y una explicación. Un dato pendiente bloquea el dictamen.
+
+1. **Claridad.** Evaluar si se identifican tarea principal, alcance, selección y consecuencias.
+2. **Interacción.** Medir finalización sin ayuda, pasos, tiempo y errores en una tarea representativa.
+3. **Consistencia.** Verificar presencia de acciones equivalentes, estados vacío, ocupado y error, retorno y respuesta percibida.
+4. **Accesibilidad.** Comprobar lector de pantalla, texto ampliado, toque, contraste, localización, orientación y navegación alternativa.
+
+Usar 5 para una tarea con obstáculos graves, 7 si se completa con fricción, 9 si se completa sin ayuda con detalles menores y 10 solo si pasa todos los escenarios documentados. Una mejora estética por sí sola no autoriza subir la nota de interacción.
+
+### Hoja de evaluación para RC8
+
+| Vista | Tarea observable | Claridad | Interacción | Consistencia | Accesibilidad |
+|---|---|---|---|---|---|
+| Galería | Encontrar una foto por mes y volver a su posición | — | — | — | — |
+| Álbumes | Fijar, abrir y desfijar | — | — | — | — |
+| Favoritos | Marcar y retirar sin perder la posición | — | — | — | — |
+| Búsqueda | Combinar tres filtros y quitar uno | — | — | — | — |
+| Visor | Ampliar, compartir y regresar | — | — | — | — |
+| Video | Saltar diez segundos, girar y cerrar | — | — | — | — |
+| Editor | Ajustar, comparar y guardar copia | — | — | — | — |
+| Metadatos | Localizar resolución y fecha | — | — | — | — |
+| Bóveda | Desbloquear, salir y comprobar bloqueo | — | — | — | — |
+| Papelera | Restaurar una copia y cancelar borrado de otra | — | — | — | — |
+| Limpieza | Revisar un lote y conservar favoritos | — | — | — | — |
+| Ajustes | Previsualizar, guardar y restaurar preferencias | — | — | — | — |
+
+**Criterios de salida propuestos** · Promedio ≥ 9.5, ninguna vista por debajo de 9, cero P0 y P1 abiertos, al menos 95 % de tareas completadas sin ayuda en pruebas con usuarios y cero pérdidas de originales. Registrar numerador y denominador. Usar como mínimo cinco participantes y las doce tareas por participante. La muestra orienta la decisión y no demuestra representatividad estadística.
+
+Comparar en el mismo hardware y con los mismos medios de prueba los tiempos de arranque, desplazamiento, picos de memoria y regreso del visor. Repetir con 1,000 y 10,000 registros. Investigar toda regresión reproducible antes de cerrar. Separar mediciones Rust de mediciones Android.
+
+### Compilación local en Windows
+
+Desde un clon limpio con Docker Desktop en contenedores Linux y la firma local habitual. No usar GitHub Actions.
+
+```powershell
+git switch main
+git pull --ff-only origin main
+git log -1 --oneline
+powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/compilar-android.ps1
+```
+
+Salida esperada tras una compilación satisfactoria en dist/android/Gallery-RS.apk. Guardar BUILD-INFO.txt, informe Lint, PERFORMANCE.csv y evidencias de dispositivo sin medios privados. Al registrar resultados incluir commit, modelo, sistema, ABI, permisos, tema, idioma, escala, orientación y resultado. El número de versión de la base sigue siendo 0.9.0 (74). Identificar la compilación por commit.

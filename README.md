@@ -2,7 +2,7 @@
 
 Galería Android ligera, local y de código abierto con núcleo Rust y puente Java/JNI para MediaStore. Sin cuentas, backend, publicidad ni permiso INTERNET. Proyecto independiente de QuickPic, licencia MIT.
 
-**Estado:** v0.9.0 — Performance & Security, cierre interno en main. Próxima etapa: auditoría UX/UI de LUMEN con MagicPath antes de v1.0.0. Distribución pública pendiente.
+**Estado de desarrollo** · v0.9.0 con la primera integración nativa del diseño LUMEN aprobado. Compilación local, validación en dispositivos y distribución pública pendientes. [Roadmap hacia 9.5](docs/LUMEN-Roadmap-9.5.md).
 
 
 ## Cierre interno v0.8.0 — LUMEN Local Experience
@@ -266,5 +266,5 @@ RC6.1 verificada: 192 componentes, cero coincidencias OSV, 0 errores y 57 advert
 - RC6.1 OSV: 192 coordenadas, cero coincidencias de avisos en el ámbito consultado; Lint 0 errores/57 advertencias, frente a 92 en RC1. No es garantía de ausencia de vulnerabilidades. RC6.2 recopilación de evidencias de licencia: 157 entradas verificadas; revisión de avisos y atribuciones originales aún pendiente.
 - Bóveda: almacenamiento privado de Android sin cifrado individual en registros .private, por decisión explícita del propietario; conserva PIN/biometría, soporte .vlt existente y exclusiones de respaldo. No migración de archivos.
 - Cierre interno autorizado por el propietario; no certificación de estabilidad pública. Pendientes compilación final local de 0.9.0, actualización con misma firma, matriz de dispositivos/ABI, revisión final de licencias, firma de distribución y nueva auditoría de la versión publicada.
-- Antes de v1.0.0: auditoría UX/UI integral de LUMEN en MagicPath, basada en main, inicialmente en modo lectura y prototipo. No aplicar cambios sin aprobación y validación local. Mantener Java nativo + núcleo Rust, operación local, permisos actuales, protección de datos y compatibilidad. No GitHub Actions, no tag/release público.
+- Seguimiento posterior al cierre interno en el [plan de LUMEN](docs/LUMEN-Roadmap-9.5.md). Mantener Java nativo, núcleo Rust, operación local, permisos y modelo de privacidad actuales. Compilar y validar con Docker local.
 
