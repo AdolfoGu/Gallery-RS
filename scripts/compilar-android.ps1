@@ -32,14 +32,14 @@ try {
     if ($LASTEXITCODE -ne 0) {
         $diagnostics = Join-Path 'dist/android/diagnostics' ($commit + '-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
         New-Item -ItemType Directory -Force -Path $diagnostics | Out-Null
-        foreach ($name in @('GRADLE-REPORT.txt','LINT-REPORT.txt')) {
+        foreach ($name in @('GRADLE-REPORT.txt','LINT-REPORT.txt','PERFORMANCE-RAW.txt','PERFORMANCE.csv','PERFORMANCE-AB-RAW.txt','PERFORMANCE-AB.csv')) {
             $report = Join-Path $out $name
             if (Test-Path $report -PathType Leaf) { Copy-Item $report $diagnostics -Force }
         }
         Write-Host "Diagnosticos de compilacion: $diagnostics" -ForegroundColor Yellow
         throw 'Compilacion o comprobaciones fallidas. No se publica un APK nuevo.'
     }
-    foreach ($name in @('Gallery-RS.apk','Gallery-RS.apk.sha256','Cargo.lock','BUILD-INFO.txt','PERFORMANCE-RAW.txt','PERFORMANCE.csv','GRADLE-INVENTORY.json','DEPENDENCIES.json','LICENSES.csv','LICENSE-EVIDENCE.json','LICENSE-EVIDENCE.zip','VULNERABILITIES.json','TOOLCHAIN-PACKAGES.tsv','GRADLE-REPORT.txt','APK-SIGNATURE.txt','APK-ALIGNMENT.txt','APK-PERMISSIONS.txt','APK-VERIFICATION.txt','RC8-EVIDENCE.template.json')) {
+    foreach ($name in @('Gallery-RS.apk','Gallery-RS.apk.sha256','Cargo.lock','BUILD-INFO.txt','PERFORMANCE-RAW.txt','PERFORMANCE.csv','PERFORMANCE-AB-RAW.txt','PERFORMANCE-AB.csv','GRADLE-INVENTORY.json','DEPENDENCIES.json','LICENSES.csv','LICENSE-EVIDENCE.json','LICENSE-EVIDENCE.zip','VULNERABILITIES.json','TOOLCHAIN-PACKAGES.tsv','GRADLE-REPORT.txt','APK-SIGNATURE.txt','APK-ALIGNMENT.txt','APK-PERMISSIONS.txt','APK-VERIFICATION.txt','RC8-EVIDENCE.template.json')) {
         if (-not (Test-Path (Join-Path $out $name) -PathType Leaf)) { throw "Falta $name" }
     }
     $dest = 'dist/android'
@@ -49,6 +49,8 @@ try {
     Copy-Item (Join-Path $out 'BUILD-INFO.txt') $dest -Force
     Copy-Item (Join-Path $out 'PERFORMANCE-RAW.txt') $dest -Force
     Copy-Item (Join-Path $out 'PERFORMANCE.csv') $dest -Force
+    Copy-Item (Join-Path $out 'PERFORMANCE-AB-RAW.txt') $dest -Force
+    Copy-Item (Join-Path $out 'PERFORMANCE-AB.csv') $dest -Force
     foreach ($report in @('GRADLE-INVENTORY.json','DEPENDENCIES.json','LICENSES.csv','LICENSE-EVIDENCE.json','LICENSE-EVIDENCE.zip','VULNERABILITIES.json','TOOLCHAIN-PACKAGES.tsv','GRADLE-REPORT.txt','APK-SIGNATURE.txt','APK-ALIGNMENT.txt','APK-PERMISSIONS.txt','APK-VERIFICATION.txt','RC8-EVIDENCE.template.json')) { Copy-Item (Join-Path $out $report) $dest -Force }
     if (Test-Path (Join-Path $out 'LINT-REPORT.txt')) { Copy-Item (Join-Path $out 'LINT-REPORT.txt') $dest -Force }
     Write-Host "APK generado: $dest/Gallery-RS.apk" -ForegroundColor Green
