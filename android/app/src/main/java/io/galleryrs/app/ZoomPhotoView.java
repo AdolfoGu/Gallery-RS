@@ -33,6 +33,8 @@ final class ZoomPhotoView extends ImageView {
     private boolean pageLoading;
     private boolean animationWanted;
     private PageListener pageListener;
+    private Runnable infoListener;
+    void setInfoListener(Runnable listener){infoListener=listener;}
     ZoomPhotoView(Context context){
         super(context);
         setScaleType(ScaleType.MATRIX);setClickable(true);
@@ -78,7 +80,7 @@ final class ZoomPhotoView extends ImageView {
         finishPage();
     }
     void clearPhoto(){
-        animationWanted=false;stopAnimation();cancelZoom();cancelPage();animate().cancel();setImageDrawable(null);pageLoading=false;
+        animationWanted=false;stopAnimation();cancelZoom();cancelPage();animate().cancel();setAlpha(1f);setImageDrawable(null);pageLoading=false;
         zoom=1f;fit=1f;x=0f;y=0f;matrix.reset();setImageMatrix(matrix);
     }
     void showMedia(Drawable drawable,int direction){
@@ -88,7 +90,12 @@ final class ZoomPhotoView extends ImageView {
         boolean slide=direction!=0&&outgoing!=null&&old!=null&&getWidth()>0&&ValueAnimator.areAnimatorsEnabled();
         // Detach from this ImageView before transferring the stopped drawable to the outgoing view.
         setImageDrawable(drawable);resetFit();animationWanted=hasAnimation();
-        if(!slide){startAnimationIfReady();return;}
+        if(!slide){
+            if(direction==0&&old==null&&getWidth()>0&&ValueAnimator.areAnimatorsEnabled()){
+                setAlpha(0f);animate().alpha(1f).setDuration(180).setInterpolator(easing).start();
+            }
+            startAnimationIfReady();return;
+        }
         outgoing.setImageDrawable(old);outgoing.setImageMatrix(oldMatrix);outgoing.setVisibility(View.VISIBLE);
         float distance=getWidth()*direction;
         setTranslationX(distance);outgoing.setTranslationX(0f);
@@ -142,6 +149,7 @@ final class ZoomPhotoView extends ImageView {
             float dx=e.getX()-downX,dy=e.getY()-downY;
             float threshold=Math.max(slop*3f,getWidth()*0.12f);
             if(Math.abs(dx)>threshold&&Math.abs(dx)>Math.abs(dy)*1.5f&&pageListener!=null)pageListener.onPage(dx<0?1:-1);
+            else if(dy<-Math.max(slop*3f,getHeight()*0.10f)&&-dy>Math.abs(dx)*1.5f&&infoListener!=null)infoListener.run();
         }
         return true;
     }
