@@ -139,9 +139,9 @@ final class LumenWallpaperDialog {
             public void onProgressChanged(SeekBar b,int progress,boolean fromUser){if(fromUser&&crop!=null&&!applying){crop.zoomTo(1+progress/100.0,.5,.5);refreshCrop();}}
         });
         LinearLayout targets=column();targets.setPadding(dp(12),dp(10),dp(12),dp(12));targets.setBackground(LumenUi.shape(activity,palette.surface,20,palette.outline));
-        LinearLayout.LayoutParams targetParams=new LinearLayout.LayoutParams(-1,-2);targetParams.topMargin=dp(8);controls.addView(targets,targetParams);
+        LinearLayout.LayoutParams targetParams=new LinearLayout.LayoutParams(-1,-2);targetParams.bottomMargin=dp(8);controls.addView(targets,0,targetParams);
         targets.addView(heading(R.string.lumen_wallpaper_destination));
-        boolean stacked=activity.getResources().getConfiguration().fontScale>1.2f||activity.getResources().getConfiguration().screenWidthDp<360;
+        boolean stacked=activity.getResources().getConfiguration().fontScale>1.2f||activity.getResources().getConfiguration().screenWidthDp<360||(wide&&activity.getResources().getConfiguration().screenWidthDp<760);
         LinearLayout options=new LinearLayout(activity);options.setOrientation(stacked?LinearLayout.VERTICAL:LinearLayout.HORIZONTAL);
         int[] labels={R.string.lumen_wallpaper_home_short,R.string.lumen_wallpaper_lock_short,R.string.lumen_wallpaper_both_short};
         int[] descriptions={R.string.lumen_wallpaper_home,R.string.lumen_wallpaper_lock,R.string.lumen_wallpaper_both};
@@ -152,7 +152,7 @@ final class LumenWallpaperDialog {
         }
         targets.addView(options);
         status=text(tr(R.string.lumen_wallpaper_loading),13,palette.secondary);status.setPadding(dp(4),dp(8),dp(4),dp(8));
-        status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);controls.addView(status,new LinearLayout.LayoutParams(-1,-2));
+        status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);controls.addView(status,1,new LinearLayout.LayoutParams(-1,-2));
         LinearLayout footer=column();footer.setPadding(dp(16),dp(6),dp(16),dp(10));
         applyButton=text(tr(R.string.lumen_wallpaper_apply),16,palette.onAccent);applyButton.setGravity(Gravity.CENTER);
         applyButton.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));applyButton.setMinHeight(dp(52));applyButton.setFocusable(true);
@@ -163,15 +163,15 @@ final class LumenWallpaperDialog {
         Window window=dialog.getWindow();
         if(window!=null){window.addFlags(WindowManager.LayoutParams.FLAG_SECURE);window.setStatusBarColor(palette.background);window.setNavigationBarColor(palette.background);
             window.getDecorView().setSystemUiVisibility(palette.light?View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR:0);
-            if(android.os.Build.VERSION.SDK_INT>=30)window.setDecorFitsSystemWindows(true);
+            if(android.os.Build.VERSION.SDK_INT>=30)window.setDecorFitsSystemWindows(false);
         }
         dialog.show();if(window!=null)window.setLayout(-1,-1);
         root.setOnApplyWindowInsetsListener((v,insets)->{
-            if(android.os.Build.VERSION.SDK_INT>=35){
+            if(android.os.Build.VERSION.SDK_INT>=30){
                 android.graphics.Insets bars=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
                 v.setPadding(bars.left,bars.top,bars.right,bars.bottom);
             }
-            return insets;
+            return android.os.Build.VERSION.SDK_INT>=30?WindowInsets.CONSUMED:insets;
         });root.requestApplyInsets();
         setReady();
         worker.submit(()->{
