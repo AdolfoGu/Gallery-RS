@@ -18,6 +18,8 @@ javac -d /tmp/gallery-java-tests android/app/src/main/java/io/galleryrs/app/Phot
 java -cp /tmp/gallery-java-tests io.galleryrs.app.PhotoTransformTest
 javac -d /tmp/gallery-java-tests android/app/src/main/java/io/galleryrs/app/PhotoCrop.java scripts/tests/PhotoCropTest.java
 java -cp /tmp/gallery-java-tests io.galleryrs.app.PhotoCropTest
+javac -d /tmp/gallery-java-tests android/app/src/main/java/io/galleryrs/app/PhotoMetadataPolicy.java scripts/tests/PhotoMetadataPolicyTest.java
+java -cp /tmp/gallery-java-tests io.galleryrs.app.PhotoMetadataPolicyTest
 (
   cd /work/core
   test -f Cargo.lock || { echo 'Falta core/Cargo.lock versionado' >&2; exit 1; }

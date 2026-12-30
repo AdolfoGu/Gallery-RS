@@ -99,3 +99,5 @@ Owner: technical/product direction delegated by Adolfo. Priority: P0 mandatory, 
 - v0.6 RC1: public static photo transform preview, no export or destructive write; next RC2 crop, RC3 EXIF, RC4 save copy. Docker and device validation pending.
 
 - v0.6 RC1: user reported working and authorized main merge at f672fdc3415aead910b925e8ac3a65d2c14d74ed. RC2 crop frame, aspect ratio, preview, normalized coordinates and composition; local validation pending. RC3 EXIF and RC4 save copy remain.
+
+- v0.6 RC2: user requested next stage; merged at 8490d2e54c6ced39a238972ad67f69cdcfa205a5, detailed checklist not reported. RC3 reads EXIF and configures per-session future-copy metadata policy; RC4 must implement and test actual export and metadata sanitization. No GPS coordinates displayed, no raw-location permissions requested.

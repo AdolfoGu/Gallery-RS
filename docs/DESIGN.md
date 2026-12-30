@@ -86,3 +86,7 @@ Public photo viewer bottom pencil opens a separate secure, dark preview-only edi
 
 ## 0.6 RC2 — Photo Crop
 Canvas preview uses bounded bitmap and orthogonal matrix, normalized crop region in oriented image, thirds overlay, four corner handles and interior drag. Fixed ratio selection fits inside the current frame; rotate maps the region and switches reciprocal presets, flips preserve corresponding mirrored region. Preview toggles cropped framing only, no output. Landscape control rail and scrollable controls; source still unchanged. Custom crop gestures need further accessibility validation.
+
+
+## 0.6 RC3 — EXIF Manager
+Information icon in editor header opens read-only metadata dialog, asynchronous platform EXIF reader with authorized normal stream. Do not display GPS coordinates or request original location access. Missing/redacted fields explicitly unavailable. Copy policy per editing session, default strip source tags, opt-in safe camera/date allowlist; never preserve original orientation, raw metadata blocks or GPS. Actual saving and verification deferred to RC4.

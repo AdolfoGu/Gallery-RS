@@ -1725,7 +1725,7 @@ public final class MainActivity extends Activity {
             final String source=current.optString("uri");
             Bitmap bitmap=((BitmapDrawable)full.getDrawable()).getBitmap();
             if(bitmap==null||bitmap.isRecycled())return;
-            LumenPhotoEditor editor=new LumenPhotoEditor(this,bitmap,()->viewerCurrent(dialog,generation)&&access()&&source.equals(activePhotoUri));
+            LumenPhotoEditor editor=new LumenPhotoEditor(this,bitmap,Uri.parse(source),()->viewerCurrent(dialog,generation)&&access()&&source.equals(activePhotoUri));
             activePhotoEditor=editor;editor.setOnDismissListener(d->{if(activePhotoEditor==editor)activePhotoEditor=null;});editor.show();
         });
         ImageButton fileActions=viewerButton(R.drawable.ic_lumen_more,tr(R.string.lumen_text_028),()->{});

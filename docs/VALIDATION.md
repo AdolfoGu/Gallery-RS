@@ -246,3 +246,7 @@ User authorized merging RC3/RC3.1 and moving to v0.6. Main verified at 356300d; 
 
 ## 0.6 RC2 — Photo Crop
 RC1 user reported working and merged. Run local Docker including PhotoCropTest; update APK. Test free crop by all corners, move at bounds, all ratios on portrait/landscape, rotate/flip with a non-centered crop, preview and adjust, reset, landscape scroll controls, closing/background/permissions, original unchanged, English labels, vault/video unchanged. Touch and accessibility checks pending (custom frame needs further assistive controls). No local APK or device testing here.
+
+
+## 0.6 RC3 — EXIF Manager
+RC2 integrated after user confirmation to proceed. Run Docker including PhotoMetadataPolicyTest; verify JPEG with EXIF, PNG/no EXIF, inaccessible or corrupt metadata, camera fields, GPS visibility wording, ES/EN labels, both policy choices, reset/close/background/permission changes and no file mutation. Policy intent only; no saved output yet, actual metadata verification belongs to RC4. No local APK/device validation executed here.

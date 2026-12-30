@@ -280,4 +280,25 @@
     <string name="lumen_crop_9_16">9:16</string>
     <string name="lumen_crop_show">Ver recorte</string>
     <string name="lumen_crop_adjust">Ajustar recorte</string>
+    <string name="lumen_exif_title">Información EXIF</string>
+    <string name="lumen_exif_policy">Metadatos de la futura copia</string>
+    <string name="lumen_exif_strip">No conservar metadatos del original (recomendado)</string>
+    <string name="lumen_exif_keep">Conservar fecha y datos de cámara, sin GPS</string>
+    <string name="lumen_exif_loading">Leyendo metadatos…</string>
+    <string name="lumen_exif_unavailable">No se pudieron leer los metadatos de este archivo.</string>
+    <string name="lumen_exif_unknown">No disponible</string>
+    <string name="lumen_exif_make">Fabricante</string>
+    <string name="lumen_exif_model">Modelo</string>
+    <string name="lumen_exif_date">Fecha de captura</string>
+    <string name="lumen_exif_aperture">Apertura</string>
+    <string name="lumen_exif_iso">ISO</string>
+    <string name="lumen_exif_exposure">Tiempo de exposición</string>
+    <string name="lumen_exif_focal">Distancia focal</string>
+    <string name="lumen_exif_lens">Lente</string>
+    <string name="lumen_exif_dimensions">Dimensiones EXIF</string>
+    <string name="lumen_exif_orientation">Orientación EXIF (código)</string>
+    <string name="lumen_exif_gps">Ubicación GPS</string>
+    <string name="lumen_exif_gps_visible">Etiquetas visibles (coordenadas ocultas)</string>
+    <string name="lumen_exif_gps_unknown">No visible: ausente o restringida por Android</string>
+    <string name="lumen_exif_privacy">Solo lectura. Android puede ocultar metadatos. La política se aplicará al guardar copias en RC4; el original no se modifica.</string>
 </resources>

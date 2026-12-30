@@ -2,7 +2,7 @@
 
 Galería Android ligera, local y de código abierto con núcleo Rust y puente Java/JNI para MediaStore. Sin cuentas, backend, publicidad ni permiso INTERNET. Proyecto independiente de QuickPic, licencia MIT.
 
-**Estado:** v0.6.0 RC2 — LUMEN Photo Crop, rama de validación. RC1 reportada funcionando por el usuario y fusionada a main.
+**Estado:** v0.6.0 RC3 — LUMEN EXIF Manager, rama de validación. RC2 aceptada para continuar y fusionada a main.
 
 
 ## Cierre interno v0.4.0 — Smart Organization
@@ -157,3 +157,7 @@ Editor de vista previa local, desde el botón lápiz del visor público de fotog
 
 ## v0.6.0 RC2 — Photo Crop
 Marco de recorte ajustable por cuatro esquinas y arrastre interior, proporciones libre/original/1:1/4:3/3:4/16:9/9:16, cuadrícula de tercios y vista previa de recorte sin bitmap adicional. Coordenadas normalizadas de la imagen orientada; rotaciones/volteos trasladan el marco y las proporciones horizontal/vertical se intercambian al girar. La elección de proporción encaja dentro del marco actual; restablecer recupera imagen completa y transformación original. Controles desplazables y distribución lateral en horizontal. Solo vista previa pública estática; no guardar ni modificar original, sin acceso a bóveda. Prueba JVM de límites, proporciones y transformaciones añadida; compilación y pruebas de dispositivo pendientes. EXIF y exportación quedan en RC3/RC4.
+
+
+## v0.6.0 RC3 — EXIF Manager
+Botón información en editor de fotos estáticas: lectura asíncrona EXIF con android.media.ExifInterface sobre flujo normal MediaStore, fabricante/modelo/fecha/apertura/ISO/exposición/focal/lente/dimensiones/orientación y estado de visibilidad GPS. No muestra coordenadas, no usa require-original ni solicita permisos nuevos. Campos pueden faltar o estar ocultos; no afirma ausencia de GPS. Política de futura copia por sesión: no conservar metadatos del original (predeterminada) o lista explícita de datos de cámara/fecha sin GPS, orientación antigua ni bloques opacos. RC3 solo consulta y configura intención; todavía no escribe ni exporta. RC4 aplicará política, revalidará origen y dimensiones y guardará copia. Prueba JVM de allowlist añadida. Compilación y pruebas de teléfono pendientes, sin CI.

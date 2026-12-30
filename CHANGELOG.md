@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0 RC3 — LUMEN EXIF Manager (pending validation)
+
+- Read available EXIF in editor asynchronously from normal authorized provider stream; no coordinate display, require-original or new permissions.
+- Add per-session future-copy metadata policy: strip source metadata by default or allowlisted camera/date tags, never GPS or stale orientation. No actual export or metadata writes yet.
+- ES/EN resources, JVM policy test and lifecycle cleanup. No new dependency or remote CI.
+
 ## 0.6.0 RC2 — LUMEN Photo Crop (pending validation)
 
 - Add draggable crop frame/corners, free and six fixed aspect options, rule-of-thirds overlay and cropped preview using the bounded viewer bitmap.
