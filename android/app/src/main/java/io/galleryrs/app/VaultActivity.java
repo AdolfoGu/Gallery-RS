@@ -442,15 +442,15 @@ public final class VaultActivity extends Activity {
         bar.addView(glyph(R.drawable.ic_lumen_filter,tr(R.string.lumen_text_010),this::showPrivateFilters,false),new LinearLayout.LayoutParams(dp(48),dp(48)));
         bar.addView(glyph(R.drawable.ic_lumen_vault,tr(R.string.lumen_text_178),this::lock,false),new LinearLayout.LayoutParams(dp(48),dp(48)));
         bar.addView(glyph(R.drawable.ic_lumen_more,tr(R.string.lumen_text_012),this::showPrivateOptions,false),new LinearLayout.LayoutParams(dp(48),dp(48)));
-        root.addView(bar,new LinearLayout.LayoutParams(-1,dp(LumenPalette.BAR)));privateNormalBar=bar;
+        bar.setMinimumHeight(dp(LumenPalette.BAR));root.addView(bar,new LinearLayout.LayoutParams(-1,-2));privateNormalBar=bar;
         privateSelectionBar=new LinearLayout(this);privateSelectionBar.setGravity(Gravity.CENTER_VERTICAL);privateSelectionBar.setBackgroundColor(surface);privateSelectionBar.setPadding(dp(4),0,dp(4),0);
         privateSelectionBar.addView(glyph(R.drawable.ic_lumen_close,tr(R.string.lumen_text_018),this::clearPrivateSelection,false),new LinearLayout.LayoutParams(dp(48),dp(48)));
-        privateSelectionTitle=label("0"+tr(R.string.lumen_text_131),18,foregroundColor,true);privateSelectionTitle.setSingleLine(true);privateSelectionTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);privateSelectionBar.addView(privateSelectionTitle,new LinearLayout.LayoutParams(0,-2,1));
+        privateSelectionTitle=label("0"+tr(R.string.lumen_text_131),18,foregroundColor,true);privateSelectionTitle.setMaxLines(LumenUi.largeText(this)?3:1);privateSelectionTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);privateSelectionBar.addView(privateSelectionTitle,new LinearLayout.LayoutParams(0,-2,1));
         privateSelectAll=glyph(R.drawable.ic_lumen_select_all,tr(R.string.lumen_text_019),this::selectAllPrivate,false);privateSelectionBar.addView(privateSelectAll,new LinearLayout.LayoutParams(dp(48),dp(48)));
         privateSelectionDelete=glyph(R.drawable.ic_lumen_delete,tr(R.string.lumen_text_025),()->askPrivateDelete(selectedPrivate()),false);
         privateSelectionDelete.setEnabled(false);privateSelectionDelete.setAlpha(0.4f);
         privateSelectionBar.addView(privateSelectionDelete,new LinearLayout.LayoutParams(dp(48),dp(48)));
-        privateSelectionActions=glyph(R.drawable.ic_lumen_more,tr(R.string.lumen_text_027),this::privateBatchActions,false);privateSelectionBar.addView(privateSelectionActions,new LinearLayout.LayoutParams(dp(48),dp(48)));privateSelectionBar.setVisibility(View.GONE);root.addView(privateSelectionBar,new LinearLayout.LayoutParams(-1,dp(LumenPalette.BAR)));
+        privateSelectionActions=glyph(R.drawable.ic_lumen_more,tr(R.string.lumen_text_027),this::privateBatchActions,false);privateSelectionBar.addView(privateSelectionActions,new LinearLayout.LayoutParams(dp(48),dp(48)));privateSelectionBar.setVisibility(View.GONE);privateSelectionBar.setMinimumHeight(dp(LumenPalette.BAR));root.addView(privateSelectionBar,new LinearLayout.LayoutParams(-1,-2));
         if(!imports.isEmpty()){
             LinearLayout pending=vertical();pending.setPadding(dp(12),dp(12),dp(12),dp(12));pending.setBackground(shape(surface,16,outline));
             pending.addView(label(imports.size()+" archivos pendientes",14,foregroundColor,true));
@@ -1199,7 +1199,7 @@ public final class VaultActivity extends Activity {
         final boolean[] loading={false},closing={false};
         LinearLayout bar=new LinearLayout(this);bar.setGravity(Gravity.CENTER_VERTICAL);bar.setBackgroundColor(0xcc000000);
         bar.addView(glyph(R.drawable.ic_lumen_back,tr(R.string.lumen_text_016),()->{if(closeAnimated[0]!=null)closeAnimated[0].run();},true),new LinearLayout.LayoutParams(dp(48),dp(48)));
-        LinearLayout titleBlock=vertical();TextView title=label(entry.name,15,Color.WHITE,true);title.setSingleLine(true);title.setEllipsize(android.text.TextUtils.TruncateAt.END);titleBlock.addView(title);TextView subtitle=label(tr(R.string.lumen_text_080),11,0xffbfc8d7,false);titleBlock.addView(subtitle);bar.addView(titleBlock,new LinearLayout.LayoutParams(0,-2,1));
+        LinearLayout titleBlock=vertical();TextView title=label(entry.name,15,Color.WHITE,true);title.setMaxLines(LumenUi.largeText(this)?3:1);title.setEllipsize(android.text.TextUtils.TruncateAt.END);titleBlock.addView(title);TextView subtitle=label(tr(R.string.lumen_text_080),11,0xffbfc8d7,false);titleBlock.addView(subtitle);bar.addView(titleBlock,new LinearLayout.LayoutParams(0,-2,1));
         ImageButton anim=glyph(R.drawable.ic_lumen_pause,tr(R.string.lumen_text_152),()->{},true);anim.setVisibility(View.GONE);
         anim.setOnClickListener(w->{if(!loading[0]&&!closing[0]&&!busy&&!zoom.isPageAnimating()&&!transition.running()){zoom.toggleAnimation();anim.setImageResource(zoom.isAnimationRunning()?R.drawable.ic_lumen_pause:R.drawable.ic_lumen_play);}});bar.addView(anim,new LinearLayout.LayoutParams(dp(48),dp(48)));
         bar.addView(glyph(R.drawable.ic_lumen_more,tr(R.string.lumen_text_028),()->{if(allowed.getAsBoolean()&&!busy&&!loading[0]&&!closing[0]&&!zoom.isPageAnimating()&&!transition.running()&&!photos.isEmpty())entryActions(photos.get(index[0]));},true),new LinearLayout.LayoutParams(dp(48),dp(48)));
@@ -1299,7 +1299,7 @@ public final class VaultActivity extends Activity {
             if(!animated)animated=transition.fadeExit(body,zoom,bar,navigation,this::closePreview);
             if(!animated){closePreview();return;}zoom.setPageLoading(true);
         };
-        zoom.setPageListener(direction->pager.load(index[0]+direction));zoom.setOnClickListener(w->{if(!closing[0]&&!busy&&!transition.running()){boolean show=bar.getVisibility()!=View.VISIBLE;fadeChrome(bar,show);fadeChrome(navigation,show);}});
+        zoom.setPageListener(direction->pager.load(index[0]+direction));zoom.setOnClickListener(w->{if(!closing[0]&&!busy&&!transition.running()){boolean show=LumenUi.touchExploration(this)||bar.getVisibility()!=View.VISIBLE;fadeChrome(bar,show);fadeChrome(navigation,show);}});
         body.setOnApplyWindowInsetsListener((w,insets)->{int left=insets.getStableInsetLeft(),right=insets.getStableInsetRight(),top=insets.getStableInsetTop(),bottom=insets.getStableInsetBottom();if(Build.VERSION.SDK_INT>=30){android.graphics.Insets i=insets.getInsetsIgnoringVisibility(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());left=i.left;right=i.right;top=i.top;bottom=i.bottom;}bar.setPadding(left,top,right,0);navigation.setPadding(left,0,right,bottom);return insets;});
         dialog.setContentView(body);dialog.setOnDismissListener(w->{if(preview==dialog)closePreview();});dialog.show();
         if(dialog.getWindow()!=null){Window window=dialog.getWindow();window.addFlags(WindowManager.LayoutParams.FLAG_SECURE);window.setLayout(-1,-1);window.setBackgroundDrawableResource(android.R.color.transparent);window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);window.setWindowAnimations(0);immersivePhoto(window);}
