@@ -79,12 +79,24 @@ final class LumenCleanerDialog extends Dialog {
         LinearLayout top=new LinearLayout(c);top.setGravity(Gravity.CENTER_VERTICAL);
         top.addView(LumenUi.icon(c,R.drawable.ic_lumen_back,tr(R.string.lumen_editor_close),this::dismiss,palette.foreground,palette.ripple),new LinearLayout.LayoutParams(dp(48),dp(48)));
         TextView title=LumenUi.heading(c,tr(R.string.lumen_cleaner_title),palette.foreground);top.addView(title,new LinearLayout.LayoutParams(0,-2,1));root.addView(top);
-        summary=label(tr(R.string.lumen_cleaner_intro),14,palette.secondary);summary.setPadding(dp(6),dp(8),dp(6),dp(8));root.addView(summary);
+        // Keep the results and review actions reachable on short screens.
+        android.widget.ScrollView optionScroll=new android.widget.ScrollView(c){
+            @Override protected void onMeasure(int widthSpec,int heightSpec){
+                int limit=Math.round(getResources().getDisplayMetrics().heightPixels*.38f);
+                int available=View.MeasureSpec.getMode(heightSpec)==View.MeasureSpec.UNSPECIFIED
+                        ?limit:Math.min(limit,View.MeasureSpec.getSize(heightSpec));
+                super.onMeasure(widthSpec,View.MeasureSpec.makeMeasureSpec(available,View.MeasureSpec.AT_MOST));
+            }
+        };
+        LinearLayout filters=new LinearLayout(c);filters.setOrientation(LinearLayout.VERTICAL);
+        optionScroll.addView(filters);
+        root.addView(optionScroll,new LinearLayout.LayoutParams(-1,-2));
+        summary=label(tr(R.string.lumen_cleaner_intro),14,palette.secondary);summary.setPadding(dp(6),dp(8),dp(6),dp(8));filters.addView(summary);
         LinearLayout navigation=new LinearLayout(c);duplicatesTab=button(R.string.lumen_cleaner_duplicates,()->switchMode(false),false);largeTab=button(R.string.lumen_cleaner_large,()->switchMode(true),false);
-        addWeighted(navigation,duplicatesTab);addWeighted(navigation,largeTab);root.addView(navigation);
-        LinearLayout options=new LinearLayout(c);scanButton=button(R.string.lumen_cleaner_scan,this::startScan,false);thresholdButton=button(R.string.lumen_cleaner_threshold,this::chooseThreshold,false);addWeighted(options,scanButton);addWeighted(options,thresholdButton);root.addView(options);
-        LinearLayout bulkRow=new LinearLayout(c);bulkButton=button(R.string.lumen_cleaner_bulk,this::selectBulk,false);addWeighted(bulkRow,bulkButton);root.addView(bulkRow);
-        bulkHint=label("",12,palette.secondary);bulkHint.setPadding(dp(5),0,dp(5),dp(5));root.addView(bulkHint);
+        addWeighted(navigation,duplicatesTab);addWeighted(navigation,largeTab);filters.addView(navigation);
+        LinearLayout options=new LinearLayout(c);scanButton=button(R.string.lumen_cleaner_scan,this::startScan,false);thresholdButton=button(R.string.lumen_cleaner_threshold,this::chooseThreshold,false);addWeighted(options,scanButton);addWeighted(options,thresholdButton);filters.addView(options);
+        LinearLayout bulkRow=new LinearLayout(c);bulkButton=button(R.string.lumen_cleaner_bulk,this::selectBulk,false);addWeighted(bulkRow,bulkButton);filters.addView(bulkRow);
+        bulkHint=label("",12,palette.secondary);bulkHint.setPadding(dp(5),0,dp(5),dp(5));filters.addView(bulkHint);
         status=label(tr(R.string.lumen_cleaner_ready),13,palette.secondary);status.setPadding(dp(5),dp(4),dp(5),dp(4));root.addView(status);
         progress=new ProgressBar(c,null,android.R.attr.progressBarStyleHorizontal);progress.setIndeterminate(true);progress.setVisibility(View.GONE);root.addView(progress,new LinearLayout.LayoutParams(-1,dp(8)));
         list=new ListView(c);list.setDivider(null);list.setCacheColorHint(android.graphics.Color.TRANSPARENT);list.setChoiceMode(ListView.CHOICE_MODE_NONE);
@@ -92,7 +104,7 @@ final class LumenCleanerDialog extends Dialog {
         LinearLayout footer=new LinearLayout(c);footer.setOrientation(LinearLayout.VERTICAL);
         selectionText=label("",14,palette.foreground);selectionText.setPadding(dp(4),dp(4),dp(4),dp(4));footer.addView(selectionText);
         LinearLayout buttons=new LinearLayout(c);addWeighted(buttons,button(R.string.lumen_cleaner_clear,()->{if(!busy){selected.clear();refreshSelection();adapter.notifyDataSetChanged();}},false));
-        cleanButton=button(trash?R.string.lumen_cleaner_trash:R.string.lumen_cleaner_delete,this::confirmCleanup,true);addWeighted(buttons,cleanButton);footer.addView(buttons);root.addView(footer);
+        cleanButton=button(R.string.experience_review,this::confirmCleanup,true);addWeighted(buttons,cleanButton);footer.addView(buttons);root.addView(footer);
         setContentView(root);root.requestApplyInsets();switchMode(false);refreshSelection();
         setOnDismissListener(d->{closeResources();onClosed.run();});
     }
@@ -105,17 +117,34 @@ final class LumenCleanerDialog extends Dialog {
     @Override protected void onStop(){closeResources();super.onStop();}
     private boolean stopped(){return closed||Thread.currentThread().isInterrupted()||!authorized.getAsBoolean();}
     private void startScan(){
-        if(busy||closed)return;busy=true;selected.clear();rows.clear();result=null;bulkPlan=null;bulkEntries.clear();adapter.notifyDataSetChanged();refreshSelection();progress.setVisibility(View.VISIBLE);status.setText(R.string.lumen_cleaner_scanning);
+        if(busy||closed)return;busy=true;selected.clear();rows.clear();result=null;bulkPlan=null;bulkEntries.clear();adapter.notifyDataSetChanged();refreshSelection();progress.setIndeterminate(true);progress.setVisibility(View.VISIBLE);status.setText(R.string.lumen_cleaner_scanning);
+        summary.setText(R.string.lumen_cleaner_intro);
+        summary.setTextColor(palette.secondary);
+        summary.setTypeface(android.graphics.Typeface.DEFAULT);
         final android.content.ContentResolver resolver=getContext().getContentResolver();
         worker.submit(()->{
             try{
                 final long[] last={0};
+                // CleanerScan reports a zero at the start of each pass.
+                final int[] pass={0};
                 CleanerScan.Result found=CleanerScan.scan(resolver,catalog,this::stopped,(done,total)->{
-                    long now=SystemClock.elapsedRealtime();if(now-last[0]<200&&done!=total)return;last[0]=now;
-                    ui.post(()->{if(!closed&&busy&&authorized.getAsBoolean())status.setText(fmt(R.string.lumen_cleaner_progress,done,total));});
+                    if(done==0)pass[0]++;
+                    final int phase=pass[0];
+                    long now=SystemClock.elapsedRealtime();
+                    if(done!=0&&now-last[0]<200&&done!=total)return;
+                    last[0]=now;
+                    ui.post(()->{
+                        if(closed||!busy||!authorized.getAsBoolean())return;
+                        progress.setIndeterminate(total<=0);
+                        if(total>0){progress.setMax(total);progress.setProgress(done);}
+                        status.setText(tr(phase>1?R.string.experience_matching:R.string.experience_listing)
+                                +" · "+fmt(R.string.lumen_cleaner_progress,done,total));
+                    });
                 });
                 ui.post(()->{
                     if(closed||!authorized.getAsBoolean())return;result=found;buildBulkPlan();busy=false;progress.setVisibility(View.GONE);
+                    summary.setTextColor(palette.accent);
+                    summary.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
                     summary.setText(fmt(R.string.lumen_cleaner_summary,found.scanned,found.groups.size(),bytes(found.duplicateBytes)));
                     status.setText(fmt(R.string.lumen_cleaner_report,found.hashed,found.skipped));rebuild();
                 });
@@ -194,6 +223,7 @@ final class LumenCleanerDialog extends Dialog {
     }
     private void refreshSelection(){
         long total=0;for(CleanerScan.Entry e:selected.values())total=CleanerRules.plus(total,e.identity.size);
+        selectionText.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         selectionText.setText(fmt(R.string.lumen_cleaner_selected,selected.size(),bytes(total)));
         cleanButton.setEnabled(!busy&&!selected.isEmpty()&&Build.VERSION.SDK_INT>=30);cleanButton.setAlpha(cleanButton.isEnabled()?1f:.45f);
         scanButton.setEnabled(!busy);duplicatesTab.setEnabled(!busy);largeTab.setEnabled(!busy);thresholdButton.setEnabled(!busy);
@@ -209,14 +239,14 @@ final class LumenCleanerDialog extends Dialog {
         long total=0;for(CleanerScan.Entry e:chosen)total=CleanerRules.plus(total,e.identity.size);
         StringBuilder message=new StringBuilder(getContext().getResources().getQuantityString(trash?R.plurals.lumen_cleaner_confirm_trash:R.plurals.lumen_cleaner_confirm_delete,chosen.size(),chosen.size(),bytes(total)));
         message.append("\n\n").append(tr(R.string.lumen_cleaner_readable_warning)).append("\n\n");
-        for(CleanerScan.Entry e:chosen)message.append("• ").append(e.identity.name).append(" · ").append(bytes(e.identity.size)).append("\n").append(e.identity.path).append("\n\n");
+        for(CleanerScan.Entry e:chosen)message.append("• ").append(e.identity.name).append(favorites.contains(OrganizationStore.key(e.item))?" · "+tr(R.string.lumen_cleaner_bulk_favorite):"").append(" · ").append(bytes(e.identity.size)).append("\n").append(e.identity.path).append("\n\n");
         AlertDialog d=new AlertDialog.Builder(getContext()).setTitle(trash?R.string.lumen_cleaner_trash:R.string.lumen_cleaner_delete).setMessage(message.toString()).setNegativeButton(R.string.lumen_text_044,null)
             .setPositiveButton(R.string.lumen_cleaner_review_confirm,(dialog,which)->verifyAndApprove(chosen)).create();
         confirmation=d;d.setOnDismissListener(x->{if(confirmation==d)confirmation=null;});secure(d);d.show();
     }
     private void verifyAndApprove(ArrayList<CleanerScan.Entry> chosen){
         if(busy||closed||!authorized.getAsBoolean())return;
-        busy=true;refreshSelection();progress.setVisibility(View.VISIBLE);status.setText(R.string.lumen_cleaner_verifying);
+        busy=true;refreshSelection();progress.setIndeterminate(true);progress.setVisibility(View.VISIBLE);status.setText(R.string.lumen_cleaner_verifying);
         final android.content.ContentResolver resolver=getContext().getContentResolver();
         worker.submit(()->{
             try{CleanerScan.verifySelection(resolver,chosen,this::stopped);ui.post(()->{
@@ -236,14 +266,14 @@ final class LumenCleanerDialog extends Dialog {
             Row row=rows.get(position);
             if(row.entry==null){
                 TextView t=convert instanceof TextView?(TextView)convert:label("",14,palette.accent);
-                t.setText(row.header);t.setTypeface(android.graphics.Typeface.DEFAULT,android.graphics.Typeface.BOLD);t.setPadding(dp(6),dp(12),dp(6),dp(6));return t;
+                t.setAccessibilityHeading(true);t.setText(row.header);t.setTypeface(android.graphics.Typeface.DEFAULT,android.graphics.Typeface.BOLD);t.setPadding(dp(6),dp(12),dp(6),dp(6));return t;
             }
             Holder holder;
             if(convert==null){
                 LinearLayout item=new LinearLayout(getContext());item.setGravity(Gravity.CENTER_VERTICAL);item.setPadding(dp(6),dp(6),dp(6),dp(6));item.setBackground(LumenUi.shape(getContext(),palette.surface,12,0));
                 ImageView thumb=new ImageView(getContext());thumb.setScaleType(ImageView.ScaleType.CENTER_CROP);item.addView(thumb,new LinearLayout.LayoutParams(dp(56),dp(56)));
                 LinearLayout texts=new LinearLayout(getContext());texts.setOrientation(LinearLayout.VERTICAL);texts.setPadding(dp(10),0,dp(4),0);
-                TextView title=label("",14,palette.foreground),detail=label("",12,palette.secondary);title.setMaxLines(2);title.setEllipsize(android.text.TextUtils.TruncateAt.END);detail.setMaxLines(3);detail.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                TextView title=label("",14,palette.foreground),detail=label("",13,palette.secondary);title.setMaxLines(2);title.setEllipsize(android.text.TextUtils.TruncateAt.END);detail.setMaxLines(3);detail.setEllipsize(android.text.TextUtils.TruncateAt.END);
                 texts.addView(title);texts.addView(detail);item.addView(texts,new LinearLayout.LayoutParams(0,-2,1));
                 CheckBox box=new CheckBox(getContext());box.setButtonTintList(android.content.res.ColorStateList.valueOf(palette.accent));box.setMinWidth(dp(48));box.setMinHeight(dp(48));item.addView(box);
                 holder=new Holder(thumb,title,detail,box);item.setTag(holder);convert=item;

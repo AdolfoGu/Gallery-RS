@@ -44,7 +44,7 @@ public final class LocalSettingsActivity extends Activity {
     private LinearLayout vertical(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);return l;}
     private LinearLayout card(LinearLayout root,int title){
         LinearLayout l=vertical();l.setPadding(dp(16),dp(12),dp(16),dp(12));l.setBackground(LumenUi.shape(this,palette.surface,18,palette.outline));
-        TextView h=text(tr(title),18,palette.foreground);h.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));h.setAccessibilityHeading(true);l.addView(h);
+        TextView h=text(tr(title),18,palette.accent);h.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));h.setAccessibilityHeading(true);l.addView(h);
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,0,0,dp(12));root.addView(l,p);return l;
     }
     private void note(LinearLayout parent,int id){TextView t=text(tr(id),13,palette.secondary);t.setPadding(0,dp(8),0,dp(8));parent.addView(t);}
@@ -60,6 +60,40 @@ public final class LocalSettingsActivity extends Activity {
         ArrayAdapter<String> adapter=new ArrayAdapter<String>(this,android.R.layout.simple_spinner_item,labels){
             @Override public View getView(int pos,View old,ViewGroup group){View v=super.getView(pos,old,group);if(v instanceof TextView)((TextView)v).setTextColor(palette.foreground);return v;}
         };adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);spinner.setAdapter(adapter);spinner.setSelection(index);parent.addView(spinner,new LinearLayout.LayoutParams(-1,-2));return spinner;
+    }
+    private void addAppearancePreview(LinearLayout parent){
+        LinearLayout sample=vertical();
+        sample.setPadding(dp(10),dp(10),dp(10),dp(10));
+        sample.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        TextView heading=text(tr(R.string.experience_preview),14,palette.foreground);
+        sample.addView(heading);
+        LinearLayout tiles=new LinearLayout(this);
+        tiles.setGravity(Gravity.CENTER);
+        sample.addView(tiles);
+        parent.addView(sample,new LinearLayout.LayoutParams(-1,-2));
+        AdapterView.OnItemSelectedListener listener=new AdapterView.OnItemSelectedListener(){
+            @Override public void onNothingSelected(AdapterView<?> view){}
+            @Override public void onItemSelected(AdapterView<?> view,View row,int position,long id){
+                int mode=themes.getSelectedItemPosition();
+                int columns=density.getSelectedItemPosition()+2;
+                if(mode<0||mode>=LumenCustomization.THEMES.length||columns<2)return;
+                boolean night=(getResources().getConfiguration().uiMode
+                        &android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                        ==android.content.res.Configuration.UI_MODE_NIGHT_YES;
+                LumenPalette demo=LumenPalette.resolve(LumenCustomization.THEMES[mode],night);
+                sample.setBackground(LumenUi.shape(LocalSettingsActivity.this,demo.background,16,demo.outline));
+                heading.setTextColor(demo.foreground);
+                tiles.removeAllViews();
+                for(int i=0;i<columns;i++){
+                    View tile=new View(LocalSettingsActivity.this);
+                    tile.setBackground(LumenUi.shape(LocalSettingsActivity.this,i==0?demo.accent:demo.selected,6,0));
+                    LinearLayout.LayoutParams layout=new LinearLayout.LayoutParams(0,dp(38),1);
+                    layout.setMargins(dp(2),dp(8),dp(2),0);tiles.addView(tile,layout);
+                }
+            }
+        };
+        themes.setOnItemSelectedListener(listener);
+        density.setOnItemSelectedListener(listener);
     }
     private Switch toggle(LinearLayout parent,int label,boolean checked){
         Switch sw=new Switch(this);sw.setText(label);sw.setTextColor(palette.foreground);sw.setMinHeight(dp(48));sw.setChecked(checked);parent.addView(sw,new LinearLayout.LayoutParams(-1,-2));return sw;
@@ -88,6 +122,7 @@ public final class LocalSettingsActivity extends Activity {
         density=choice(appearance,R.string.lumen_text_068,densities,(Integer)p.get("timeline_density")-2);
         vaultDensity=choice(appearance,R.string.lumen_local_vault_density,densities,(Integer)p.get("vault_density")-2);
         featured=toggle(appearance,R.string.lumen_text_075,(Boolean)p.get("featured_photo"));
+        addAppearancePreview(appearance);
         saveButton=action(appearance,R.string.lumen_text_048,this::saveAppearance,true);
         LinearLayout privacy=card(body,R.string.lumen_local_privacy);
         trash=toggle(privacy,R.string.lumen_local_trash,LocalPreferences.prefs(this).getBoolean("public_trash_enabled",true));

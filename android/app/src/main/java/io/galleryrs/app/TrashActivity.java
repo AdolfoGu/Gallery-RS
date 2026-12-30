@@ -32,7 +32,9 @@ public final class TrashActivity extends Activity{
     private TextView trashSettingDetail;
     private boolean syncingTrashSwitch;
     private TextView status,empty,selectionTitle;
-    private ImageButton restore,delete,all,more;
+    private ImageButton all,more;
+    private TextView restore,delete;
+    private LinearLayout selectionActions;
     private TrashGrid grid;
     private BaseAdapter adapter;
     private boolean light,foreground,loading,pendingConsent,observerRegistered;
@@ -76,8 +78,16 @@ public final class TrashActivity extends Activity{
         selectionBar=bar();selectionBar.setBackgroundColor(PANEL);addIcon(selectionBar,icon(R.drawable.ic_lumen_close,tr(R.string.lumen_text_018),this::clearSelection));
         selectionTitle=text("",18,FG);selectionTitle.setSingleLine(true);selectionTitle.setEllipsize(TextUtils.TruncateAt.END);selectionBar.addView(selectionTitle,new LinearLayout.LayoutParams(0,-2,1));
         all=icon(R.drawable.ic_lumen_select_all,tr(R.string.lumen_text_019),this::selectAll);addIcon(selectionBar,all);
-        restore=icon(R.drawable.ic_lumen_restore,tr(R.string.lumen_text_026),()->confirm(snapshot(),false,false));addIcon(selectionBar,restore);
-        delete=icon(R.drawable.ic_lumen_delete,tr(R.string.lumen_text_040),()->confirm(snapshot(),true,false));addIcon(selectionBar,delete);
+        selectionActions=new LinearLayout(this);
+        selectionActions.setPadding(dp(10),dp(6),dp(10),dp(6));
+        selectionActions.setBackgroundColor(PANEL);
+        selectionActions.setVisibility(View.GONE);
+        restore=LumenUi.pill(this,tr(R.string.lumen_text_026),()->confirm(snapshot(),false,false),lumen,false);
+        restore.setTextColor(ACCENT);
+        delete=LumenUi.pill(this,tr(R.string.lumen_text_040),()->confirm(snapshot(),true,false),lumen,false);
+        delete.setTextColor(lumen.destructive());
+        selectionActions.addView(restore,new LinearLayout.LayoutParams(0,-2,1));
+        selectionActions.addView(delete,new LinearLayout.LayoutParams(0,-2,1));
         root.addView(selectionBar,new LinearLayout.LayoutParams(-1,dp(LumenPalette.BAR)));
         trashSettings=new LinearLayout(this);trashSettings.setOrientation(LinearLayout.VERTICAL);trashSettings.setPadding(dp(14),dp(6),dp(14),dp(10));trashSettings.setBackground(LumenUi.shape(this,PANEL,16,lumen.outline));
         trashSwitch=new Switch(this);trashSwitch.setText(tr(R.string.lumen_text_200));trashSwitch.setTextColor(FG);trashSwitch.setTextSize(16);trashSwitch.setMinHeight(dp(48));trashSwitch.setSaveEnabled(false);
@@ -90,6 +100,7 @@ public final class TrashActivity extends Activity{
         syncTrashSetting();
         status=text(tr(R.string.lumen_text_202),13,SECONDARY);status.setPadding(dp(12),dp(8),dp(12),dp(8));root.addView(status);
         FrameLayout body=new FrameLayout(this);root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
+        root.addView(selectionActions,new LinearLayout.LayoutParams(-1,-2));
         grid=new TrashGrid();grid.setNumColumns(GridView.AUTO_FIT);grid.setColumnWidth(dp(120));grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);grid.setHorizontalSpacing(dp(3));grid.setVerticalSpacing(dp(8));grid.setPadding(dp(4),0,dp(4),dp(4));grid.setClipToPadding(false);grid.setSaveEnabled(false);
         adapter=new TrashAdapter();grid.setAdapter(adapter);grid.setRecyclerListener(this::clearImages);
         grid.setOnItemClickListener((p,v,pos,id)->{if(!ready()||pos>=entries.size())return;TrashStore.Entry e=entries.get(pos);if(!selected.isEmpty())toggle(e);else details(e);});
@@ -173,7 +184,7 @@ public final class TrashActivity extends Activity{
     private void menu(){
         if(!foreground||pendingConsent)return;
         PopupMenu p=new PopupMenu(this,more);p.getMenu().add(0,1,0,tr(R.string.lumen_text_078)).setEnabled(!loading);
-        p.getMenu().add(0,2,1,"Vaciar papelera visible").setEnabled(ready()&&!entries.isEmpty());
+        p.getMenu().add(0,2,1,tr(R.string.experience_empty_trash)).setEnabled(ready()&&!entries.isEmpty());
         p.setOnMenuItemClickListener(item->{if(item.getItemId()==1)refresh();else if(ready())confirm(new ArrayList<>(entries),true,true);return true;});p.show();
     }
     private String expires(TrashStore.Entry e){
@@ -194,7 +205,7 @@ public final class TrashActivity extends Activity{
         int limit=emptyAll?TrashStore.MAX_EMPTY:TrashStore.MAX_BATCH;
         if(list.size()>limit){Toast.makeText(this,"Selecciona hasta "+limit+" archivos por solicitud. No se modificó ninguno.",Toast.LENGTH_LONG).show();return;}
         final int token=generation;final String expected=scope;
-        String title=emptyAll?"Vaciar papelera visible":permanent?tr(R.string.lumen_text_040):tr(R.string.lumen_text_043);
+        String title=emptyAll?tr(R.string.experience_empty_trash):permanent?tr(R.string.lumen_text_040):tr(R.string.lumen_text_043);
         String detail=permanent?"Se eliminarán definitivamente "+list.size()+" archivos accesibles. No se podrán restaurar desde Gallery RS.":"Android intentará devolver "+list.size()+" archivos a su ubicación original.";
         if(emptyAll)detail+=" Solo incluye los archivos que se muestran y a los que tienes acceso.";
         showDialog(new AlertDialog.Builder(this).setTitle(title).setMessage(detail).setNegativeButton(tr(R.string.lumen_text_044),null)
@@ -241,7 +252,8 @@ public final class TrashActivity extends Activity{
     private void updateSelection(){
         boolean selecting=!selected.isEmpty(),enabled=ready()&&selecting;
         normalBar.setVisibility(selecting?View.GONE:View.VISIBLE);selectionBar.setVisibility(selecting?View.VISIBLE:View.GONE);selectionTitle.setText(selected.size()+tr(R.string.lumen_text_131));
-        for(ImageButton b:new ImageButton[]{restore,delete,all}){b.setEnabled(enabled);b.setAlpha(enabled?1f:0.4f);}
+        selectionActions.setVisibility(selecting?View.VISIBLE:View.GONE);
+        for(View b:new View[]{restore,delete,all}){b.setEnabled(enabled);b.setAlpha(enabled?1f:0.4f);}
         all.setColorFilter(selecting&&selected.size()==entries.size()?ACCENT:FG);
         syncTrashSetting();
         if(grid!=null)for(int i=0;i<grid.getChildCount();i++)for(View v:tiles(grid.getChildAt(i)))if(v instanceof FrameLayout&&v.getTag() instanceof String)decorate((FrameLayout)v,(String)v.getTag());
@@ -271,8 +283,8 @@ public final class TrashActivity extends Activity{
                 image=new ImageView(TrashActivity.this);image.setScaleType(ImageView.ScaleType.CENTER_CROP);tile.addView(image,new FrameLayout.LayoutParams(-1,-1));
                 badge=text("▶",13,Color.WHITE);badge.setGravity(Gravity.CENTER);badge.setBackground(rounded(0xaa000000,8));FrameLayout.LayoutParams bp=new FrameLayout.LayoutParams(dp(28),dp(22),Gravity.BOTTOM|Gravity.END);bp.setMargins(0,0,dp(4),dp(4));tile.addView(badge,bp);
                 TextView mark=text("",16,Color.WHITE);mark.setTag("trash_mark");mark.setGravity(Gravity.CENTER);mark.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);FrameLayout.LayoutParams mp=new FrameLayout.LayoutParams(dp(26),dp(26),Gravity.TOP|Gravity.END);mp.setMargins(0,dp(4),dp(4),0);tile.addView(mark,mp);
-                cell.addView(tile,new LinearLayout.LayoutParams(-1,-2));name=text("",12,FG);name.setSingleLine(true);name.setEllipsize(TextUtils.TruncateAt.END);name.setPadding(dp(4),dp(3),dp(4),0);cell.addView(name);
-                date=text("",11,SECONDARY);date.setSingleLine(true);date.setEllipsize(TextUtils.TruncateAt.END);date.setPadding(dp(4),0,dp(4),dp(4));cell.addView(date);cell.setLayoutParams(new AbsListView.LayoutParams(-1,-2));
+                cell.addView(tile,new LinearLayout.LayoutParams(-1,-2));name=text("",14,FG);name.setSingleLine(true);name.setEllipsize(TextUtils.TruncateAt.END);name.setPadding(dp(4),dp(3),dp(4),0);cell.addView(name);
+                date=text("",13,SECONDARY);date.setMaxLines(2);date.setEllipsize(TextUtils.TruncateAt.END);date.setPadding(dp(4),0,dp(4),dp(4));cell.addView(date);cell.setLayoutParams(new AbsListView.LayoutParams(-1,-2));
             }else{cell=(LinearLayout)recycled;tile=(FrameLayout)cell.getChildAt(0);image=(ImageView)tile.getChildAt(0);badge=(TextView)tile.getChildAt(1);name=(TextView)cell.getChildAt(1);date=(TextView)cell.getChildAt(2);}
             TrashStore.Entry e=entries.get(pos);cancelThumb(image);
             name.setText(e.name);date.setText(expires(e));boolean video=e.mime.startsWith("video/");badge.setVisibility(video?View.VISIBLE:View.GONE);tile.setContentDescription(e.name+", "+expires(e));

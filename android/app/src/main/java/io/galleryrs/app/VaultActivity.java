@@ -175,7 +175,7 @@ public final class VaultActivity extends Activity {
         e.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_VARIATION_PASSWORD);
         e.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(12)});
         e.setSingleLine(true);e.setSaveEnabled(false);e.setLongClickable(false);e.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
-        e.setTextSize(19);e.setGravity(Gravity.CENTER);e.setPadding(dp(12),dp(12),dp(12),dp(12));e.setMinHeight(dp(56));e.setBackground(shape(background,14,outline));
+        e.setTextSize(19);e.setLetterSpacing(.06f);e.setGravity(Gravity.CENTER);e.setPadding(dp(12),dp(12),dp(12),dp(12));e.setMinHeight(dp(56));e.setBackground(shape(background,14,outline));
         return e;
     }
     private void hideKeyboard(){
@@ -220,7 +220,7 @@ public final class VaultActivity extends Activity {
         page("");
         LinearLayout top=new LinearLayout(this);top.setGravity(Gravity.CENTER_VERTICAL);
         top.addView(glyph(R.drawable.ic_lumen_back,tr(R.string.lumen_text_015),this::finish,false),new LinearLayout.LayoutParams(dp(48),dp(48)));
-        top.addView(label("LUMEN  /  PRIVADO",12,mutedColor,true),new LinearLayout.LayoutParams(0,-2,1));root.addView(top);
+        top.addView(label(tr(R.string.experience_private),12,mutedColor,true),new LinearLayout.LayoutParams(0,-2,1));root.addView(top);
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setVerticalScrollBarEnabled(false);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         FrameLayout center=new FrameLayout(this);scroll.addView(center,new FrameLayout.LayoutParams(-1,-2));
         LinearLayout column=vertical();column.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -229,32 +229,32 @@ public final class VaultActivity extends Activity {
         int extra=Math.max(0,(getResources().getDisplayMetrics().widthPixels-dp(452))/2);
         column.setPadding(extra,0,extra,0);
         ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.ic_lumen_vault);mark.setColorFilter(accent);mark.setPadding(dp(20),dp(20),dp(20),dp(20));mark.setBackground(shape(surface,28,outline));mark.setContentDescription(tr(R.string.lumen_text_080));column.addView(mark,new LinearLayout.LayoutParams(dp(80),dp(80)));
-        TextView headline=label(tr(R.string.lumen_text_080),28,foregroundColor,true);headline.setGravity(Gravity.CENTER);addSpaced(column,headline,18);
+        TextView headline=label(tr(R.string.lumen_text_080),28,foregroundColor,true);headline.setAccessibilityHeading(true);headline.setGravity(Gravity.CENTER);addSpaced(column,headline,18);
         TextView subtitle=label(tr(R.string.lumen_text_170),14,mutedColor,false);subtitle.setGravity(Gravity.CENTER);addSpaced(column,subtitle,8);
         LinearLayout card=vertical();card.setPadding(dp(20),dp(20),dp(20),dp(20));card.setBackground(shape(surface,22,outline));addSpaced(column,card,24);
         boolean create=!store.configured();
         if(create&&store.hasRecords()){card.addView(label(tr(R.string.lumen_text_195),15,foregroundColor,false));addSpaced(card,button(tr(R.string.lumen_text_017),this::finish),16);return;}
-        card.addView(label(create?"Configura tu acceso":"Desbloquea tu espacio",19,foregroundColor,true));
+        card.addView(label(create?tr(R.string.experience_setup):tr(R.string.experience_unlock),19,foregroundColor,true));
         addSpaced(card,label(create?tr(R.string.lumen_text_174):tr(R.string.lumen_text_175),13,mutedColor,false),6);
-        EditText pin=pinField(create?"Nuevo PIN":tr(R.string.lumen_text_171));addSpaced(card,pin,18);
-        EditText repeat=create?pinField("Repite el PIN"):null;if(repeat!=null)addSpaced(card,repeat,10);
+        EditText pin=pinField(create?tr(R.string.experience_new_pin):tr(R.string.lumen_text_171));addSpaced(card,pin,18);
+        EditText repeat=create?pinField(tr(R.string.experience_repeat_pin)):null;if(repeat!=null)addSpaced(card,repeat,10);
         authStatusLabel=label("",13,mutedColor,false);authStatusLabel.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);authStatusLabel.setVisibility(View.GONE);addSpaced(card,authStatusLabel,10);
         Button submit=action(create?tr(R.string.lumen_text_172):tr(R.string.lumen_text_173),()->{},true);
         Runnable unlock=()->{
             if(busy||authenticating||!resumed)return;
             autoUnlockPending=false;
-            if(!create&&store.waitMillis()>0){authFeedback("Espera "+((store.waitMillis()+999)/1000)+" segundos antes de volver a intentar.",true);return;}
+            if(!create&&store.waitMillis()>0){authFeedback(getString(R.string.experience_retry,(store.waitMillis()+999)/1000),true);return;}
             char[] value=pin.getText().toString().toCharArray();char[] confirmation=repeat==null?null:repeat.getText().toString().toCharArray();
             pin.setText("");if(repeat!=null)repeat.setText("");
             boolean valid=VaultStore.validPin(value)&&(confirmation==null||Arrays.equals(value,confirmation));
             if(confirmation!=null)Arrays.fill(confirmation,'\0');
             if(!valid){Arrays.fill(value,'\0');authFeedback(tr(R.string.lumen_text_196),true);return;}
-            hideKeyboard();busy=true;submit.setEnabled(false);submit.setAlpha(.65f);authFeedback("Verificando acceso…",false);final int token=epoch;
+            hideKeyboard();busy=true;submit.setEnabled(false);submit.setAlpha(.65f);authFeedback(tr(R.string.experience_verify),false);final int token=epoch;
             worker.submit(()->{
                 byte[] unlocked=null;try{unlocked=create?store.setup(value):store.unlock(value);}catch(Exception ignored){}finally{Arrays.fill(value,'\0');}
                 byte[] result=unlocked;
                 ui.post(()->{if(token!=epoch||!resumed){VaultStore.wipe(result);return;}busy=false;submit.setEnabled(true);submit.setAlpha(1f);
-                    if(result==null){long wait=store.waitMillis();authFeedback(wait>0?"Demasiados intentos. Espera "+((wait+999)/1000)+" segundos.":"PIN incorrecto o acceso no disponible.",true);}
+                    if(result==null){long wait=store.waitMillis();authFeedback(wait>0?getString(R.string.experience_attempts,(wait+999)/1000):tr(R.string.experience_denied),true);}
                     else acceptKey(result);});
             });
         };
@@ -262,11 +262,11 @@ public final class VaultActivity extends Activity {
         pin.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);pin.setOnEditorActionListener((w,id,event)->{if(id==android.view.inputmethod.EditorInfo.IME_ACTION_DONE){if(repeat!=null)repeat.requestFocus();else unlock.run();return true;}return false;});
         if(repeat!=null){repeat.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);repeat.setOnEditorActionListener((w,id,event)->{if(id==android.view.inputmethod.EditorInfo.IME_ACTION_DONE){unlock.run();return true;}return false;});}
         if(!create&&store.bioConfigured()&&phoneAvailable()){
-            TextView alternative=label("OTRAS FORMAS DE ACCESO",11,mutedColor,true);alternative.setGravity(Gravity.CENTER);addSpaced(card,alternative,20);
+            TextView alternative=label(tr(R.string.experience_alternative),13,mutedColor,true);alternative.setGravity(Gravity.CENTER);addSpaced(card,alternative,20);
             if(fingerprintAvailable()){Button finger=action(tr(R.string.lumen_compat_fingerprint),()->{hideKeyboard();authenticate(false,true);},false);addSpaced(card,finger,10);}
             if(credentialAvailable())addSpaced(card,action(tr(R.string.lumen_text_176),()->{hideKeyboard();authenticate(false,false);},false),8);
         }
-        TextView foot=label(create?tr(R.string.lumen_text_192):tr(R.string.lumen_text_193),12,mutedColor,false);foot.setGravity(Gravity.CENTER);addSpaced(column,foot,20);
+        TextView foot=label(create?tr(R.string.lumen_text_192):tr(R.string.lumen_text_193),14,mutedColor,false);foot.setGravity(Gravity.CENTER);addSpaced(column,foot,20);
         if(resumed)animateEntrance(card);
     }
     private Button basicButton(String title,Runnable run){
@@ -283,13 +283,13 @@ public final class VaultActivity extends Activity {
         authStatusLabel=text("",13);authStatusLabel.setVisibility(View.GONE);root.addView(authStatusLabel);
         boolean create=!store.configured();
         if(create&&store.hasRecords()){root.addView(text(tr(R.string.lumen_text_195),15));root.addView(basicButton(tr(R.string.lumen_text_017),this::finish));return;}
-        if(create)root.addView(text("Crea un PIN de 6 a 12 dígitos. Si pierdes el PIN y el acceso del teléfono, no podremos recuperar las copias. Desinstalar o borrar datos elimina la bóveda.",14));
-        EditText pin=basicPinField(create?"Nuevo PIN":tr(R.string.lumen_text_171));root.addView(pin);
-        EditText repeat=create?basicPinField("Repite el PIN"):null;if(repeat!=null)root.addView(repeat);
+        if(create)root.addView(text(tr(R.string.experience_warning),14));
+        EditText pin=basicPinField(create?tr(R.string.experience_new_pin):tr(R.string.lumen_text_171));root.addView(pin);
+        EditText repeat=create?basicPinField(tr(R.string.experience_repeat_pin)):null;if(repeat!=null)root.addView(repeat);
         root.addView(basicButton(create?tr(R.string.lumen_text_172):tr(R.string.lumen_text_173),()->{
             if(busy||authenticating||!resumed)return;
             autoUnlockPending=false;
-            if(!create&&store.waitMillis()>0){notice("Espera "+((store.waitMillis()+999)/1000)+" segundos antes de volver a intentar.");return;}
+            if(!create&&store.waitMillis()>0){notice(getString(R.string.experience_retry,(store.waitMillis()+999)/1000));return;}
             char[] value=pin.getText().toString().toCharArray();char[] confirmation=repeat==null?null:repeat.getText().toString().toCharArray();
             pin.setText("");if(repeat!=null)repeat.setText("");
             boolean valid=VaultStore.validPin(value)&&(confirmation==null||Arrays.equals(value,confirmation));
@@ -299,7 +299,7 @@ public final class VaultActivity extends Activity {
             worker.submit(()->{
                 byte[] unlocked=null;try{unlocked=create?store.setup(value):store.unlock(value);}catch(Exception ignored){}finally{Arrays.fill(value,'\0');}
                 byte[] result=unlocked;
-                ui.post(()->{if(token!=epoch||!resumed){VaultStore.wipe(result);return;}busy=false;if(result==null)notice("PIN incorrecto o acceso no disponible.");else acceptKey(result);});
+                ui.post(()->{if(token!=epoch||!resumed){VaultStore.wipe(result);return;}busy=false;if(result==null)notice(tr(R.string.experience_denied));else acceptKey(result);});
             });
         }));
         if(!create&&store.bioConfigured()){
@@ -439,7 +439,7 @@ public final class VaultActivity extends Activity {
         root.addView(bar,new LinearLayout.LayoutParams(-1,dp(LumenPalette.BAR)));privateNormalBar=bar;
         privateSelectionBar=new LinearLayout(this);privateSelectionBar.setGravity(Gravity.CENTER_VERTICAL);privateSelectionBar.setBackgroundColor(surface);privateSelectionBar.setPadding(dp(4),0,dp(4),0);
         privateSelectionBar.addView(glyph(R.drawable.ic_lumen_close,tr(R.string.lumen_text_018),this::clearPrivateSelection,false),new LinearLayout.LayoutParams(dp(48),dp(48)));
-        privateSelectionTitle=label("0 seleccionados",18,foregroundColor,true);privateSelectionTitle.setSingleLine(true);privateSelectionTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);privateSelectionBar.addView(privateSelectionTitle,new LinearLayout.LayoutParams(0,-2,1));
+        privateSelectionTitle=label("0"+tr(R.string.lumen_text_131),18,foregroundColor,true);privateSelectionTitle.setSingleLine(true);privateSelectionTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);privateSelectionBar.addView(privateSelectionTitle,new LinearLayout.LayoutParams(0,-2,1));
         privateSelectAll=glyph(R.drawable.ic_lumen_select_all,tr(R.string.lumen_text_019),this::selectAllPrivate,false);privateSelectionBar.addView(privateSelectAll,new LinearLayout.LayoutParams(dp(48),dp(48)));
         privateSelectionDelete=glyph(R.drawable.ic_lumen_delete,tr(R.string.lumen_text_025),()->askPrivateDelete(selectedPrivate()),false);
         privateSelectionDelete.setEnabled(false);privateSelectionDelete.setAlpha(0.4f);
