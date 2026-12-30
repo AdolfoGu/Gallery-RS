@@ -5,6 +5,7 @@ bash -n android/toolchain/compilar.sh
 python3 -m py_compile scripts/verify_apk.py
 python3 -m unittest discover -s scripts -p 'test_verify_apk.py'
 python3 -m unittest discover -s scripts -p 'test_rc8_evidence.py'
+python3 -m unittest discover -s scripts -p 'test_performance_ab_report.py'
 mkdir -p /tmp/gallery-java-tests
 javac -d /tmp/gallery-java-tests android/app/src/main/java/io/galleryrs/app/MediaIdentity.java scripts/tests/MediaIdentityTest.java android/app/src/main/java/io/galleryrs/app/LumenMosaic.java scripts/tests/LumenMosaicTest.java
 java -cp /tmp/gallery-java-tests io.galleryrs.app.MediaIdentityTest
@@ -54,6 +55,8 @@ java -cp /tmp/gallery-java-tests io.galleryrs.app.LocalPreferenceRulesTest
   # Reproducible host-side measurements, not Android device benchmarks.
   cargo test --release --locked performance_baseline -- --ignored --nocapture --test-threads=1 | tee /output/PERFORMANCE-RAW.txt
   python3 /work/scripts/performance_report.py /output/PERFORMANCE-RAW.txt /output/PERFORMANCE.csv
+  cargo test --release --locked performance_paired -- --ignored --nocapture --test-threads=1 | tee /output/PERFORMANCE-AB-RAW.txt
+  python3 /work/scripts/performance_ab_report.py /output/PERFORMANCE-AB-RAW.txt /output/PERFORMANCE-AB.csv
   cargo ndk -t arm64-v8a -t armeabi-v7a --platform 29 -o /work/android/app/src/main/jniLibs build --release --locked
   cargo metadata --locked --format-version 1 > /tmp/gallery-cargo-metadata.json
 )
