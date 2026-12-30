@@ -55,6 +55,9 @@ public final class VaultActivity extends Activity {
     private static final int REMOVE_ORIGINALS=92;
     private ArrayList<VaultStore.Entry> visibleEntries=new ArrayList<>();
     private ZoomPhotoView privateZoom;
+    private Runnable privatePreviewCleanup;
+    private java.util.function.Predicate<VaultStore.Entry> privatePhotoDelete;
+    private final Runnable retryPrivateThumbs=this::pumpPrivateThumbs;
     private static final int THUMB_SIZE=384, THUMB_WORKERS=2;
     private final ThreadPoolExecutor thumbnailWorker=new ThreadPoolExecutor(THUMB_WORKERS,THUMB_WORKERS,0,TimeUnit.SECONDS,new ArrayBlockingQueue<>(THUMB_WORKERS),new ThreadPoolExecutor.AbortPolicy());
     private final android.util.LruCache<String,Bitmap> privateThumbs=new android.util.LruCache<String,Bitmap>((int)Math.max(8L*1024*1024,Math.min(48L*1024*1024,Runtime.getRuntime().maxMemory()/8))){@Override protected int sizeOf(String k,Bitmap b){return b.getAllocationByteCount();}};
@@ -315,6 +318,8 @@ public final class VaultActivity extends Activity {
     }
     private void notice(String message){if(resumed&&!isFinishing())Toast.makeText(this,message,Toast.LENGTH_LONG).show();}
     private void closePreview(){
+        privatePhotoDelete=null;
+        if(privatePreviewCleanup!=null){Runnable cleanup=privatePreviewCleanup;privatePreviewCleanup=null;cleanup.run();}
         if(privateZoom!=null){privateZoom.clearPhoto();privateZoom=null;}
         if(playerView!=null){playerView.setPlayer(null);playerView=null;}
         if(player!=null){player.release();player=null;}
@@ -533,7 +538,9 @@ public final class VaultActivity extends Activity {
         privateGrid.setSelectionFromTop(0,0);
     }
     @SuppressWarnings("unchecked")
-    private void refreshPrivateGrid(){
+    private void refreshPrivateGrid(){refreshPrivateGrid(-1);}
+    @SuppressWarnings("unchecked")
+    private void refreshPrivateGrid(int anchor){
         if(!privateAuthorized()||privateGrid==null||!(privateGrid.getTag() instanceof List))return;
         clearPrivateSelection();privateGrid.cancelMotion();cancelPrivateThumbs();
         ArrayList<VaultStore.Entry> entries=new ArrayList<>();
@@ -545,7 +552,7 @@ public final class VaultActivity extends Activity {
         if("name".equals(privateSort))entries.sort(names);
         else{Comparator<VaultStore.Entry> date=Comparator.comparingLong(e->e.addedAt);if("newest".equals(privateSort))date=date.reversed();entries.sort(date.thenComparing(names));}
         visibleEntries=entries;updateFilters();gridStatus.setText(entries.size()+(entries.size()==1?tr(R.string.lumen_text_130):tr(R.string.lumen_text_128))+tr(R.string.lumen_text_185));
-        rebuildPrivateRows(-1,Float.NaN);
+        rebuildPrivateRows(anchor<0?-1:Math.min(anchor,entries.size()-1),Float.NaN);
         if(entries.isEmpty()){showEmpty(query.trim().isEmpty()&&"Todo".equals(filter)?tr(R.string.lumen_text_186):tr(R.string.lumen_text_119),query.trim().isEmpty()&&"Todo".equals(filter)?tr(R.string.lumen_text_187):tr(R.string.lumen_text_188));return;}
         emptyState.setVisibility(View.GONE);privateGrid.setVisibility(View.VISIBLE);
     }
@@ -593,7 +600,7 @@ public final class VaultActivity extends Activity {
         job.targets.clear();
     }
     private void cancelPrivateThumbs(){
-        ui.removeCallbacks(prefetchThumbs);
+        ui.removeCallbacks(prefetchThumbs);ui.removeCallbacks(retryPrivateThumbs);
         for(PrivateThumbJob job:new ArrayList<>(thumbJobs.values()))cancelThumbJob(job);
         thumbJobs.clear();thumbTargets.clear();
         // Running requests finish naturally; do not reset the worker count or queue.
@@ -630,7 +637,7 @@ public final class VaultActivity extends Activity {
             if(chosen==null)return;
             chosen.started=true;runningThumbs++;
             try{thumbnailWorker.execute(chosen);}
-            catch(RejectedExecutionException e){runningThumbs--;chosen.started=false;return;}
+            catch(RejectedExecutionException e){runningThumbs--;chosen.started=false;ui.removeCallbacks(retryPrivateThumbs);if(privateAuthorized()&&!thumbnailWorker.isShutdown())ui.postDelayed(retryPrivateThumbs,80);return;}
         }
     }
     private final class PrivateThumbJob implements Runnable{
@@ -694,7 +701,7 @@ public final class VaultActivity extends Activity {
                 thumbTargets.remove(image);
                 if(result!=null&&job.entry.id.equals(image.getTag())){image.setImageBitmap(result);target.getValue().setVisibility(View.GONE);}
             }
-        }
+        }else if(result!=null&&!result.isRecycled())result.recycle();
         job.targets.clear();pumpPrivateThumbs();
     }
     @Override public void onTrimMemory(int level){
@@ -1062,6 +1069,7 @@ public final class VaultActivity extends Activity {
     }
     private void runPrivateBatch(ArrayList<VaultStore.Entry> list,String path,boolean move){
         if(!privateBatchAvailable(list)||(path!=null&&!compatibleRecovery(list,path)))return;
+        if(path==null&&list.size()==1&&privatePhotoDelete!=null&&privatePhotoDelete.test(list.get(0)))return;
         closePreview();clearPrivateSelection();busy=true;final int token=epoch;byte[] session=key.clone();final boolean deleting=path==null;
         String verb=deleting?"Eliminando":move?"Moviendo":"Copiando";
         transferScreen(verb+tr(R.string.lumen_text_128),deleting?"Eliminación definitiva de la selección confirmada.":"Cada archivo se verifica antes de retirar su copia privada.");
