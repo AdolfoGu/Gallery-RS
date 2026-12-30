@@ -95,7 +95,7 @@ public final class LumenExportService extends Service {
                         try{MediaFileOps.verifySnapshot(getContentResolver(),job.identity);}
                         catch(Exception denied){job.cancel();}
                     }
-                    if(!job.cancelled.get()){
+                    if(!job.cancelled.get()&&job.progress!=p){
                         job.progress=p;
                         ui.post(()->updateNotice(job,false));
                     }
