@@ -332,6 +332,13 @@ struct CachedIdentity<'a>{
     // Retain validation of the other required Media fields.
     #[serde(rename="album",borrow)] _album:std::borrow::Cow<'a,str>,
     #[serde(rename="modified")] _modified:i64,
+    // Preserve the previous typed JSON contract while borrowing unused text.
+    #[serde(default,rename="album_id",borrow)] _album_id:std::borrow::Cow<'a,str>,
+    #[serde(default,rename="taken")] _taken:i64,
+    #[serde(default,rename="month",borrow)] _month:std::borrow::Cow<'a,str>,
+    #[serde(default,rename="relative_path",borrow)] _relative_path:std::borrow::Cow<'a,str>,
+    #[serde(default="unknown_value",rename="size")] _size:i64,
+    #[serde(default="unknown_value",rename="added")] _added:i64,
 }
 #[derive(Deserialize)]
 struct LiveIdentity<'a>{
@@ -869,6 +876,9 @@ mod tests {
         let duplicate=serde_json::json!([{"uri":rows[0].uri,"generation":1},{"uri":rows[0].uri,"generation":2}]).to_string();
         assert!(reconcile_json(&duplicate,&cached).is_err());
         assert!(reconcile_json("[]",&serde_json::to_string(&vec![rows[0].clone(),rows[0].clone()]).unwrap()).is_err());
+        let mut malformed=serde_json::to_value(&rows[..1]).unwrap();
+        malformed[0]["size"]=serde_json::json!("not an integer");
+        assert!(reconcile_json("[]",&malformed.to_string()).is_err());
     }
     #[test]
     #[ignore]
