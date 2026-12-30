@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lumen_rc7_previous">Fotografía anterior</string>
+    <string name="lumen_rc7_next">Fotografía siguiente</string>
+    <string name="lumen_rc7_zoom_in">Acercar imagen</string>
+    <string name="lumen_rc7_zoom_out">Alejar imagen</string>
+    <string name="lumen_rc7_zoom_reset">Restablecer zoom</string>
+    <string name="lumen_rc7_zoom_state">Zoom: %1$d%%</string>
+    <string name="lumen_rc7_trash_changed">Cambió la configuración de la papelera. Confirma la eliminación nuevamente.</string>
+    <string name="lumen_rc7_delete_failed">No se pudo solicitar la eliminación a Android.</string>
+    <string name="lumen_rc7_limit">Selecciona hasta %1$d archivos por solicitud. No se modificó ninguno.</string>
+    <string name="lumen_rc7_trash_delete">Se eliminarán definitivamente %1$d archivos accesibles. No se podrán restaurar desde Gallery RS.</string>
+    <string name="lumen_rc7_restore">Android intentará devolver %1$d archivos a su ubicación original.</string>
+    <string name="lumen_rc7_consent_failed">No se pudo abrir la autorización de Android.</string>
+    <string name="lumen_rc7_pending">Archivos pendientes: %1$d</string>
+    <string name="lumen_rc7_save_copy">Guardar copia</string>
+    <string name="lumen_rc7_vault_failed">No se pudo abrir el mosaico. Tus archivos se conservan.</string>
+    <plurals name="lumen_rc7_direct_delete">
+        <item quantity="one">La papelera está desactivada. Se eliminará definitivamente %1$d archivo sin pasar por la papelera. No se podrá restaurar desde Gallery RS.</item>
+        <item quantity="other">La papelera está desactivada. Se eliminarán definitivamente %1$d archivos sin pasar por la papelera. No se podrán restaurar desde Gallery RS.</item>
+    </plurals>
+</resources>
