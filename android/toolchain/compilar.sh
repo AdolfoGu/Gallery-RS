@@ -44,6 +44,8 @@ java -cp /tmp/gallery-java-tests io.galleryrs.app.LocalPreferenceRulesTest
   cargo ndk -t arm64-v8a -t armeabi-v7a --platform 29 -o /work/android/app/src/main/jniLibs build --release --locked
   cargo metadata --locked --format-version 1 > /tmp/gallery-cargo-metadata.json
 )
+python3 scripts/prepare_super_resolution.py
+# The model is private-development only; do not publish this APK.
 gradle -p android --no-daemon :app:assembleDebug :app:lintDebug :app:galleryDependencyInventory
 python3 -m unittest discover -s scripts -p 'test_dependency_audit.py'
 python3 scripts/dependency_audit.py /tmp/gallery-cargo-metadata.json /output/GRADLE-INVENTORY.json /output
