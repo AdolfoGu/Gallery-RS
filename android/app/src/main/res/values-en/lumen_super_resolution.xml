@@ -14,8 +14,11 @@
     <string name="lumen_sr_compare_hint">Pinch and drag to compare the same region.</string>
     <string name="lumen_sr_sample">Center sample: %1$d × %2$d → %3$d × %4$d px. The full copy is processed when saving.</string>
     <string name="lumen_sr_unsupported">Unsupported: ARM64 Android and an opaque image region are required.</string>
-    <string name="lumen_sr_large">Image too large or insufficient memory. Crop the image and try again.</string>
+    <string name="lumen_sr_large">Unable to process the full image: 24 MP and 8192 px per side limit, or insufficient available memory.</string>
     <string name="lumen_sr_error">Neural model failed. No alternative upscaling was applied.</string>
     <string name="lumen_sr_export_note">The copy will have twice the width and height. Local processing may take time; you can cancel it.</string>
     <string name="lumen_sr_progress">Super-resolution: %1$d%%</string>
+    <string name="lumen_sr_preview_memory">Unable to generate the sample due to insufficient memory. Close other apps and try again.</string>
+    <string name="lumen_sr_png_note">PNG recommended: saves in blocks using less memory without losing detail. JPEG supports up to 8 MP input and depends on RAM.</string>
+    <string name="lumen_sr_png_required">Use PNG for this image: retain 2× resolution without allocating the entire output in memory.</string>
 </resources>
