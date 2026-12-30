@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lumen_rc2_all_albums">All (%1$d)</string>
+    <string name="lumen_rc2_pinned">Pinned (%1$d)</string>
+    <string name="lumen_rc2_other">Other (%1$d)</string>
+    <string name="lumen_rc2_jump_month">Jump to month</string>
+    <string name="lumen_rc2_remove_filter">Remove filter: %1$s</string>
+    <string name="lumen_rc2_manage_access">Manage access</string>
+    <string name="lumen_rc2_empty_pinned">No matching pinned albums.</string>
+    <string name="lumen_rc2_empty_other">No other matching albums.</string>
+</resources>
