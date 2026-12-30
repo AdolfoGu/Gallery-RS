@@ -17,6 +17,8 @@ import android.widget.TextView;
 
 /** Shared native controls. No media, permissions, preferences writes or vault state. */
 final class LumenUi {
+    static boolean largeText(Context c){return c.getResources().getConfiguration().fontScale>1.3f;}
+    static boolean touchExploration(Context c){android.view.accessibility.AccessibilityManager m=c.getSystemService(android.view.accessibility.AccessibilityManager.class);return m!=null&&m.isEnabled()&&m.isTouchExplorationEnabled();}
     static int dp(Context c,float n){return Math.round(n*c.getResources().getDisplayMetrics().density);}
     static LumenPalette palette(Context c){
         String mode=c.getSharedPreferences("lumen_ui",Context.MODE_PRIVATE).getString("theme","dark");
@@ -58,6 +60,7 @@ final class LumenUi {
         button.setTextSize(14);
         button.setText(label);
         button.setFocusable(true);
+        button.setAccessibilityDelegate(new android.view.View.AccessibilityDelegate(){@Override public void onInitializeAccessibilityNodeInfo(android.view.View host,android.view.accessibility.AccessibilityNodeInfo info){super.onInitializeAccessibilityNodeInfo(host,info);info.setClassName(android.widget.Button.class.getName());info.setSelected(host.isSelected());}});
         button.setOnClickListener(v->action.run());
         button.setSelected(active);
         button.setTextColor(active?p.accent:p.foreground);
@@ -76,7 +79,7 @@ final class LumenUi {
     }
     static TextView heading(Context c,String value,int color){
         TextView t=new TextView(c);t.setText(value);t.setTextSize(22);t.setLetterSpacing(-0.02f);t.setTextColor(color);
-        t.setMaxLines(2);t.setEllipsize(TextUtils.TruncateAt.END);t.setPaddingRelative(dp(c,4),0,0,0);t.setAccessibilityHeading(true);
+        t.setMaxLines(largeText(c)?4:2);t.setEllipsize(TextUtils.TruncateAt.END);t.setPaddingRelative(dp(c,4),0,0,0);t.setAccessibilityHeading(true);
         t.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));return t;
     }
     static void search(EditText field,int foreground,int secondary,int surface){
@@ -87,10 +90,10 @@ final class LumenUi {
     }
     static TextView navTab(Context c,String label,int icon,Runnable action,LumenPalette p){
         TextView t=new TextView(c);t.setText(label);t.setTextSize(13);t.setGravity(Gravity.CENTER);
-        t.setPaddingRelative(dp(c,4),dp(c,6),dp(c,4),dp(c,6));t.setMinHeight(dp(c,LumenPalette.BAR));t.setMaxLines(3);
+        t.setPaddingRelative(dp(c,4),dp(c,6),dp(c,4),dp(c,6));t.setMinHeight(dp(c,LumenPalette.BAR));t.setMaxLines(largeText(c)?5:3);
         Drawable d=c.getDrawable(icon).mutate();d.setBounds(0,0,dp(c,LumenPalette.NAV_ICON),dp(c,LumenPalette.NAV_ICON));
         t.setCompoundDrawables(null,d,null,null);t.setCompoundDrawablePadding(dp(c,4));
-        t.setClickable(true);t.setFocusable(true);t.setOnClickListener(v->action.run());selectTab(t,false,p);return t;
+        t.setClickable(true);t.setFocusable(true);t.setAccessibilityDelegate(new android.view.View.AccessibilityDelegate(){@Override public void onInitializeAccessibilityNodeInfo(android.view.View host,android.view.accessibility.AccessibilityNodeInfo info){super.onInitializeAccessibilityNodeInfo(host,info);info.setClassName(android.widget.Button.class.getName());info.setSelected(host.isSelected());}});t.setOnClickListener(v->action.run());selectTab(t,false,p);return t;
     }
     static void selectTab(TextView t,boolean active,LumenPalette p){
         int color=active?p.accent:p.secondary;t.setTextColor(color);t.setSelected(active);
