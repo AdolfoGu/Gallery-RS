@@ -12,11 +12,17 @@
     <!-- Media3 declares network state access by default; Gallery RS is strictly local. -->
     <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
-    <uses-permission android:name="android.permission.WAKE_LOCK" tools:node="remove" />
+    <!-- Explicit photo export foreground service; CPU only while the job is active. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROCESSING" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- AndroidX uses this app-private signature permission for non-exported receivers. -->
     <permission android:name="io.galleryrs.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" android:protectionLevel="signature" />
     <uses-permission android:name="io.galleryrs.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
     <application android:label="Gallery RS" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher" android:theme="@style/AppTheme" android:allowBackup="false" android:fullBackupContent="@xml/lumen_backup_rules" android:dataExtractionRules="@xml/lumen_data_extraction_rules" android:supportsRtl="true">
+        <service android:name=".LumenExportService" android:exported="false" android:foregroundServiceType="dataSync|mediaProcessing" android:stopWithTask="false" />
         <activity android:name=".LocalSettingsActivity" android:exported="false" android:theme="@style/AppTheme" />
         <activity android:name=".TrashActivity" android:exported="false" android:theme="@style/AppTheme" />
         <activity android:name=".VaultActivity" android:exported="false" android:excludeFromRecents="true" android:theme="@style/AppTheme" />
