@@ -3,7 +3,6 @@ package io.galleryrs.app;
 import android.app.Activity;
 import android.app.Dialog;
 import android.app.WallpaperManager;
-import android.content.res.ColorStateList;
 import android.graphics.*;
 import android.net.Uri;
 import android.view.*;
@@ -24,10 +23,9 @@ final class LumenWallpaperDialog {
     private final LumenPalette palette;
     private Dialog dialog;
     private Preview preview;
-    private TextView status,zoomLabel,applyButton;
+    private TextView status,applyButton,resetButton;
     private ImageButton back;
-    private SeekBar zoomBar;
-    private final ArrayList<TextView> destinationButtons=new ArrayList<>(),editButtons=new ArrayList<>();
+    private final ArrayList<TextView> destinationButtons=new ArrayList<>();
     private Bitmap bitmap;
     private WallpaperCrop crop;
     private volatile boolean closed;
@@ -55,16 +53,15 @@ final class LumenWallpaperDialog {
     private void setReady(){
         boolean ready=bitmap!=null&&crop!=null&&!applying;
         for(TextView t:destinationButtons){t.setEnabled(ready);t.setAlpha(ready?1f:.45f);}
-        for(TextView t:editButtons){t.setEnabled(ready);t.setAlpha(ready?1f:.45f);}
-        preview.setEnabled(ready);zoomBar.setEnabled(ready);
+        resetButton.setEnabled(ready);resetButton.setAlpha(ready?1f:.45f);
+        preview.setEnabled(ready);
         boolean canApply=ready&&selected>=0;
         applyButton.setEnabled(canApply);applyButton.setAlpha(canApply?1f:.45f);
         back.setEnabled(!applying);dialog.setCancelable(!applying);
     }
     private void refreshCrop(){
         if(crop==null)return;
-        zoomLabel.setText(activity.getString(R.string.lumen_wallpaper_zoom_percent,Math.round(crop.zoom()*100)));
-        zoomBar.setProgress((int)Math.round((crop.zoom()-1)*100));preview.invalidate();
+        preview.invalidate();
     }
     private void select(int target){
         if(applying||crop==null)return;
@@ -75,11 +72,6 @@ final class LumenWallpaperDialog {
             t.setBackground(LumenUi.controlRipple(activity,active?palette.selected:palette.surface,16,active?palette.accent:palette.controlOutline,palette.accent,palette.ripple));
         }
         setReady();
-    }
-    private void nudge(double dx,double dy){if(crop!=null&&!applying){crop.drag(dx,dy);refreshCrop();}}
-    private void addDirection(LinearLayout row,String glyph,int description,double x,double y){
-        TextView t=pill(glyph,()->nudge(x,y));t.setTextSize(20);t.setContentDescription(tr(description));t.setTooltipText(tr(description));
-        editButtons.add(t);row.addView(t,new LinearLayout.LayoutParams(0,-2,1));
     }
     @SuppressWarnings("deprecation")
     void show(Runnable dismissed){
@@ -104,42 +96,28 @@ final class LumenWallpaperDialog {
         LinearLayout previewPanel=column();previewPanel.setGravity(Gravity.CENTER_HORIZONTAL);
         previewPanel.setPadding(dp(8),dp(8),dp(8),dp(8));
         previewPanel.setBackground(LumenUi.shape(activity,palette.surface,24,palette.outline));
+        LinearLayout previewHeader=row();
         TextView previewTitle=text(tr(R.string.lumen_wallpaper_preview),13,palette.secondary);
-        previewTitle.setGravity(Gravity.CENTER);previewPanel.addView(previewTitle,new LinearLayout.LayoutParams(-1,-2));
+        previewHeader.addView(previewTitle,new LinearLayout.LayoutParams(0,-2,1));
+        resetButton=pill(tr(R.string.lumen_wallpaper_reset),()->{if(crop!=null&&!applying){crop.reset();refreshCrop();}});
+        previewHeader.addView(resetButton,new LinearLayout.LayoutParams(-2,-2));
+        previewPanel.addView(previewHeader,new LinearLayout.LayoutParams(-1,-2));
         preview=new Preview(sw/(double)sh);
         preview.setContentDescription(tr(R.string.lumen_wallpaper_gesture_hint));
         previewPanel.addView(preview,new LinearLayout.LayoutParams(-1,0,1));
         if(wide)body.addView(previewPanel,new LinearLayout.LayoutParams(0,-1,1.15f));
-        else body.addView(previewPanel,new LinearLayout.LayoutParams(-1,0,1.45f));
+        else body.addView(previewPanel,new LinearLayout.LayoutParams(-1,0,1f));
         ScrollView scroll=new ScrollView(activity);scroll.setFillViewport(false);scroll.setClipToPadding(false);
         LinearLayout controls=column();controls.setPadding(wide?dp(12):0,dp(8),0,dp(8));
         scroll.addView(controls,new ScrollView.LayoutParams(-1,-2));
         if(wide)body.addView(scroll,new LinearLayout.LayoutParams(0,-1,1f));
-        else body.addView(scroll,new LinearLayout.LayoutParams(-1,0,1f));
-        LinearLayout cropPanel=column();cropPanel.setPadding(dp(12),dp(8),dp(12),dp(8));cropPanel.setBackground(LumenUi.shape(activity,palette.surface,20,palette.outline));
-        controls.addView(cropPanel,new LinearLayout.LayoutParams(-1,-2));
-        LinearLayout cropHeading=row();cropHeading.addView(heading(R.string.lumen_wallpaper_framing),new LinearLayout.LayoutParams(0,-2,1));
-        TextView reset=pill(tr(R.string.lumen_wallpaper_reset),()->{if(crop!=null&&!applying){crop.reset();refreshCrop();}});
-        editButtons.add(reset);cropHeading.addView(reset,new LinearLayout.LayoutParams(-2,-2));cropPanel.addView(cropHeading);
-        TextView hint=text(tr(R.string.lumen_wallpaper_gesture_hint),13,palette.secondary);cropPanel.addView(hint,new LinearLayout.LayoutParams(-1,-2));
-        LinearLayout zoomRow=row();
-        TextView minus=pill("−",()->{if(crop!=null){crop.zoomTo(crop.zoom()-.25,.5,.5);refreshCrop();}});
-        minus.setContentDescription(tr(R.string.lumen_wallpaper_zoom_out));minus.setTooltipText(minus.getContentDescription());editButtons.add(minus);zoomRow.addView(minus,new LinearLayout.LayoutParams(dp(48),-2));
-        zoomBar=new SeekBar(activity);zoomBar.setMax(400);zoomBar.setMinHeight(dp(48));zoomBar.setContentDescription(tr(R.string.lumen_wallpaper_zoom));
-        zoomBar.setProgressTintList(ColorStateList.valueOf(palette.accent));zoomBar.setThumbTintList(ColorStateList.valueOf(palette.accent));
-        zoomRow.addView(zoomBar,new LinearLayout.LayoutParams(0,-2,1));
-        TextView plus=pill("+",()->{if(crop!=null){crop.zoomTo(crop.zoom()+.25,.5,.5);refreshCrop();}});
-        plus.setContentDescription(tr(R.string.lumen_wallpaper_zoom_in));plus.setTooltipText(plus.getContentDescription());editButtons.add(plus);zoomRow.addView(plus,new LinearLayout.LayoutParams(dp(48),-2));cropPanel.addView(zoomRow);
-        zoomLabel=text(activity.getString(R.string.lumen_wallpaper_zoom_percent,100L),13,palette.secondary);zoomLabel.setGravity(Gravity.CENTER);cropPanel.addView(zoomLabel);
-        LinearLayout directions=row();addDirection(directions,"←",R.string.lumen_wallpaper_left,-.05,0);addDirection(directions,"↑",R.string.lumen_wallpaper_up,0,-.05);
-        addDirection(directions,"↓",R.string.lumen_wallpaper_down,0,.05);addDirection(directions,"→",R.string.lumen_wallpaper_right,.05,0);cropPanel.addView(directions);
-        zoomBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
-            public void onStartTrackingTouch(SeekBar b){}
-            public void onStopTrackingTouch(SeekBar b){}
-            public void onProgressChanged(SeekBar b,int progress,boolean fromUser){if(fromUser&&crop!=null&&!applying){crop.zoomTo(1+progress/100.0,.5,.5);refreshCrop();}}
-        });
+        else {
+            android.content.res.Configuration config=activity.getResources().getConfiguration();
+            int controlsHeight=Math.min(220,Math.max(130,Math.round(config.screenHeightDp*(config.fontScale>1.2f?.36f:.24f))));
+            body.addView(scroll,new LinearLayout.LayoutParams(-1,dp(controlsHeight)));
+        }
         LinearLayout targets=column();targets.setPadding(dp(12),dp(10),dp(12),dp(12));targets.setBackground(LumenUi.shape(activity,palette.surface,20,palette.outline));
-        LinearLayout.LayoutParams targetParams=new LinearLayout.LayoutParams(-1,-2);targetParams.bottomMargin=dp(8);controls.addView(targets,0,targetParams);
+        LinearLayout.LayoutParams targetParams=new LinearLayout.LayoutParams(-1,-2);targetParams.bottomMargin=dp(2);controls.addView(targets,0,targetParams);
         targets.addView(heading(R.string.lumen_wallpaper_destination));
         boolean stacked=activity.getResources().getConfiguration().fontScale>1.2f||activity.getResources().getConfiguration().screenWidthDp<360||(wide&&activity.getResources().getConfiguration().screenWidthDp<760);
         LinearLayout options=new LinearLayout(activity);options.setOrientation(stacked?LinearLayout.VERTICAL:LinearLayout.HORIZONTAL);
@@ -205,18 +183,22 @@ final class LumenWallpaperDialog {
         private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
         private final Path clip=new Path();
         private final ScaleGestureDetector scale;
-        private float lastX,lastY;
-        private boolean multi,tracking;
+        private float lastX,lastY,focusX,focusY;
+        private boolean tracking;
+        private int activePointer=-1;
+        private final int[] actionIds={View.generateViewId(),View.generateViewId(),View.generateViewId(),View.generateViewId(),View.generateViewId(),View.generateViewId()};
         Preview(double aspect){
             super(activity);this.aspect=aspect;setFocusable(true);setClickable(true);
             scale=new ScaleGestureDetector(activity,new ScaleGestureDetector.SimpleOnScaleGestureListener(){
-                @Override public boolean onScaleBegin(ScaleGestureDetector d){return crop!=null&&isEnabled();}
+                @Override public boolean onScaleBegin(ScaleGestureDetector d){focusX=d.getFocusX();focusY=d.getFocusY();return crop!=null&&isEnabled();}
                 @Override public boolean onScale(ScaleGestureDetector d){
                     if(crop==null||frame.width()<=0||frame.height()<=0)return false;
-                    crop.zoomTo(crop.zoom()*d.getScaleFactor(),(d.getFocusX()-frame.left)/frame.width(),(d.getFocusY()-frame.top)/frame.height());refreshCrop();return true;
+                    crop.drag((d.getFocusX()-focusX)/frame.width(),(d.getFocusY()-focusY)/frame.height());
+                    crop.zoomTo(crop.zoom()*d.getScaleFactor(),(d.getFocusX()-frame.left)/frame.width(),(d.getFocusY()-frame.top)/frame.height());
+                    focusX=d.getFocusX();focusY=d.getFocusY();refreshCrop();return true;
                 }
             });
-            scale.setQuickScaleEnabled(false);
+            scale.setQuickScaleEnabled(false);scale.setStylusScaleEnabled(false);
         }
         @Override protected void onSizeChanged(int w,int h,int oldw,int oldh){
             float aw=Math.max(1,w-dp(12)),ah=Math.max(1,h-dp(12));
@@ -238,16 +220,52 @@ final class LumenWallpaperDialog {
         @Override public boolean onTouchEvent(MotionEvent e){
             if(!isEnabled()||crop==null||frame.isEmpty())return false;
             int action=e.getActionMasked();
-            if(action==MotionEvent.ACTION_DOWN){tracking=frame.contains(e.getX(),e.getY());multi=false;lastX=e.getX();lastY=e.getY();}
-            if(!tracking)return false;
-            if(e.getPointerCount()>1)multi=true;
-            scale.onTouchEvent(e);
-            if(action==MotionEvent.ACTION_MOVE&&!multi&&!scale.isInProgress()){
-                crop.drag((e.getX()-lastX)/frame.width(),(e.getY()-lastY)/frame.height());refreshCrop();
+            if(action==MotionEvent.ACTION_DOWN){
+                tracking=frame.contains(e.getX(),e.getY());activePointer=e.getPointerId(0);
+                lastX=e.getX();lastY=e.getY();
+                if(tracking)getParent().requestDisallowInterceptTouchEvent(true);
             }
-            lastX=e.getX();lastY=e.getY();
-            if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_CANCEL)tracking=false;
+            if(!tracking)return false;
+            scale.onTouchEvent(e);
+            if(action==MotionEvent.ACTION_POINTER_UP){
+                int lifted=e.getActionIndex();
+                if(e.getPointerCount()==2||e.getPointerId(lifted)==activePointer){
+                    int remaining=lifted==0?1:0;
+                    activePointer=e.getPointerId(remaining);lastX=e.getX(remaining);lastY=e.getY(remaining);
+                }
+            }else if(action==MotionEvent.ACTION_MOVE&&e.getPointerCount()==1&&!scale.isInProgress()){
+                int i=e.findPointerIndex(activePointer);
+                if(i>=0){
+                    crop.drag((e.getX(i)-lastX)/frame.width(),(e.getY(i)-lastY)/frame.height());
+                    lastX=e.getX(i);lastY=e.getY(i);refreshCrop();
+                }
+            }
+            if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_CANCEL){
+                tracking=false;activePointer=-1;getParent().requestDisallowInterceptTouchEvent(false);
+            }
             return true;
+        }
+        // Keep equivalent actions available to TalkBack without visual zoom or direction controls.
+        @Override public void onInitializeAccessibilityNodeInfo(android.view.accessibility.AccessibilityNodeInfo info){
+            super.onInitializeAccessibilityNodeInfo(info);
+            if(!isEnabled()||crop==null)return;
+            int[] labels={R.string.lumen_wallpaper_zoom_in,R.string.lumen_wallpaper_zoom_out,R.string.lumen_wallpaper_left,
+                R.string.lumen_wallpaper_right,R.string.lumen_wallpaper_up,R.string.lumen_wallpaper_down};
+            for(int i=0;i<labels.length;i++)info.addAction(new android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction(actionIds[i],tr(labels[i])));
+        }
+        @Override public boolean performAccessibilityAction(int action,android.os.Bundle args){
+            if(isEnabled()&&crop!=null&&!applying){
+                for(int i=0;i<actionIds.length;i++)if(action==actionIds[i]){
+                    if(i==0)crop.zoomTo(crop.zoom()+.25,.5,.5);
+                    else if(i==1)crop.zoomTo(crop.zoom()-.25,.5,.5);
+                    else if(i==2)crop.drag(-.05,0);
+                    else if(i==3)crop.drag(.05,0);
+                    else if(i==4)crop.drag(0,-.05);
+                    else crop.drag(0,.05);
+                    refreshCrop();return true;
+                }
+            }
+            return super.performAccessibilityAction(action,args);
         }
     }
     private void apply(){
