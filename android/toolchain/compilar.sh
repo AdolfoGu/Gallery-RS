@@ -14,6 +14,8 @@ javac -d /tmp/gallery-java-tests android/app/src/main/java/io/galleryrs/app/Lume
 java -cp /tmp/gallery-java-tests io.galleryrs.app.LumenCustomizationTest
 javac -d /tmp/gallery-java-tests android/app/src/main/java/io/galleryrs/app/LumenLanguage.java scripts/tests/LumenLanguageTest.java
 java -cp /tmp/gallery-java-tests io.galleryrs.app.LumenLanguageTest
+javac -d /tmp/gallery-java-tests android/app/src/main/java/io/galleryrs/app/PhotoTransform.java scripts/tests/PhotoTransformTest.java
+java -cp /tmp/gallery-java-tests io.galleryrs.app.PhotoTransformTest
 (
   cd /work/core
   test -f Cargo.lock || { echo 'Falta core/Cargo.lock versionado' >&2; exit 1; }

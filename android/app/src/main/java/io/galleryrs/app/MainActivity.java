@@ -137,6 +137,8 @@ public final class MainActivity extends Activity {
     private volatile int scanGeneration=0, queryGeneration=0;
     private CancellationSignal scanSignal;
     private Dialog activeViewer;
+    private LumenPhotoEditor activePhotoEditor;
+    private void closePhotoEditor(){if(activePhotoEditor!=null){LumenPhotoEditor editor=activePhotoEditor;activePhotoEditor=null;editor.dismiss();}}
     private String activePhotoUri="",pausedPhotoUri="",restorePhotoUri="";
     private long pausedVideoPosition=0L,restoreVideoPosition=0L;
     private void cancelViewerTask(){if(pendingViewer!=null){pendingViewer.cancel(true);if(pendingViewer instanceof Runnable)viewerWorker.remove((Runnable)pendingViewer);pendingViewer=null;}}
@@ -988,7 +990,7 @@ public final class MainActivity extends Activity {
         pausedPhotoUri=activePhotoUri;pausedVideoPosition=activeViewer instanceof LumenVideoDialog?((LumenVideoDialog)activeViewer).position():0L;
         if(timelineMode()){int first=firstTimelineMedia();if(first>=0)restoreMedia=first;}
         else if(grid.getChildCount()>0){restorePosition=grid.getFirstVisiblePosition();restoreTop=grid.getChildAt(0).getTop();}
-        foreground=false;
+        foreground=false;closePhotoEditor();
         ui.removeCallbacks(mediaChanged);search.removeCallbacks(searchAction);
         if(observerRegistered){getContentResolver().unregisterContentObserver(observer);observerRegistered=false;}
         if(sharePending&&!scanning&&access()&&publishedScope.equals(accessSnapshot()))freezeShareFrame();
@@ -1017,7 +1019,7 @@ public final class MainActivity extends Activity {
         if(task!=null){task.cancel(false);if(task instanceof Runnable)catalogWorker.remove((Runnable)task);}
     }
     private void invalidateMedia(){
-        retainingShareFrame=false;
+        closePhotoEditor();retainingShareFrame=false;
         exitSelection();
         ++scanGeneration;++queryGeneration;
         if(scanSignal!=null){scanSignal.cancel();scanSignal=null;}
@@ -1662,7 +1664,7 @@ public final class MainActivity extends Activity {
         int selected=items.photoOrdinal(uri.toString());
         if(selected<0)return;
         final int[] index={selected},request={0};
-        final boolean[] switching={false},favoriteChanged={false};
+        final boolean[] switching={false},favoriteChanged={false},editable={false};
         final String name=item.optString("name",tr(R.string.lumen_text_142));
         Dialog dialog=new Dialog(this,android.R.style.Theme_Material_NoActionBar_Fullscreen);
         FrameLayout body=new FrameLayout(this);body.setBackgroundColor(Color.BLACK);
@@ -1713,6 +1715,19 @@ public final class MainActivity extends Activity {
             if(toggleViewerFavorite(photos.get(index[0])))favoriteChanged[0]=true;
             refreshFavorite.run();
         });
+        ImageButton editPhoto=viewerButton(R.drawable.ic_lumen_edit,tr(R.string.lumen_editor_title),()->{});
+        editPhoto.setEnabled(false);editPhoto.setAlpha(0.4f);
+        editPhoto.setOnClickListener(w->{
+            if(!editable[0]||switching[0]||full.isPageAnimating()||!viewerCurrent(dialog,generation)||!access()||activePhotoEditor!=null)return;
+            if(!(full.getDrawable() instanceof BitmapDrawable))return;
+            JSONObject current=photos.get(index[0]);
+            if(current==null||findCurrentMedia(current.optString("uri"))==null)return;
+            final String source=current.optString("uri");
+            Bitmap bitmap=((BitmapDrawable)full.getDrawable()).getBitmap();
+            if(bitmap==null||bitmap.isRecycled())return;
+            LumenPhotoEditor editor=new LumenPhotoEditor(this,bitmap,()->viewerCurrent(dialog,generation)&&access()&&source.equals(activePhotoUri));
+            activePhotoEditor=editor;editor.setOnDismissListener(d->{if(activePhotoEditor==editor)activePhotoEditor=null;});editor.show();
+        });
         ImageButton fileActions=viewerButton(R.drawable.ic_lumen_more,tr(R.string.lumen_text_028),()->{});
         fileActions.setOnClickListener(w->{if(viewerCurrent(dialog,generation)&&!switching[0]&&!full.isPageAnimating())openViewerFileActions(w,photos.get(index[0]),()->{favoriteChanged[0]=true;refreshFavorite.run();});});
         toolbar.addView(fileActions,new LinearLayout.LayoutParams(dp(48),dp(48)));
@@ -1720,7 +1735,7 @@ public final class MainActivity extends Activity {
         ImageButton previous=viewerButton(R.drawable.ic_lumen_back,tr(R.string.lumen_text_150),()->{});
         ImageButton next=viewerButton(R.drawable.ic_lumen_back,tr(R.string.lumen_text_151),()->{});next.setRotation(180f);
         TextView counter=new TextView(this);counter.setTextColor(Color.WHITE);counter.setGravity(Gravity.CENTER);counter.setTextSize(13);
-        navigation.addView(previous,new LinearLayout.LayoutParams(dp(48),dp(48)));navigation.addView(counter,new LinearLayout.LayoutParams(0,-2,1));navigation.addView(next,new LinearLayout.LayoutParams(dp(48),dp(48)));navigation.addView(favoriteButton,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        navigation.addView(previous,new LinearLayout.LayoutParams(dp(48),dp(48)));navigation.addView(counter,new LinearLayout.LayoutParams(0,-2,1));navigation.addView(next,new LinearLayout.LayoutParams(dp(48),dp(48)));navigation.addView(favoriteButton,new LinearLayout.LayoutParams(dp(48),dp(48)));navigation.addView(editPhoto,new LinearLayout.LayoutParams(dp(48),dp(48)));
         body.addView(navigation,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
         details.bringToFront();
         body.addView(toolbar,new FrameLayout.LayoutParams(-1,-2,Gravity.TOP));
@@ -1754,7 +1769,7 @@ public final class MainActivity extends Activity {
         });
         dialog.setContentView(body);activeViewer=dialog;activePhotoView=full;
         dialog.setOnDismissListener(d->{
-            toolbar.animate().cancel();full.clearPhoto();
+            closePhotoEditor();toolbar.animate().cancel();full.clearPhoto();
             if(activeViewer==dialog){activeViewer=null;activePhotoView=null;activePhotoUri="";cancelViewerTask();refreshAfterViewerFavorites(generation,favoriteChanged[0]);}
         });
         dialog.show();Window window=dialog.getWindow();
@@ -1766,7 +1781,7 @@ public final class MainActivity extends Activity {
             if(target<0||target>=photos.size())return;
             JSONObject current=photos.get(target);
             if(current==null){Toast.makeText(this,tr(R.string.lumen_text_156),Toast.LENGTH_SHORT).show();return;}
-            switching[0]=true;refreshFavorite.run();
+            switching[0]=true;editable[0]=false;editPhoto.setEnabled(false);editPhoto.setAlpha(0.4f);refreshFavorite.run();
             Uri currentUri=Uri.parse(current.optString("uri"));
             final int serial=++request[0];
             cancelViewerTask();full.setPageLoading(true);animationButton.setVisibility(View.GONE);error.setVisibility(View.GONE);
@@ -1794,6 +1809,8 @@ public final class MainActivity extends Activity {
                         if(!viewerCurrent(dialog,generation)||serial!=request[0])return;
                         loading.setVisibility(View.GONE);publishSelection.run();full.showMedia(decoded,direction);
                         boolean animated=full.hasAnimation();
+                        editable[0]=!animated&&!staticFallback[0]&&decoded instanceof BitmapDrawable;
+                        editPhoto.setEnabled(editable[0]);editPhoto.setAlpha(editable[0]?1f:0.4f);
                         animationButton.setVisibility(animated?View.VISIBLE:View.GONE);
                         animationButton.setImageResource(R.drawable.ic_lumen_pause);animationButton.setContentDescription(tr(R.string.lumen_text_152));
                         String mode=animated?tr(R.string.lumen_text_154):staticFallback[0]?tr(R.string.lumen_text_155):"";
@@ -1814,5 +1831,5 @@ public final class MainActivity extends Activity {
         full.setPageListener(loadPhoto::accept);
         refreshFavorite.run();loadPhoto.accept(0);
     }
-    @Override protected void onDestroy(){destroyed=true;copyCancelled=true;pendingRename=null;pendingMove=null;fileWorker.shutdownNow();if(copyDialog!=null){copyDialog.dismiss();copyDialog=null;}if(activeViewer!=null){activeViewer.dismiss();activeViewer=null;}if(timeline!=null)timeline.cancelMotion();ui.removeCallbacks(mediaChanged);if(scanSignal!=null)scanSignal.cancel();cancelCatalogTask(pendingScan);cancelCatalogTask(pendingQuery);cancelViewerTask();for(ThumbRequest request:new ArrayList<>(pendingThumbs.values()))request.cancel();pendingThumbs.clear();search.removeCallbacks(searchAction);catalogWorker.shutdownNow();viewerWorker.shutdownNow();thumbs.shutdownNow();if(bitmapSnapshot==null)cache.evictAll();super.onDestroy();}
+    @Override protected void onDestroy(){destroyed=true;closePhotoEditor();copyCancelled=true;pendingRename=null;pendingMove=null;fileWorker.shutdownNow();if(copyDialog!=null){copyDialog.dismiss();copyDialog=null;}if(activeViewer!=null){activeViewer.dismiss();activeViewer=null;}if(timeline!=null)timeline.cancelMotion();ui.removeCallbacks(mediaChanged);if(scanSignal!=null)scanSignal.cancel();cancelCatalogTask(pendingScan);cancelCatalogTask(pendingQuery);cancelViewerTask();for(ThumbRequest request:new ArrayList<>(pendingThumbs.values()))request.cancel();pendingThumbs.clear();search.removeCallbacks(searchAction);catalogWorker.shutdownNow();viewerWorker.shutdownNow();thumbs.shutdownNow();if(bitmapSnapshot==null)cache.evictAll();super.onDestroy();}
 }

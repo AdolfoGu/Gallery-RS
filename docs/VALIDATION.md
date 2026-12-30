@@ -238,3 +238,7 @@ RC2 user marked 8/8. Verify local Docker including LumenLanguageTest and existin
 
 ## 0.5 RC3.1 — Viewer Favorites
 Verify Docker, then add/remove photo and video by heart, repeat from overflow, swipe across favorite/non-favorite photos, remove from Favorites without closing viewer, return and check count/tiles, reopen app, check playback continuity, animated images, rotation, revoked/partial permissions, unknown identity, ES/EN labels and vault has no public favorite button. No full build/device evidence yet. RC3 localization and accessibility checks remain open; no remote CI.
+
+
+## 0.6 RC1 — Photo Transform
+User authorized merging RC3/RC3.1 and moving to v0.6. Main verified at 356300d; separate v0.5 final build, full localization/accessibility verification not provided. Run Docker including PhotoTransformTest; update without clearing data. Test static JPEG/PNG portrait/landscape, four rotations, inverse rotations, both flips, combined transforms, reset, close/reopen unchanged; animated GIF/WebP/video and vault unaffected; swipe viewer, favorite, permission change/background/rotation close editor. Check original bytes unchanged on disposable sample. RC1 preview only; no save. No build/device validation executed here.

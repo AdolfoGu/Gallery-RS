@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0 RC1 — LUMEN Photo Transform (pending validation)
+
+- Preview-only public static photo editor with exact 90-degree rotation, horizontal/vertical flips and reset, using existing bounded bitmap and display matrix.
+- No writes or export yet; discard on close/access loss, leave animated media and vault unchanged. ES/EN labels and JVM transform tests. No remote CI.
+- v0.5 RC3/RC3.1 merged by user request; remaining translation and accessibility verification not closed.
+
 ## 0.5.0 RC3.1 — LUMEN Viewer Favorites (pending validation)
 
 - Add one-tap favorite toggles to public photo and video viewers, synchronized with existing overflow action and local organization identity.

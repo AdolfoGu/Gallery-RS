@@ -259,4 +259,13 @@
     <string name="lumen_text_257">"Idioma del dispositivo"</string>
     <string name="lumen_favorite_added">Agregado a favoritos</string>
     <string name="lumen_favorite_removed">Quitado de favoritos</string>
+    <string name="lumen_editor_title">Editar fotografía</string>
+    <string name="lumen_editor_preview">Vista previa de la fotografía editada</string>
+    <string name="lumen_editor_note">Vista previa solamente. Los originales no se modifican. Guardar copias llegará en una próxima versión.</string>
+    <string name="lumen_editor_left">Girar izquierda 90°</string>
+    <string name="lumen_editor_right">Girar derecha 90°</string>
+    <string name="lumen_editor_horizontal">Voltear horizontal</string>
+    <string name="lumen_editor_vertical">Voltear vertical</string>
+    <string name="lumen_editor_reset">Restablecer</string>
+    <string name="lumen_editor_close">Cerrar editor</string>
 </resources>

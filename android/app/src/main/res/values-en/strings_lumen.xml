@@ -259,4 +259,13 @@
     <string name="lumen_text_257">"Device language"</string>
     <string name="lumen_favorite_added">Added to favorites</string>
     <string name="lumen_favorite_removed">Removed from favorites</string>
+    <string name="lumen_editor_title">Edit photo</string>
+    <string name="lumen_editor_preview">Edited photo preview</string>
+    <string name="lumen_editor_note">Preview only. Originals are not changed. Saving copies will arrive in a later version.</string>
+    <string name="lumen_editor_left">Rotate left 90°</string>
+    <string name="lumen_editor_right">Rotate right 90°</string>
+    <string name="lumen_editor_horizontal">Flip horizontally</string>
+    <string name="lumen_editor_vertical">Flip vertically</string>
+    <string name="lumen_editor_reset">Reset</string>
+    <string name="lumen_editor_close">Close editor</string>
 </resources>

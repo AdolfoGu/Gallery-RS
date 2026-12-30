@@ -94,3 +94,6 @@ Owner: technical/product direction delegated by Adolfo. Priority: P0 mandatory, 
 - GR-018 / 0.5 RC3: RC2 user marked 8/8 and merged to main (5f5f919a89fee3d3aefb38b7212d320da65022bd). First localization/accessibility delivery, Spanish/English/device preferences, paired UI resources and focus/label improvements. Remaining operation/error strings and full accessibility checks pending before final.
 
 - GR-018 / 0.5 RC3.1: user requested direct viewer favorite control before v0.6.0. Based on RC3 without explicit RC3 acceptance; main unchanged. Public viewers, same local identity, deferred in-memory refresh, ES/EN action labels. Remaining localization and accessibility validation still required before final.
+
+- v0.5: RC3 and viewer favorites RC3.1 merged to main at 356300da1e91f1dfcae3f891ea6de94dc0f91ca0 by user authorization. Full localization/accessibility validation and formal final build remain outstanding; user chose to proceed to v0.6.0.
+- v0.6 RC1: public static photo transform preview, no export or destructive write; next RC2 crop, RC3 EXIF, RC4 save copy. Docker and device validation pending.

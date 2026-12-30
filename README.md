@@ -2,7 +2,7 @@
 
 Galería Android ligera, local y de código abierto con núcleo Rust y puente Java/JNI para MediaStore. Sin cuentas, backend, publicidad ni permiso INTERNET. Proyecto independiente de QuickPic, licencia MIT.
 
-**Estado:** v0.5.0 RC3.1 — LUMEN Viewer Favorites, rama de validación basada en RC3. RC3 aún no tiene aceptación reportada; main permanece en RC2.
+**Estado:** v0.6.0 RC1 — LUMEN Photo Tools, rama de validación. RC3 y RC3.1 de v0.5.0 integradas en main por autorización del usuario; cierre de accesibilidad/localización aún pendiente.
 
 
 ## Cierre interno v0.4.0 — Smart Organization
@@ -149,3 +149,7 @@ Idioma local Español (predeterminado), Inglés o idioma del dispositivo (inglé
 
 ## v0.5.0 RC3.1 — LUMEN Viewer Favorites
 Corazón directo en barra inferior del visor de fotos (junto a navegación) y cabecera del reproductor de video público. Contorno cuando no favorito, relleno con acento LUMEN cuando sí. Reutiliza OrganizationStore y la identidad autorizada URI/fecha de alta; no modifica archivos ni favoritos de Android. Mantiene el visor abierto al quitar un favorito, incluso desde la pestaña Favoritos; refresca el catálogo en memoria al cerrar sin lanzar un censo por la acción. Menú existente usa el mismo cambio y actualiza el icono. El estado cambia al navegar entre fotos y se deshabilita durante carga o identidad no disponible. Bóveda excluida. Etiquetas ES/EN. Esta entrega no completa la traducción pendiente ni la validación de accesibilidad de RC3.
+
+
+## v0.6.0 RC1 — Photo Transform
+Editor de vista previa local, desde el botón lápiz del visor público de fotografías estáticas compatibles. Rotación de 90° izquierda/derecha, volteos horizontal/vertical y restablecimiento; composición ortogonal exacta en coordenadas de pantalla. Reutiliza bitmap acotado del visor y aplica matriz de ajuste sin generar un segundo bitmap ni escribir archivos. Cerrar descarta cambios; pérdida de acceso, segundo plano y recreación cierran el editor. No edición de animaciones, videos ni bóveda en RC1. RC2 recorte, RC3 EXIF y RC4 guardar copia. Nueva prueba JVM de composición y ajuste. Sin permisos, dependencias ni CI nuevos. Pendientes v0.5: traducción de operaciones/errores, TalkBack, texto grande y cierre formal; no se afirma cumplimiento completo.

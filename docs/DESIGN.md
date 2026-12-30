@@ -78,3 +78,7 @@ Language is a local appearance preference, resolved as es/en/device using Activi
 
 ## 0.5 RC3.1 — Viewer Favorites
 48dp heart action, white outline and filled media accent state. Photo bottom bar preserves crowded top toolbar; public video header before overflow. Menu and direct toggle share action. Local favorite identity only, refresh on viewer close rather than rescanning the library, no private viewer control. ES/EN action descriptions distinguish add/remove.
+
+
+## 0.6 RC1 — Photo Transform
+Public photo viewer bottom pencil opens a separate secure, dark preview-only editor with labeled left/right, horizontal/vertical flip, reset and close controls. Existing bounded bitmap is reused; exact signed orthogonal axes and centered fit matrix compose edits without altering source. No save or private media support in RC1; discard preview at dismissal or invalidation. No animation flattening.
