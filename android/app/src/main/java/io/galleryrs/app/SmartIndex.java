@@ -1,6 +1,6 @@
 package io.galleryrs.app;
 
-import android.annotation.TargetApi;
+import androidx.annotation.RequiresApi;
 import android.content.ContentUris;
 import android.content.ContentValues;
 import android.content.Context;
@@ -24,7 +24,6 @@ import java.util.*;
 import java.util.function.BooleanSupplier;
 
 /** Disposable public metadata index. Never use it as a source of media authorization. */
-@TargetApi(Build.VERSION_CODES.R)
 final class SmartIndex {
     private static final Object IO=new Object();
     private static final int SCHEMA=1,PAGE=512,BATCH=200;
@@ -148,6 +147,7 @@ final class SmartIndex {
         final TreeMap<String,String> versions=new TreeMap<>();
         final TreeMap<String,Long> generations=new TreeMap<>();
         final String zone=ZoneId.systemDefault().getId();
+        @RequiresApi(Build.VERSION_CODES.R)
         Epoch(Context context)throws IOException{
             for(String volume:MediaStore.getExternalVolumeNames(context)){
                 String version=MediaStore.getVersion(context,volume);
@@ -189,6 +189,7 @@ final class SmartIndex {
             if(expected==null||!missing.contains(uri)||!expected.collection.equals(collection)||row.optLong("generation",-1)!=expected.generation||fresh.put(uri,row)!=null)throw new ChangedDuringScan("Live row changed");
         }
     }
+    @RequiresApi(Build.VERSION_CODES.R)
     static Snapshot refresh(Context context,CancellationSignal signal,BooleanSupplier allowed,Collector collector)throws Exception{
         synchronized(IO){
             ScanGuard guard=new ScanGuard(allowed);allowed=guard;
