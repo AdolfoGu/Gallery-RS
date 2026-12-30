@@ -44,7 +44,7 @@ public final class LocalSettingsActivity extends Activity {
     private LinearLayout vertical(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);return l;}
     private LinearLayout card(LinearLayout root,int title){
         LinearLayout l=vertical();l.setPadding(dp(16),dp(12),dp(16),dp(12));l.setBackground(LumenUi.shape(this,palette.surface,18,palette.outline));
-        TextView h=text(tr(title),18,palette.foreground);h.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));h.setAccessibilityHeading(true);l.addView(h);
+        TextView h=text(tr(title),18,palette.foreground);h.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));h.setAccessibilityHeading(true);l.addView(h);
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,0,0,dp(12));root.addView(l,p);return l;
     }
     private void note(LinearLayout parent,int id){TextView t=text(tr(id),13,palette.secondary);t.setPadding(0,dp(8),0,dp(8));parent.addView(t);}

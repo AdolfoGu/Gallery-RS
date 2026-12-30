@@ -300,3 +300,7 @@ User reported remaining RC1 functionality validated, no detailed checklist provi
 
 ## v0.8.0 RC1 — Local Experience unified
 Build Docker including LocalPreferenceRulesTest. Check all visual settings, language/theme recreation on returning to gallery, vault density preference, trash disable confirmation/cancel, Android permission screen, stats full/partial/denied/unknown size/SD/observer refresh, internal volume availability, index/cache clear and regeneration without original/favorite/vault changes. Export saved preferences via local document picker, inspect JSON allowlist, import valid file and review/cancel/apply, reject invalid schema/types/unknown keys/oversize/trailing content, cancel picker, background/rotation, storage/provider failure, EN/ES and Android 10+. No APK/device validation performed here; no remote CI.
+
+
+### RC1 lint correction
+User local Docker build reached lintDebug; WrongConstant in LocalSettingsActivity header (Typeface.create style literal 0). Replaced with Typeface.NORMAL. No lint suppression, baseline or dependency changes. Report had 92 warnings; full warning report not supplied. Rebuild required; no new APK published by failed build.
