@@ -115,6 +115,9 @@ final class SmartIndex {
     static long thumbnailBytes(){
         synchronized(IO){return warm==null?0:warm.thumbnailBytes();}
     }
+    static boolean clearPublicThumbnails(){
+        synchronized(IO){if(warm!=null)warm.dropThumbnails();return true;}
+    }
     static boolean clearPublicCache(Context c){
         synchronized(IO){
             if(warm!=null)warm.dropThumbnails();warm=null;
