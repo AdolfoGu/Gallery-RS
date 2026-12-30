@@ -198,6 +198,7 @@ public final class MainActivity extends Activity {
     private void closePhotoEditor(){if(activePhotoEditor!=null){LumenPhotoEditor editor=activePhotoEditor;activePhotoEditor=null;editor.dismiss();}}
     private String activePhotoUri="",pausedPhotoUri="",restorePhotoUri="";
     private long pausedVideoPosition=0L,restoreVideoPosition=0L;
+    private boolean pausedVideoMuted=false,pausedVideoPlaying=false,restoreVideoMuted=false,restoreVideoPlaying=false;
     private void cancelViewerTask(){if(pendingViewer!=null){pendingViewer.cancel(true);if(pendingViewer instanceof Runnable)viewerWorker.remove((Runnable)pendingViewer);pendingViewer=null;}}
     private boolean observerRegistered=false;
     private final Handler ui=new Handler(Looper.getMainLooper());
@@ -940,7 +941,7 @@ public final class MainActivity extends Activity {
         if(state!=null){
             albumGroup=Math.max(0,Math.min(2,state.getInt("album_group",0)));albumReturnPosition=state.getInt("album_return_position",-1);albumReturnTop=state.getInt("album_return_top",0);albumReturnSearch=state.getString("album_return_search","");albumReturnSearchVisible=state.getBoolean("album_return_search_visible",false);
             album=state.getString("album","");albumTitle=state.getString("album_title","");albumScreen=state.getBoolean("album_screen",false);favoritesScreen=state.getBoolean("favorites_screen",false)&&!albumScreen&&album.isEmpty();searchVisible=state.getBoolean("search_visible",false);
-            kind=state.getString("kind","");sort=state.getString("sort","newest");dateFilter=Math.max(0,Math.min(DATE_FILTERS.length-1,state.getInt("date_filter",0)));sizeFilter=Math.max(0,Math.min(SIZE_FILTERS.length-1,state.getInt("size_filter",0)));formatFilter=Math.max(0,Math.min(FORMAT_LABELS.length-1,state.getInt("format_filter",0)));restorePosition=state.getInt("grid_position",-1);restoreTop=state.getInt("grid_top",0);restoreMedia=state.getInt("timeline_media",-1);restorePhotoUri=state.getString("viewer_uri","");restoreVideoPosition=state.getLong("viewer_video_ms",0L);
+            kind=state.getString("kind","");sort=state.getString("sort","newest");dateFilter=Math.max(0,Math.min(DATE_FILTERS.length-1,state.getInt("date_filter",0)));sizeFilter=Math.max(0,Math.min(SIZE_FILTERS.length-1,state.getInt("size_filter",0)));formatFilter=Math.max(0,Math.min(FORMAT_LABELS.length-1,state.getInt("format_filter",0)));restorePosition=state.getInt("grid_position",-1);restoreTop=state.getInt("grid_top",0);restoreMedia=state.getInt("timeline_media",-1);restorePhotoUri=state.getString("viewer_uri","");restoreVideoPosition=state.getLong("viewer_video_ms",0L);restoreVideoMuted=state.getBoolean("viewer_video_muted",false);restoreVideoPlaying=state.getBoolean("viewer_video_playing",false);
         }
         getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);
         getWindow().getDecorView().setSystemUiVisibility(light?View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR:0);
@@ -1038,6 +1039,8 @@ public final class MainActivity extends Activity {
         super.onSaveInstanceState(out);
         out.putString("viewer_uri",!activePhotoUri.isEmpty()?activePhotoUri:!restorePhotoUri.isEmpty()?restorePhotoUri:pausedPhotoUri);
         out.putLong("viewer_video_ms",activeViewer instanceof LumenVideoDialog?((LumenVideoDialog)activeViewer).position():!restorePhotoUri.isEmpty()?restoreVideoPosition:pausedVideoPosition);
+        out.putBoolean("viewer_video_muted",activeViewer instanceof LumenVideoDialog?((LumenVideoDialog)activeViewer).isMuted():!restorePhotoUri.isEmpty()?restoreVideoMuted:pausedVideoMuted);
+        out.putBoolean("viewer_video_playing",activeViewer instanceof LumenVideoDialog?((LumenVideoDialog)activeViewer).wantsPlayback():!restorePhotoUri.isEmpty()?restoreVideoPlaying:pausedVideoPlaying);
         out.putInt("album_group",albumGroup);out.putInt("album_return_position",albumReturnPosition);out.putInt("album_return_top",albumReturnTop);out.putString("album_return_search",albumReturnSearch);out.putBoolean("album_return_search_visible",albumReturnSearchVisible);
         out.putString("album",album);out.putString("album_title",albumTitle);out.putBoolean("album_screen",albumScreen);out.putBoolean("favorites_screen",favoritesScreen);out.putBoolean("search_visible",searchVisible);
         out.putString("kind",kind);out.putString("sort",sort);out.putInt("date_filter",dateFilter);out.putInt("size_filter",sizeFilter);out.putInt("format_filter",formatFilter);out.putString("search",search.getText().toString());
@@ -1106,6 +1109,7 @@ public final class MainActivity extends Activity {
     @Override protected void onPause(){
         copyCancelled=true;
         pausedPhotoUri=activePhotoUri;pausedVideoPosition=activeViewer instanceof LumenVideoDialog?((LumenVideoDialog)activeViewer).position():0L;
+        pausedVideoMuted=activeViewer instanceof LumenVideoDialog&&((LumenVideoDialog)activeViewer).isMuted();pausedVideoPlaying=activeViewer instanceof LumenVideoDialog&&((LumenVideoDialog)activeViewer).wantsPlayback();
         if(timelineMode()){int first=firstTimelineMedia();if(first>=0)restoreMedia=first;}
         else if(grid.getChildCount()>0){restorePosition=grid.getFirstVisiblePosition();restoreTop=grid.getChildAt(0).getTop();}
         foreground=false;closeCleaner();closeInspector();closeWallpaper();closePhotoEditor();
@@ -1311,11 +1315,11 @@ public final class MainActivity extends Activity {
                 boolean favoriteEmpty=count==0&&showFavorites&&text.trim().isEmpty()&&k.isEmpty()&&!advancedActive();
                 showLibraryState(count>0?null:favoriteEmpty?tr(R.string.lumen_text_109):showAlbums&&albumGroup==1?tr(R.string.lumen_rc2_empty_pinned):showAlbums&&albumGroup==2?tr(R.string.lumen_rc2_empty_other):rawCount==0?tr(R.string.lumen_text_117):tr(R.string.lumen_text_118),false,favoriteEmpty);
                 if(!restorePhotoUri.isEmpty()){
-                    String wanted=restorePhotoUri;long videoPosition=restoreVideoPosition;restorePhotoUri="";restoreVideoPosition=0L;
+                    String wanted=restorePhotoUri;long videoPosition=restoreVideoPosition;boolean videoMuted=restoreVideoMuted,videoPlaying=restoreVideoPlaying;restorePhotoUri="";restoreVideoPosition=0L;restoreVideoMuted=false;restoreVideoPlaying=false;
                     if(!showAlbums&&activeViewer==null){
                         JSONObject candidate=items.find(wanted);
                         if(candidate!=null){
-                            if(candidate.optString("mime").startsWith("video/"))openVideo(candidate,videoPosition,false);
+                            if(candidate.optString("mime").startsWith("video/"))openVideo(candidate,videoPosition,videoPlaying,videoMuted);
                             else if(candidate.optString("mime").startsWith("image/"))open(candidate);
                         }
                     }
@@ -1759,7 +1763,8 @@ public final class MainActivity extends Activity {
             }
         }else window.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE|View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN|View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
     }
-    private void openVideo(JSONObject item,long startPosition,boolean autoplay){
+    private void openVideo(JSONObject item,long startPosition,boolean autoplay){openVideo(item,startPosition,autoplay,false);}
+    private void openVideo(JSONObject item,long startPosition,boolean autoplay,boolean muted){
         if(!foreground||!access()||!publishedScope.equals(accessSnapshot())){scan();return;}
         Uri uri=Uri.parse(item.optString("uri"));
         if(!"content".equals(uri.getScheme())||!item.optString("mime").startsWith("video/"))return;
@@ -1772,7 +1777,7 @@ public final class MainActivity extends Activity {
                 favoriteChanged[0]=true;
                 if(activeViewer instanceof LumenVideoDialog)((LumenVideoDialog)activeViewer).refreshFavoriteButton();
             });});
-        dialog.setInfoAction(()->showMediaInspector(item,dialog,generation));
+        dialog.setInitialMuted(muted);dialog.setInfoAction(()->showMediaInspector(item,dialog,generation));
         dialog.setFavoriteActions(()->viewerFavoriteAvailable(item),()->organization.favorite(item),()->{
             if(viewerCurrent(dialog,generation)&&toggleViewerFavorite(item))favoriteChanged[0]=true;
         });
