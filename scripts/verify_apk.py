@@ -40,7 +40,7 @@ def verify_permissions(text):
     if permissions != ALLOWED:
         raise ValueError("Unexpected declared permissions: " + str(sorted(permissions ^ ALLOWED)))
 
-def verify_archive(path):
+def verify_archive(path, public_release=False):
     with zipfile.ZipFile(path) as apk:
         names = apk.namelist()
         if len(names) != len(set(names)) or apk.testzip() is not None:
@@ -51,7 +51,10 @@ def verify_archive(path):
         libs = {n for n in names if n.startswith("lib/") and n.endswith(".so")}
         if libs != NATIVE:
             raise ValueError("Unexpected native library ABI set: " + str(sorted(libs ^ NATIVE)))
-        if MODEL_PATH not in names or hashlib.sha256(apk.read(MODEL_PATH)).hexdigest() != MODEL_SHA:
+        if public_release:
+            if any(n.lower().endswith((".onnx", ".pth", ".pt")) for n in names):
+                raise ValueError("Unresolved neural weights in public APK")
+        elif MODEL_PATH not in names or hashlib.sha256(apk.read(MODEL_PATH)).hexdigest() != MODEL_SHA:
             raise ValueError("Missing or invalid neural model")
         for lib in sorted(NATIVE):
             abi=lib.split("/")[1]
@@ -65,10 +68,12 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("apk")
     parser.add_argument("--permissions", required=True, type=pathlib.Path)
+    parser.add_argument("--public-release", action="store_true")
     args = parser.parse_args()
-    verify_archive(args.apk)
+    verify_archive(args.apk, public_release=args.public_release)
     verify_permissions(args.permissions.read_text(encoding="utf-8"))
     print("APK archive, native ABI and permission allowlist verification passed")
+    print("Public model exclusion verified" if args.public_release else "Private neural model hash verified")
 
 if __name__ == "__main__":
     main()
