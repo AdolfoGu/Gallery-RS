@@ -320,6 +320,46 @@ pub fn index_missing(live:Vec<IndexKey>, cached:Vec<Media>)->Result<Vec<String>,
     Ok(missing)
 }
 
+// Reconciliation only consumes identity fields. Borrow JSON strings when possible
+// and skip the unused display metadata instead of allocating full Media objects.
+#[derive(Deserialize)]
+struct CachedIdentity<'a>{
+    #[serde(borrow)] uri:std::borrow::Cow<'a,str>,
+    #[serde(borrow)] name:std::borrow::Cow<'a,str>,
+    #[serde(borrow)] mime:std::borrow::Cow<'a,str>,
+    #[serde(default,borrow)] volume:std::borrow::Cow<'a,str>,
+    #[serde(default="unknown_value")] generation:i64,
+    // Retain validation of the other required Media fields.
+    #[serde(rename="album",borrow)] _album:std::borrow::Cow<'a,str>,
+    #[serde(rename="modified")] _modified:i64,
+}
+#[derive(Deserialize)]
+struct LiveIdentity<'a>{
+    #[serde(borrow)] uri:std::borrow::Cow<'a,str>,
+    generation:i64,
+}
+#[cfg(any(target_os="android",test))]
+fn reconcile_json(live:&str,cached:&str)->Result<String,Box<dyn std::error::Error>>{
+    let live:Vec<LiveIdentity<'_>>=serde_json::from_str(live)?;
+    let cached:Vec<CachedIdentity<'_>>=serde_json::from_str(cached)?;
+    let mut old=HashMap::with_capacity(cached.len());
+    for row in &cached{
+        if old.insert(row.uri.as_ref(),row).is_some(){return Err("Duplicate cached row".into());}
+    }
+    let mut seen=HashSet::with_capacity(live.len());
+    let mut missing=Vec::new();
+    for key in &live{
+        let uri=key.uri.as_ref();
+        let (volume,kind)=index_uri(uri).ok_or("Invalid media URI")?;
+        if key.generation<0||!seen.insert(uri){return Err("Invalid live identity".into());}
+        let reusable=old.get(uri).is_some_and(|row|row.generation==key.generation
+            &&row.volume.as_ref()==volume&&!row.name.is_empty()
+            &&(if kind=="images"{row.mime.starts_with("image/")}else{row.mime.starts_with("video/")}));
+        if !reusable{missing.push(uri);}
+    }
+    Ok(serde_json::to_string(&missing)?)
+}
+
 #[cfg(target_os = "android")]
 mod android {
     use super::*;
@@ -394,7 +434,7 @@ mod android {
         let result = (|| -> Result<String, Box<dyn std::error::Error>> {
             let live:String=env.get_string(&live)?.into();
             let cached:String=env.get_string(&cached)?.into();
-            Ok(serde_json::to_string(&index_missing(serde_json::from_str(&live)?,serde_json::from_str(&cached)?)?)?)
+            reconcile_json(&live,&cached)
         })();
         match result {
             Ok(json)=>match env.new_string(json){Ok(s)=>s.into_raw(),Err(_)=>std::ptr::null_mut()},
@@ -767,6 +807,68 @@ mod tests {
                 ||{black_box(reference_catalog(shuffled.clone(),Query{sort:"name".into(),..Default::default()}));},
                 ||{black_box(catalog(shuffled.clone(),Query{sort:"name".into(),..Default::default()}));});
         }
+    }
+    fn assert_prepared_equivalence(data:&[Media],query:&str){
+        let expected=catalog(data.to_vec(),serde_json::from_str(query).unwrap());
+        let base=NativeResult::Prepared(Arc::new(PreparedCatalog::new(data.to_vec())));
+        let actual=base.derived(serde_json::from_str(query).unwrap()).unwrap();
+        // A filtered handle remains valid after the parent handle is closed.
+        drop(base);
+        assert_eq!(actual.albums(),expected.albums.as_slice());
+        assert_eq!(actual.rows().len(),expected.items.len());
+        assert_eq!(serde_json::to_string(&actual.header()).unwrap(),serde_json::to_string(&catalog_header(&expected)).unwrap());
+        for offset in (0..expected.items.len()).step_by(MAX_CATALOG_PAGE){
+            assert_eq!(result_page_json(actual.rows().page(offset,128).unwrap()).unwrap(),
+                serde_json::to_string(catalog_page(&expected,offset,128).unwrap()).unwrap());
+        }
+        assert!(actual.rows().page(expected.items.len()+1,128).is_none());
+        assert!(actual.rows().page(0,129).is_none());
+        assert_eq!(result_page_json(actual.rows().page(expected.items.len(),128).unwrap()).unwrap(),"[]");
+        assert!(actual.derived(Query::default()).is_none());
+    }
+    #[test]
+    fn prepared_queries_match_owned_catalog(){
+        let mut data=performance_fixture(1000);
+        data[0].name="CÁMARA ΣΟΣ İ.jpg".into();
+        data[1].album="Álbum".into();
+        data[2].album=" ".into();data[2].album_id.clear();
+        data[3].taken=data[4].taken;data[3].modified=data[4].modified;
+        data[3].name=data[4].name.clone();
+        data[5].size=-1;
+        let duplicate=data[6].clone();data.push(duplicate);
+        let mut invalid=data[7].clone();invalid.mime="text/plain".into();data.insert(0,invalid);
+        let favorite=serde_json::json!({"favorites_only":true,"favorite_keys":[format!("{}\n{}",data[1].uri,data[1].added)]}).to_string();
+        let queries=["{}",r#"{"sort":"oldest"}"#,r#"{"sort":"name"}"#,r#"{"albums_only":true}"#,
+            r#"{"text":"cámara"}"#,r#"{"text":"ΣΟΣ","sort":"name"}"#,r#"{"text":"İ"}"#,
+            r#"{"text":"not present"}"#,r#"{"kind":"video","sort":"oldest"}"#,
+            r#"{"size_min":0,"size_before":3000000,"format_mimes":[" IMAGE/JPEG "]}"#,
+            r#"{"date_from_ms":1700000000000,"date_before_ms":1700000020000}"#,favorite.as_str()];
+        for q in queries{assert_prepared_equivalence(&data,q);}
+        data.reverse();
+        for q in queries{assert_prepared_equivalence(&data,q);}
+        assert_prepared_equivalence(&[], "{}");
+        // Repeat different queries against one snapshot, never reuse another snapshot's rows.
+        let p=PreparedCatalog::new(data.clone());
+        for q in queries{
+            let rows=p.query(serde_json::from_str(q).unwrap());
+            let expected=catalog(data.clone(),serde_json::from_str(q).unwrap());
+            assert_eq!(rows.iter().map(|&i|&p.base.items[i]).collect::<Vec<_>>(),expected.items.iter().collect::<Vec<_>>());
+        }
+        assert!(PreparedCatalog::new(Vec::new()).query(Query::default()).is_empty());
+    }
+    #[test]
+    fn borrowed_reconciliation_matches_reference(){
+        let mut rows=performance_fixture(1000);
+        rows[1].name="Foto \"con comillas\".jpg".into();
+        rows[2].name.clear();
+        let live=serde_json::json!(rows.iter().enumerate().map(|(i,m)|serde_json::json!({"uri":m.uri,"generation":if i%10==0{m.generation+1}else{m.generation}})).collect::<Vec<_>>()).to_string();
+        let cached=serde_json::to_string(&rows).unwrap();
+        let expected=index_missing(serde_json::from_str(&live).unwrap(),serde_json::from_str(&cached).unwrap()).unwrap();
+        assert_eq!(serde_json::from_str::<Vec<String>>(&reconcile_json(&live,&cached).unwrap()).unwrap(),expected);
+        assert!(reconcile_json(r#"[{"uri":"file:///private","generation":1}]"#,&cached).is_err());
+        let duplicate=serde_json::json!([{"uri":rows[0].uri,"generation":1},{"uri":rows[0].uri,"generation":2}]).to_string();
+        assert!(reconcile_json(&duplicate,&cached).is_err());
+        assert!(reconcile_json("[]",&serde_json::to_string(&vec![rows[0].clone(),rows[0].clone()]).unwrap()).is_err());
     }
     #[test] fn performance_regression_1000(){check_performance_catalog(1_000);}
     #[test] fn performance_regression_10000(){check_performance_catalog(10_000);}
