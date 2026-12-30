@@ -156,7 +156,8 @@ public final class LumenExportService extends Service {
     @Override public void onTimeout(int startId,int fgsType){abort();}
     @Override public void onDestroy(){
         destroyed=true;ui.removeCallbacks(deadline);
-        if(running!=null){running.cancel();if(running.active())running.result=R.string.lumen_export_cancelled;}
-        running=null;releaseWake();worker.shutdownNow();super.onDestroy();
+        if(running!=null)running.cancel();
+        // Keep the slot reserved until the worker has closed/deleted its pending row.
+        releaseWake();worker.shutdown();super.onDestroy();
     }
 }
