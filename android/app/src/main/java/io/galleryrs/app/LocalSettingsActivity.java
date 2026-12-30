@@ -232,10 +232,10 @@ public final class LocalSettingsActivity extends Activity {
     }
     private void showStats(LocalStorageStats s){
         String access=!(s.fullPhotos||s.fullVideos||s.selected)?tr(R.string.lumen_local_no_access):s.fullPhotos&&s.fullVideos?tr(R.string.lumen_local_full_access):tr(R.string.lumen_local_partial_access);
-        storage.setText(access+"\n\n"+getString(R.string.lumen_local_photo_stats,s.photos,size(s.photoBytes))+"\n"+getString(R.string.lumen_local_video_stats,s.videos,size(s.videoBytes))+"\n"+
-            getString(R.string.lumen_local_media_total,size(LocalPreferenceRules.plus(s.photoBytes,s.videoBytes)))+"\n"+
-            getString(R.string.lumen_local_unknown,s.unknown,s.failedCollections)+"\n\n"+getString(R.string.lumen_local_device_stats,size(s.internalFree),size(s.internalTotal))+"\n"+tr(R.string.lumen_local_storage_note));
-        cache.setText(getString(R.string.lumen_local_index_size,size(s.indexBytes))+"\n"+getString(R.string.lumen_local_ram_size,size(s.thumbnailBytes)));
+        storage.setText(getString(R.string.lumen_rc81_storage,access,getString(R.string.lumen_local_photo_stats,s.photos,size(s.photoBytes)),getString(R.string.lumen_local_video_stats,s.videos,size(s.videoBytes)),
+            getString(R.string.lumen_local_media_total,size(LocalPreferenceRules.plus(s.photoBytes,s.videoBytes))),
+            getString(R.string.lumen_local_unknown,s.unknown,s.failedCollections),getString(R.string.lumen_local_device_stats,size(s.internalFree),size(s.internalTotal)),tr(R.string.lumen_local_storage_note)));
+        cache.setText(getString(R.string.lumen_rc81_lines,getString(R.string.lumen_local_index_size,size(s.indexBytes)),getString(R.string.lumen_local_ram_size,size(s.thumbnailBytes))));
     }
     private void confirmClear(boolean index){
         int title=index?R.string.lumen_rc6_rebuild_index:R.string.lumen_rc6_clear_ram;
