@@ -149,7 +149,8 @@ public final class TrashActivity extends Activity{
                 if(!expected.equals(store.scope())){refresh();return;}
                 if(loaded==null){status.setText(tr(R.string.lumen_text_207));showEmpty(tr(R.string.lumen_text_208));updateSelection();return;}
                 entries.addAll(loaded);scope=expected;adapter.notifyDataSetChanged();
-                status.setText(entries.size()+" archivos · "+store.accessLabel()+"\nAndroid determina cuándo se eliminan definitivamente.");
+                long total=0;int photos=0;for(TrashStore.Entry e:entries){total=CleanerRules.plus(total,e.size);if(e.mime.startsWith("image/"))photos++;}
+                status.setText(getString(R.string.lumen_rc5_trash_summary,entries.size(),android.text.format.Formatter.formatFileSize(this,total),photos,entries.size()-photos)+" · "+store.accessLabel()+"\n"+tr(R.string.lumen_rc5_expiry_order));
                 if(entries.isEmpty())showEmpty(tr(R.string.lumen_text_209));else{empty.setVisibility(View.GONE);grid.setVisibility(View.VISIBLE);}
                 updateSelection();
             });
@@ -184,8 +185,8 @@ public final class TrashActivity extends Activity{
     private void menu(){
         if(!foreground||pendingConsent)return;
         PopupMenu p=new PopupMenu(this,more);p.getMenu().add(0,1,0,tr(R.string.lumen_text_078)).setEnabled(!loading);
-        p.getMenu().add(0,2,1,tr(R.string.experience_empty_trash)).setEnabled(ready()&&!entries.isEmpty());
-        p.setOnMenuItemClickListener(item->{if(item.getItemId()==1)refresh();else if(ready())confirm(new ArrayList<>(entries),true,true);return true;});p.show();
+        p.getMenu().add(0,2,1,tr(entries.size()>StorageBatch.LIMIT?R.string.lumen_rc5_empty_partial:R.string.experience_empty_trash)).setEnabled(ready()&&!entries.isEmpty());
+        p.setOnMenuItemClickListener(item->{if(item.getItemId()==1)refresh();else if(ready())confirm(StorageBatch.first(entries),true,true);return true;});p.show();
     }
     private String expires(TrashStore.Entry e){
         if(e.expires<=0||e.expires>Long.MAX_VALUE/1000L)return "Caducidad no disponible";
@@ -202,12 +203,12 @@ public final class TrashActivity extends Activity{
     }
     private void confirm(ArrayList<TrashStore.Entry> list,boolean permanent,boolean emptyAll){
         if(!ready()||list.isEmpty())return;
-        int limit=emptyAll?TrashStore.MAX_EMPTY:TrashStore.MAX_BATCH;
+        int limit=StorageBatch.LIMIT;
         if(list.size()>limit){Toast.makeText(this,"Selecciona hasta "+limit+" archivos por solicitud. No se modificó ninguno.",Toast.LENGTH_LONG).show();return;}
         final int token=generation;final String expected=scope;
-        String title=emptyAll?tr(R.string.experience_empty_trash):permanent?tr(R.string.lumen_text_040):tr(R.string.lumen_text_043);
+        String title=emptyAll?tr(entries.size()>StorageBatch.LIMIT?R.string.lumen_rc5_empty_partial:R.string.experience_empty_trash):permanent?tr(R.string.lumen_text_040):tr(R.string.lumen_text_043);
         String detail=permanent?"Se eliminarán definitivamente "+list.size()+" archivos accesibles. No se podrán restaurar desde Gallery RS.":"Android intentará devolver "+list.size()+" archivos a su ubicación original.";
-        if(emptyAll)detail+=" Solo incluye los archivos que se muestran y a los que tienes acceso.";
+        if(emptyAll)detail+="\n\n"+getString(R.string.lumen_rc5_empty_batch,list.size(),Math.max(0,entries.size()-list.size()));
         showDialog(new AlertDialog.Builder(this).setTitle(title).setMessage(detail).setNegativeButton(tr(R.string.lumen_text_044),null)
             .setPositiveButton(permanent?tr(R.string.lumen_text_040):tr(R.string.lumen_text_042),(d,n)->{if(token==generation&&ready()&&expected.equals(scope))request(list,permanent,expected);}).create());
     }
@@ -236,25 +237,25 @@ public final class TrashActivity extends Activity{
         message=result==RESULT_OK?(request==RESTORE?tr(R.string.lumen_text_219):tr(R.string.lumen_text_220)):tr(R.string.lumen_text_217);
         if(foreground){Toast.makeText(this,message,Toast.LENGTH_LONG).show();message="";refresh();}
     }
-    private void toggle(TrashStore.Entry e){if(!ready())return;if(!selected.add(e.id()))selected.remove(e.id());updateSelection();}
+    private void toggle(TrashStore.Entry e){if(!ready())return;if(!selected.remove(e.id())&&!StorageBatch.add(selected,e.id()))Toast.makeText(this,R.string.lumen_rc5_batch_limit,Toast.LENGTH_SHORT).show();updateSelection();}
     private void clearSelection(){selected.clear();grid.drag.stop();updateSelection();}
-    private void selectAll(){if(!ready())return;if(selected.size()==entries.size())clearSelection();else{for(TrashStore.Entry e:entries)selected.add(e.id());updateSelection();}}
+    private void selectAll(){if(!ready())return;if(selected.size()==Math.min(entries.size(),StorageBatch.LIMIT))clearSelection();else{for(TrashStore.Entry e:entries)StorageBatch.add(selected,e.id());if(entries.size()>StorageBatch.LIMIT)Toast.makeText(this,R.string.lumen_rc5_batch_limit,Toast.LENGTH_SHORT).show();updateSelection();}}
     private ArrayList<TrashStore.Entry> snapshot(){
         ArrayList<TrashStore.Entry> list=new ArrayList<>();if(!ready())return list;
         for(TrashStore.Entry e:entries)if(selected.contains(e.id()))list.add(e);
         if(list.size()!=selected.size())list.clear();return list;
     }
-    private void addDrag(Collection<String> ids){if(ready()&&!selected.isEmpty()&&selected.addAll(ids))updateSelection();}
+    private void addDrag(Collection<String> ids){if(ready()&&!selected.isEmpty()&&StorageBatch.addAll(selected,ids))updateSelection();}
     private java.util.List<View> tiles(View row){
         if(row instanceof LinearLayout&&((LinearLayout)row).getChildCount()>0)return Collections.singletonList(((LinearLayout)row).getChildAt(0));
         return Collections.emptyList();
     }
     private void updateSelection(){
         boolean selecting=!selected.isEmpty(),enabled=ready()&&selecting;
-        normalBar.setVisibility(selecting?View.GONE:View.VISIBLE);selectionBar.setVisibility(selecting?View.VISIBLE:View.GONE);selectionTitle.setText(selected.size()+tr(R.string.lumen_text_131));
+        normalBar.setVisibility(selecting?View.GONE:View.VISIBLE);selectionBar.setVisibility(selecting?View.VISIBLE:View.GONE);selectionTitle.setText(getString(R.string.lumen_rc5_selection,selected.size(),StorageBatch.LIMIT));
         selectionActions.setVisibility(selecting?View.VISIBLE:View.GONE);
         for(View b:new View[]{restore,delete,all}){b.setEnabled(enabled);b.setAlpha(enabled?1f:0.4f);}
-        all.setColorFilter(selecting&&selected.size()==entries.size()?ACCENT:FG);
+        all.setColorFilter(selecting&&selected.size()==Math.min(entries.size(),StorageBatch.LIMIT)?ACCENT:FG);
         syncTrashSetting();
         if(grid!=null)for(int i=0;i<grid.getChildCount();i++)for(View v:tiles(grid.getChildAt(i)))if(v instanceof FrameLayout&&v.getTag() instanceof String)decorate((FrameLayout)v,(String)v.getTag());
     }
