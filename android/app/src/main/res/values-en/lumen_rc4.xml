@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lumen_rc4_expand_canvas">Expand canvas</string>
+    <string name="lumen_rc4_show_tools">Show tools</string>
+    <string name="lumen_rc4_before">View original</string>
+    <string name="lumen_rc4_after">View edit</string>
+</resources>
