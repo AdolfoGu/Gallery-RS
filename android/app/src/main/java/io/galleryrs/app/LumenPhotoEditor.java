@@ -26,7 +26,10 @@ final class LumenPhotoEditor extends Dialog {
     private final java.util.concurrent.atomic.AtomicBoolean exportCancelled=new java.util.concurrent.atomic.AtomicBoolean();
     private android.app.AlertDialog exportDialog;
     private Button saveButton;
-    private boolean saving;
+    private boolean saving,superResolution;
+    private LumenSuperResolutionDialog srDialog;
+    private TextView srStatus;
+    private Button srDisable,srPreview;
     boolean isSaving(){return saving;}
     private PhotoMetadataPolicy.Mode metadataMode=PhotoMetadataPolicy.Mode.STRIP;
     private final java.util.concurrent.ExecutorService metadataWorker=java.util.concurrent.Executors.newSingleThreadExecutor();
@@ -40,8 +43,8 @@ final class LumenPhotoEditor extends Dialog {
     private LumenCropView preview;
     private Button reset,ratioButton,previewButton,policyButton;
     private final LumenPalette editorPalette=LumenPalette.resolve("dark",true);
-    private final TextView[] tabs=new TextView[7];
-    private final LinearLayout[] panels=new LinearLayout[7];
+    private final TextView[] tabs=new TextView[8];
+    private final LinearLayout[] panels=new LinearLayout[8];
     private final PhotoAdvanced advanced=new PhotoAdvanced();
     private final android.widget.SeekBar[] advancedSliders=new android.widget.SeekBar[PhotoAdvanced.COUNT];
     private final TextView[] advancedValues=new TextView[PhotoAdvanced.COUNT];
@@ -134,8 +137,8 @@ final class LumenPhotoEditor extends Dialog {
         previewStatus=addNote(panel,R.string.lumen_adv_processing);previewStatus.setVisibility(View.GONE);
 
         LinearLayout navigation=new LinearLayout(c);navigation.setGravity(Gravity.CENTER);
-        int[] tabLabels={R.string.lumen_editor_tab_crop,R.string.lumen_editor_tab_transform,R.string.lumen_color_filters,R.string.lumen_color_adjust,R.string.lumen_adv_tools,R.string.lumen_adv_curves,R.string.lumen_editor_tab_metadata};
-        int[] tabIcons={R.drawable.ic_lumen_editor_crop,R.drawable.ic_lumen_editor_rotate_right,R.drawable.ic_lumen_editor_filters,R.drawable.ic_lumen_editor_adjust,R.drawable.ic_lumen_editor_adjust,R.drawable.ic_lumen_editor_curve,R.drawable.ic_lumen_info};
+        int[] tabLabels={R.string.lumen_editor_tab_crop,R.string.lumen_editor_tab_transform,R.string.lumen_color_filters,R.string.lumen_color_adjust,R.string.lumen_adv_tools,R.string.lumen_adv_curves,R.string.lumen_editor_tab_metadata,R.string.lumen_sr_tab};
+        int[] tabIcons={R.drawable.ic_lumen_editor_crop,R.drawable.ic_lumen_editor_rotate_right,R.drawable.ic_lumen_editor_filters,R.drawable.ic_lumen_editor_adjust,R.drawable.ic_lumen_editor_adjust,R.drawable.ic_lumen_editor_curve,R.drawable.ic_lumen_info,R.drawable.ic_lumen_editor_preview};
         for(int i=0;i<tabs.length;i++){
             final int tab=i;tabs[i]=LumenUi.navTab(c,tr(tabLabels[i]),tabIcons[i],()->selectTab(tab),editorPalette);
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(Math.min(160,Math.round(86*c.getResources().getConfiguration().fontScale))),-2);lp.setMargins(dp(2),0,dp(2),0);navigation.addView(tabs[i],lp);
@@ -194,6 +197,7 @@ final class LumenPhotoEditor extends Dialog {
         decorateIcon(policyButton,R.drawable.ic_lumen_editor_shield);
         panels[6].addView(metadataActions,new LinearLayout.LayoutParams(-1,-2));
         addNote(panels[6],R.string.lumen_editor_privacy_help);
+        buildSuperResolutionPanel(c);
         LinearLayout saveRow=new LinearLayout(c);
         compareButton=addAction(saveRow,R.string.lumen_rc4_before,()->{});
         compareButton.setOnClickListener(v->{if(!saving&&!stopped&&authorized.getAsBoolean()){comparing=!comparing;syncComparison();}});
@@ -204,6 +208,28 @@ final class LumenPhotoEditor extends Dialog {
         setContentView(root);root.requestApplyInsets();
         if(!authorized.getAsBoolean()){dismiss();return;}
         updatePreview();
+    }
+    private void buildSuperResolutionPanel(Context c){
+        panels[7].addView(LumenUi.heading(c,tr(R.string.lumen_sr_title),editorPalette.foreground));
+        addNote(panels[7],R.string.lumen_sr_help);
+        srStatus=addNote(panels[7],R.string.lumen_sr_off);srStatus.setTextColor(editorPalette.accent);
+        LinearLayout actions=new LinearLayout(c);
+        srPreview=addAction(actions,R.string.lumen_sr_preview,this::openSuperResolution);
+        srDisable=addAction(actions,R.string.lumen_sr_disable,()->{superResolution=false;syncSuperResolution();});
+        panels[7].addView(actions);syncSuperResolution();
+    }
+    private void syncSuperResolution(){
+        if(srStatus==null)return;
+        boolean available=LumenSuperResolution.supported();
+        srStatus.setText(!available?R.string.lumen_sr_unsupported:superResolution?R.string.lumen_sr_on:R.string.lumen_sr_off);
+        srPreview.setEnabled(available&&!saving);srDisable.setEnabled(superResolution&&!saving);
+    }
+    private void openSuperResolution(){
+        if(saving||stopped||!authorized.getAsBoolean()||srDialog!=null||!LumenSuperResolution.supported())return;
+        srDialog=new LumenSuperResolutionDialog(getContext(),identity,transform.axes(),crop.rect(),color.matrix(),advanced.snapshot(),()->!stopped&&!saving&&authorized.getAsBoolean(),()->{superResolution=true;syncSuperResolution();});
+        LumenSuperResolutionDialog current=srDialog;
+        current.setOnDismissListener(d->{if(srDialog==current)srDialog=null;});current.show();
+        if(current.getWindow()!=null)current.getWindow().setLayout(-1,-1);
     }
     private void toggleCanvas(){
         if(saving||stopped||toolPanel==null||!authorized.getAsBoolean())return;
@@ -448,6 +474,7 @@ final class LumenPhotoEditor extends Dialog {
         TextView destination=new TextView(c);destination.setText("Pictures/Gallery RS Edited/");destination.setTextSize(14);destination.setTextColor(editorPalette.accent);
         content.addView(destination);
         addNote(content,R.string.lumen_export_note);
+        if(superResolution)addNote(content,R.string.lumen_sr_export_note);
         android.widget.RadioGroup formats=new android.widget.RadioGroup(c);formats.setOrientation(LinearLayout.VERTICAL);
         android.widget.RadioButton jpeg=new android.widget.RadioButton(c),png=new android.widget.RadioButton(c);
         jpeg.setId(View.generateViewId());png.setId(View.generateViewId());jpeg.setText(R.string.lumen_export_jpeg);png.setText(R.string.lumen_export_png);
@@ -474,19 +501,21 @@ final class LumenPhotoEditor extends Dialog {
     private void startExport(boolean png){
         if(stopped||saving||!authorized.getAsBoolean())return;
         final int[] axes=transform.axes();final double[] rect=crop.rect();final float[] colorMatrix=color.matrix();final PhotoAdvanced.Snapshot advancedSnapshot=advanced.snapshot();
-        final int pw=bitmap.getWidth(),ph=bitmap.getHeight();
+        final int pw=bitmap.getWidth(),ph=bitmap.getHeight();final boolean neural=superResolution;
         final PhotoMetadataPolicy.Mode mode=png?PhotoMetadataPolicy.Mode.STRIP:metadataMode;
         final android.content.ContentResolver resolver=getContext().getContentResolver();
         saving=true;previewSerial++;previewHandler.removeCallbacks(previewRequest);if(previewTask!=null)previewTask.cancel(true);exportCancelled.set(false);saveButton.setEnabled(false);
         android.app.ProgressDialog progress=new android.app.ProgressDialog(getContext());
-        progress.setMessage(tr(R.string.lumen_export_progress));progress.setIndeterminate(true);progress.setCancelable(false);
+        progress.setMessage(tr(neural?R.string.lumen_sr_preparing:R.string.lumen_export_progress));progress.setIndeterminate(true);progress.setCancelable(false);
         progress.setButton(android.content.DialogInterface.BUTTON_NEGATIVE,tr(R.string.lumen_text_044),(d,w)->exportCancelled.set(true));
         secureDialog(progress);progress.show();styleDialog(progress);exportDialog=progress;
         exportWorker.submit(()->{
             int result;
-            try{LumenPhotoExport.save(resolver,identity,axes,rect,pw,ph,png,mode,colorMatrix,advancedSnapshot,exportCancelled);result=R.string.lumen_export_success;}
+            try{LumenPhotoExport.save(getContext(),resolver,identity,axes,rect,pw,ph,png,mode,colorMatrix,advancedSnapshot,exportCancelled,neural,p->previewHandler.post(()->{if(!stopped&&saving)progress.setMessage(getContext().getString(R.string.lumen_sr_progress,p));}));result=R.string.lumen_export_success;}
             catch(LumenPhotoExport.TooLarge|OutOfMemoryError e){result=R.string.lumen_export_large;}
             catch(LumenPhotoExport.PublicationUncertain e){result=R.string.lumen_export_uncertain;}
+            catch(LumenSuperResolution.Unsupported e){result=R.string.lumen_sr_unsupported;}
+            catch(LumenSuperResolution.ModelFailure e){result=R.string.lumen_sr_error;}
             catch(Exception e){result=exportCancelled.get()?R.string.lumen_export_cancelled:R.string.lumen_export_failed;}
             final int message=result;
             new android.os.Handler(android.os.Looper.getMainLooper()).post(()->{
@@ -567,7 +596,7 @@ final class LumenPhotoEditor extends Dialog {
         comparing=false;syncComparison();updateControls();if(preview!=null)preview.invalidate();scheduleAdvanced();
     }
     @Override protected void onStop(){
-        stopped=true;previewSerial++;previewHandler.removeCallbacks(previewRequest);if(previewTask!=null)previewTask.cancel(true);previewWorker.shutdownNow();exportCancelled.set(true);exportWorker.shutdownNow();
+        stopped=true;if(srDialog!=null){srDialog.dismiss();srDialog=null;}previewSerial++;previewHandler.removeCallbacks(previewRequest);if(previewTask!=null)previewTask.cancel(true);previewWorker.shutdownNow();exportCancelled.set(true);exportWorker.shutdownNow();
         if(exportDialog!=null){exportDialog.dismiss();exportDialog=null;}
         if(metadataTask!=null){metadataTask.cancel(true);metadataTask=null;}
         if(metadataDialog!=null){metadataDialog.dismiss();metadataDialog=null;}
