@@ -8,9 +8,9 @@
     <string name="lumen_rc7_zoom_state">Zoom: %1$d%%</string>
     <string name="lumen_rc7_trash_changed">Cambió la configuración de la papelera. Confirma la eliminación nuevamente.</string>
     <string name="lumen_rc7_delete_failed">No se pudo solicitar la eliminación a Android.</string>
-    <string name="lumen_rc7_limit">Selecciona hasta %1$d archivos por solicitud. No se modificó ninguno.</string>
-    <string name="lumen_rc7_trash_delete">Se eliminarán definitivamente %1$d archivos accesibles. No se podrán restaurar desde Gallery RS.</string>
-    <string name="lumen_rc7_restore">Android intentará devolver %1$d archivos a su ubicación original.</string>
+    <string name="lumen_rc7_limit">Límite de archivos por solicitud: %1$d. No se modificó ninguno.</string>
+    <string name="lumen_rc7_trash_delete">Eliminación definitiva de archivos accesibles: %1$d. No se podrán restaurar desde Gallery RS.</string>
+    <string name="lumen_rc7_restore">Android intentará devolver los archivos a su ubicación original. Cantidad: %1$d.</string>
     <string name="lumen_rc7_consent_failed">No se pudo abrir la autorización de Android.</string>
     <string name="lumen_rc7_pending">Archivos pendientes: %1$d</string>
     <string name="lumen_rc7_save_copy">Guardar copia</string>
