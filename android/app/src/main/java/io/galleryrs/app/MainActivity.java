@@ -1386,10 +1386,19 @@ public final class MainActivity extends Activity {
         final ImageView image;final String key,uri;final int generation,size;
         final LruCache<String,Bitmap> requestCache;
         final CancellationSignal signal=new CancellationSignal();
+        int retries;
+        final Runnable retry=this::enqueue;
         ThumbRequest(ImageView image,String key,String uri,int generation,int size){
             this.image=image;this.key=key;this.uri=uri;this.generation=generation;this.size=size;this.requestCache=cache;
         }
-        void cancel(){thumbs.remove(this);signal.cancel();}
+        void cancel(){ui.removeCallbacks(retry);thumbs.remove(this);signal.cancel();}
+        void enqueue(){
+            if(pendingThumbs.get(image)!=this||destroyed||!foreground||generation!=scanGeneration||signal.isCanceled()||!key.equals(image.getTag())){if(pendingThumbs.get(image)==this)pendingThumbs.remove(image);cancel();return;}
+            try{thumbs.execute(this);}catch(RejectedExecutionException e){
+                if(!thumbs.isShutdown()&&retries++<8){ui.postDelayed(retry,60L+retries*25L);}
+                else{if(pendingThumbs.get(image)==this)pendingThumbs.remove(image);cancel();}
+            }
+        }
         @Override public void run(){
             Bitmap bitmap=null;
             try{
@@ -1416,10 +1425,7 @@ public final class MainActivity extends Activity {
     private void requestThumb(ImageView image,String key,String uri,int generation,int size){
         ThumbRequest request=new ThumbRequest(image,key,uri,generation,size);
         pendingThumbs.put(image,request);
-        try{thumbs.execute(request);}catch(RejectedExecutionException e){
-            if(pendingThumbs.get(image)==request)pendingThumbs.remove(image);
-            request.cancel();
-        }
+        request.enqueue();
     }
     private void chooseDensity(){
         new AlertDialog.Builder(this).setTitle(tr(R.string.lumen_text_069)).setSingleChoiceItems(
@@ -1737,8 +1743,8 @@ public final class MainActivity extends Activity {
             photo.setBackground(rounded(PANEL,albumScreen?14:5));photo.setClipToOutline(true);
             View pinAction=photo.findViewWithTag("album_pin_action");
             if(pinAction!=null)photo.removeView(pinAction);
-            cancelThumb(image);JSONObject o=dataItem(pos);
-            if(o==null){name.setVisibility(View.GONE);badge.setVisibility(View.GONE);organizationBadge(photo,false,"","");decorateSelection(photo,"");return cell;}
+            JSONObject o=dataItem(pos);
+            if(o==null){cancelThumb(image);name.setVisibility(View.GONE);badge.setVisibility(View.GONE);organizationBadge(photo,false,"","");decorateSelection(photo,"");return cell;}
             final int generation=scanGeneration;String uri=albumScreen?o.optString("cover_uri"):o.optString("uri");
             String key=uri+":"+(albumScreen?o.optLong("cover_modified"):o.optLong("modified"))+":240";
             String label=albumScreen?albumLabel(o):o.optString("name");
@@ -1761,9 +1767,12 @@ public final class MainActivity extends Activity {
             badge.setVisibility(!albumScreen&&o.optString("mime").startsWith("video/")?View.VISIBLE:View.GONE);
             image.setContentDescription(albumScreen?label+", "+o.optInt("count")+tr(R.string.lumen_text_128):label);
             decorateSelection(photo,albumScreen?"":uri);
-            image.setTag(key);Bitmap hit=cache.get(key);
-            if(!uri.isEmpty()&&foreground&&!destroyed&&publishedScope.equals(accessSnapshot())){
-                if(hit!=null)displayThumb(image,hit);else requestThumb(image,key,uri,generation);
+            boolean allowed=!uri.isEmpty()&&foreground&&!destroyed&&publishedScope.equals(accessSnapshot());
+            if(!allowed||!key.equals(image.getTag()))cancelThumb(image);
+            if(allowed){
+                image.setTag(key);Bitmap hit=cache.get(key);
+                if(hit!=null){if(!(image.getDrawable() instanceof BitmapDrawable)||((BitmapDrawable)image.getDrawable()).getBitmap()!=hit)displayThumb(image,hit);}
+                else if(image.getDrawable()==null&&!pendingThumbs.containsKey(image))requestThumb(image,key,uri,generation);
             }
             return cell;
         }
