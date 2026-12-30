@@ -81,7 +81,7 @@ final class LumenSuperResolutionDialog extends Dialog {
                     compare.setEnabled(true);apply.setEnabled(true);view.invalidate();
                 });
             }catch(Exception|OutOfMemoryError|LinkageError e){
-                final int message=e instanceof LumenPhotoExport.TooLarge||e instanceof OutOfMemoryError?R.string.lumen_sr_large:
+                final int message=e instanceof LumenPhotoExport.TooLarge||e instanceof OutOfMemoryError?R.string.lumen_sr_preview_memory:
                     e instanceof LumenSuperResolution.Unsupported?R.string.lumen_sr_unsupported:R.string.lumen_sr_error;
                 ui.post(()->{if(!closed){progress.setVisibility(View.GONE);status.setText(message);}});
             }finally{if(a!=null)a.recycle();if(b!=null)b.recycle();}
