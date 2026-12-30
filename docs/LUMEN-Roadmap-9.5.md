@@ -118,3 +118,6 @@ Eliminar únicamente el gesto ascendente del visor de fotos, conservar botón de
 
 ### RC4.1 — LUMEN Super Resolution (nueva función propuesta)
 Superresolución neuronal local, no interpolación ni enfoque únicamente. Empezar por 2×, evaluar 4× según calidad y recursos. Comparación antes/después a igual magnificación, progreso/cancelación, exportación como copia y preservación de ajustes. Validar licencia de pesos, motor/ABI, límites de memoria y resultados frente a interpolación. Véase [diseño y criterios de aceptación](LUMEN-Super-Resolution.md). Estado: diseño documentado; integración y pruebas de inferencia pendientes. No cambia el APK de RC4, no usar CI remoto.
+
+### RC4.1 — Entregable único (implementación)
+RC4 y superresolución integradas en una misma rama para validar. Nueva pestaña Resolución, vista previa de muestra real con comparación/zoom, activar mejora 2× y guardar copia JPEG/PNG. Motor Real-ESRGAN general x4v3 mediante ONNX Runtime 1.22.0 CPU ARM64, inferencia x4 seguida de reducción a x2, sin fallback. 4× no expuesto; límite inicial de 1.5 MP de entrada editada, opaca. Descargar/verificar pesos solo durante compilación local Docker, licencia de redistribución pendiente, APK debug privado; release bloqueado. Ver [detalle técnico](LUMEN-Super-Resolution.md). Compilación y pruebas de dispositivo pendientes, no fusionar automáticamente.
