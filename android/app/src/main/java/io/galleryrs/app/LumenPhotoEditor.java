@@ -462,7 +462,8 @@ final class LumenPhotoEditor extends Dialog {
         for(android.widget.RadioButton radio:new android.widget.RadioButton[]{jpeg,png}){
             radio.setTextSize(15);radio.setTextColor(editorPalette.foreground);radio.setButtonTintList(android.content.res.ColorStateList.valueOf(editorPalette.accent));radio.setMinHeight(dp(48));formats.addView(radio,new android.widget.RadioGroup.LayoutParams(-1,-2));
         }
-        content.addView(formats,new LinearLayout.LayoutParams(-1,-2));formats.check(jpeg.getId());
+        content.addView(formats,new LinearLayout.LayoutParams(-1,-2));formats.check(superResolution?png.getId():jpeg.getId());
+        if(superResolution)addNote(content,R.string.lumen_sr_png_note);
         TextView privacy=addNote(content,R.string.lumen_exif_strip);
         Runnable summary=()->privacy.setText(formats.getCheckedRadioButtonId()==png.getId()?R.string.lumen_export_png_strip:metadataMode==PhotoMetadataPolicy.Mode.STRIP?R.string.lumen_exif_strip:R.string.lumen_exif_keep);
         formats.setOnCheckedChangeListener((group,id)->summary.run());summary.run();
@@ -494,6 +495,7 @@ final class LumenPhotoEditor extends Dialog {
             int result;
             try{LumenPhotoExport.save(getContext(),resolver,identity,axes,rect,pw,ph,png,mode,colorMatrix,advancedSnapshot,exportCancelled,neural,p->previewHandler.post(()->{if(!stopped&&saving)progress.setMessage(getContext().getString(R.string.lumen_sr_progress,p));}));result=R.string.lumen_export_success;}
             catch(LumenPhotoExport.TooLarge|OutOfMemoryError e){result=neural?R.string.lumen_sr_large:R.string.lumen_export_large;}
+            catch(LumenPhotoExport.NeuralPngRequired e){result=R.string.lumen_sr_png_required;}
             catch(LumenPhotoExport.PublicationUncertain e){result=R.string.lumen_export_uncertain;}
             catch(LumenSuperResolution.Unsupported e){result=R.string.lumen_sr_unsupported;}
             catch(LumenSuperResolution.ModelFailure e){result=R.string.lumen_sr_error;}
