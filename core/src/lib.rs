@@ -40,44 +40,88 @@ pub struct Catalog { pub items: Vec<Media>, pub albums: Vec<Album> }
 
 fn media_date(m:&Media)->i64 { if m.taken>0 {m.taken} else {m.modified.saturating_mul(1000)} }
 
-pub fn catalog(input: Vec<Media>, q: Query) -> Catalog {
-    let mut seen = HashSet::new();
-    let mut counts = BTreeMap::<String, Album>::new();
-    let needle = q.text.trim().to_lowercase();
-    let favorite_keys:HashSet<&str>=q.favorite_keys.iter().map(String::as_str).collect();
+// Keep exact Unicode lowercasing semantics. Reuse one buffer for ASCII names/albums.
+fn contains_lowercase(value:&str,needle:&str,scratch:&mut String)->bool {
+    if value.is_ascii() {
+        if !needle.is_ascii(){return false;}
+        scratch.clear();scratch.push_str(value);scratch.make_ascii_lowercase();
+        scratch.contains(needle)
+    } else {
+        value.to_lowercase().contains(needle)
+    }
+}
+
+pub fn catalog(mut input: Vec<Media>, q: Query) -> Catalog {
+    // Borrow URI strings during deduplication, then compact the owned Vec in place.
+    // Invalid rows cannot reserve an identity; the first valid occurrence wins.
+    let valid:Vec<bool>={
+        let mut seen=HashSet::with_capacity(input.len());
+        input.iter().map(|m|m.uri.starts_with("content://")
+            && (m.mime.starts_with("image/")||m.mime.starts_with("video/"))
+            && seen.insert(m.uri.as_str())).collect()
+    };
+    let mut valid=valid.into_iter();
+    let mut counts=BTreeMap::<String,Album>::new();
+    let needle=q.text.trim().to_lowercase();
+    let mut scratch=String::new();
+    let favorite_keys:HashSet<&str>=if q.favorites_only{q.favorite_keys.iter().map(String::as_str).collect()}else{HashSet::new()};
     let formats:HashSet<String>=q.format_mimes.iter().map(|s|s.trim().to_ascii_lowercase()).collect();
-    let mut items = Vec::new();
-    for mut m in input {
-        if !m.uri.starts_with("content://") || !(m.mime.starts_with("image/") || m.mime.starts_with("video/")) || !seen.insert(m.uri.clone()) { continue; }
-        if m.album.trim().is_empty() { m.album = "Sin álbum".into(); }
-        if m.album_id.is_empty() { m.album_id = m.album.clone(); }
-        // Borrow the album identifier on hits instead of allocating a temporary String per row.
-        if let Some(entry)=counts.get_mut(m.album_id.as_str()) {
+    let date_filter=q.date_from_ms.is_some()||q.date_before_ms.is_some();
+    let size_filter=q.size_min.is_some()||q.size_before.is_some();
+    input.retain_mut(|m|{
+        if !valid.next().unwrap_or(false){return false;}
+        if m.album.trim().is_empty(){m.album="Sin álbum".into();}
+        if m.album_id.is_empty(){m.album_id=m.album.clone();}
+        // Global albums must be counted before applying any query filter.
+        if let Some(entry)=counts.get_mut(m.album_id.as_str()){
             entry.count+=1;
-            if m.modified>entry.cover_modified || (m.modified==entry.cover_modified && m.uri<entry.cover_uri) {
-                entry.cover_uri.clone_from(&m.uri); entry.cover_modified=m.modified;
+            if m.modified>entry.cover_modified||(m.modified==entry.cover_modified&&m.uri<entry.cover_uri){
+                entry.cover_uri.clone_from(&m.uri);entry.cover_modified=m.modified;
             }
-        } else {
-            counts.insert(m.album_id.clone(), Album { id:m.album_id.clone(), name:m.album.clone(), volume:m.volume.clone(), count:1, cover_uri:m.uri.clone(), cover_modified:m.modified });
+        }else{
+            counts.insert(m.album_id.clone(),Album{id:m.album_id.clone(),name:m.album.clone(),volume:m.volume.clone(),count:1,cover_uri:m.uri.clone(),cover_modified:m.modified});
         }
-        if q.albums_only { continue; }
-        if q.favorites_only && (m.added<=0 || !favorite_keys.contains(format!("{}\n{}",m.uri,m.added).as_str())) {continue;}
-        if !q.album.is_empty() && m.album_id != q.album { continue; }
-        if q.kind == "image" && !m.mime.starts_with("image/") { continue; }
-        if q.kind == "video" && !m.mime.starts_with("video/") { continue; }
-        if !formats.is_empty() && !formats.contains(&m.mime.trim().to_ascii_lowercase()) {continue;}
-        if !needle.is_empty() && !m.name.to_lowercase().contains(&needle) && !m.album.to_lowercase().contains(&needle) { continue; }
-        let date=media_date(&m);
-        if (q.date_from_ms.is_some()||q.date_before_ms.is_some()) && (date<=0||q.date_from_ms.is_some_and(|x|date<x)||q.date_before_ms.is_some_and(|x|date>=x)) {continue;}
-        if (q.size_min.is_some()||q.size_before.is_some()) && (m.size<0||q.size_min.is_some_and(|x|m.size<x)||q.size_before.is_some_and(|x|m.size>=x)) {continue;}
-        items.push(m);
+        if q.albums_only{return false;}
+        if !q.album.is_empty()&&m.album_id!=q.album{return false;}
+        if q.kind=="image"&&!m.mime.starts_with("image/"){return false;}
+        if q.kind=="video"&&!m.mime.starts_with("video/"){return false;}
+        if date_filter{
+            let date=media_date(m);
+            if date<=0||q.date_from_ms.is_some_and(|x|date<x)||q.date_before_ms.is_some_and(|x|date>=x){return false;}
+        }
+        if size_filter&&(m.size<0||q.size_min.is_some_and(|x|m.size<x)||q.size_before.is_some_and(|x|m.size>=x)){return false;}
+        if q.favorites_only{
+            use std::fmt::Write;
+            if m.added<=0{return false;}
+            scratch.clear();scratch.push_str(&m.uri);scratch.push('\n');
+            if write!(&mut scratch,"{}",m.added).is_err()||!favorite_keys.contains(scratch.as_str()){return false;}
+        }
+        if !formats.is_empty(){
+            scratch.clear();scratch.push_str(m.mime.trim());scratch.make_ascii_lowercase();
+            if !formats.contains(scratch.as_str()){return false;}
+        }
+        if !needle.is_empty()&&!contains_lowercase(&m.name,&needle,&mut scratch)&&!contains_lowercase(&m.album,&needle,&mut scratch){return false;}
+        true
+    });
+    // A selective query must not retain a full-catalog allocation in a cached result.
+    if input.is_empty(){input=Vec::new();}
+    else if input.capacity()>input.len().saturating_mul(2){input.shrink_to_fit();}
+    match q.sort.as_str(){
+        "name"=>{
+            // Fast path for already ordered ASCII input, otherwise retain the exact
+            // Unicode cached-key ordering (including URI ties).
+            let ordered=input.windows(2).all(|w|{
+                let a=&w[0];let b=&w[1];
+                a.name.is_ascii()&&b.name.is_ascii()&&
+                    a.name.bytes().map(|c|c.to_ascii_lowercase()).cmp(b.name.bytes().map(|c|c.to_ascii_lowercase()))
+                    .then_with(||a.uri.cmp(&b.uri)).is_le()
+            });
+            if !ordered{input.sort_by_cached_key(|m|(m.name.to_lowercase(),m.uri.clone()));}
+        }
+        "oldest"=>input.sort_unstable_by(|a,b|media_date(a).cmp(&media_date(b)).then_with(||a.uri.cmp(&b.uri))),
+        _=>input.sort_unstable_by(|a,b|media_date(b).cmp(&media_date(a)).then_with(||a.uri.cmp(&b.uri))),
     }
-    match q.sort.as_str() {
-        "name" => items.sort_by_cached_key(|m| (m.name.to_lowercase(), m.uri.clone())),
-        "oldest" => items.sort_unstable_by(|a,b| media_date(a).cmp(&media_date(b)).then_with(|| a.uri.cmp(&b.uri))),
-        _ => items.sort_unstable_by(|a,b| media_date(b).cmp(&media_date(a)).then_with(|| a.uri.cmp(&b.uri))),
-    }
-    Catalog { items, albums: counts.into_values().collect() }
+    Catalog{items:input,albums:counts.into_values().collect()}
 }
 
 const MAX_CATALOG_PAGE:usize=128;
@@ -88,10 +132,19 @@ fn catalog_page(c:&Catalog,offset:usize,limit:usize)->Option<&[Media]> {
 #[derive(Serialize)]
 struct CatalogHeader<'a> {
     albums:&'a [Album],
-    index:Vec<(&'a str,&'a str,bool)>,
+    index:HeaderIndex<'a>,
+}
+struct HeaderIndex<'a>(&'a [Media]);
+impl Serialize for HeaderIndex<'_>{
+    fn serialize<S:serde::Serializer>(&self,serializer:S)->Result<S::Ok,S::Error>{
+        use serde::ser::SerializeSeq;
+        let mut seq=serializer.serialize_seq(Some(self.0.len()))?;
+        for m in self.0{seq.serialize_element(&(m.uri.as_str(),m.month.as_str(),m.mime.starts_with("image/")))?;}
+        seq.end()
+    }
 }
 fn catalog_header(c:&Catalog)->CatalogHeader<'_> {
-    CatalogHeader{albums:&c.albums,index:c.items.iter().map(|m|(m.uri.as_str(),m.month.as_str(),m.mime.starts_with("image/"))).collect()}
+    CatalogHeader{albums:&c.albums,index:HeaderIndex(&c.items)}
 }
 
 /// MediaStore is the authority. The database can only contribute a row for an
@@ -198,6 +251,46 @@ mod android {
 #[cfg(test)]
 mod tests {
     use super::*;
+    fn reference_catalog(input: Vec<Media>, q: Query) -> Catalog {
+    let mut seen = HashSet::new();
+    let mut counts = BTreeMap::<String, Album>::new();
+    let needle = q.text.trim().to_lowercase();
+    let favorite_keys:HashSet<&str>=q.favorite_keys.iter().map(String::as_str).collect();
+    let formats:HashSet<String>=q.format_mimes.iter().map(|s|s.trim().to_ascii_lowercase()).collect();
+    let mut items = Vec::new();
+    for mut m in input {
+        if !m.uri.starts_with("content://") || !(m.mime.starts_with("image/") || m.mime.starts_with("video/")) || !seen.insert(m.uri.clone()) { continue; }
+        if m.album.trim().is_empty() { m.album = "Sin álbum".into(); }
+        if m.album_id.is_empty() { m.album_id = m.album.clone(); }
+        // Borrow the album identifier on hits instead of allocating a temporary String per row.
+        if let Some(entry)=counts.get_mut(m.album_id.as_str()) {
+            entry.count+=1;
+            if m.modified>entry.cover_modified || (m.modified==entry.cover_modified && m.uri<entry.cover_uri) {
+                entry.cover_uri.clone_from(&m.uri); entry.cover_modified=m.modified;
+            }
+        } else {
+            counts.insert(m.album_id.clone(), Album { id:m.album_id.clone(), name:m.album.clone(), volume:m.volume.clone(), count:1, cover_uri:m.uri.clone(), cover_modified:m.modified });
+        }
+        if q.albums_only { continue; }
+        if q.favorites_only && (m.added<=0 || !favorite_keys.contains(format!("{}\n{}",m.uri,m.added).as_str())) {continue;}
+        if !q.album.is_empty() && m.album_id != q.album { continue; }
+        if q.kind == "image" && !m.mime.starts_with("image/") { continue; }
+        if q.kind == "video" && !m.mime.starts_with("video/") { continue; }
+        if !formats.is_empty() && !formats.contains(&m.mime.trim().to_ascii_lowercase()) {continue;}
+        if !needle.is_empty() && !m.name.to_lowercase().contains(&needle) && !m.album.to_lowercase().contains(&needle) { continue; }
+        let date=media_date(&m);
+        if (q.date_from_ms.is_some()||q.date_before_ms.is_some()) && (date<=0||q.date_from_ms.is_some_and(|x|date<x)||q.date_before_ms.is_some_and(|x|date>=x)) {continue;}
+        if (q.size_min.is_some()||q.size_before.is_some()) && (m.size<0||q.size_min.is_some_and(|x|m.size<x)||q.size_before.is_some_and(|x|m.size>=x)) {continue;}
+        items.push(m);
+    }
+    match q.sort.as_str() {
+        "name" => items.sort_by_cached_key(|m| (m.name.to_lowercase(), m.uri.clone())),
+        "oldest" => items.sort_unstable_by(|a,b| media_date(a).cmp(&media_date(b)).then_with(|| a.uri.cmp(&b.uri))),
+        _ => items.sort_unstable_by(|a,b| media_date(b).cmp(&media_date(a)).then_with(|| a.uri.cmp(&b.uri))),
+    }
+    Catalog { items, albums: counts.into_values().collect() }
+}
+
     fn item(id: u8, name: &str, album: &str, mime: &str, modified: i64) -> Media {
         Media { uri: format!("content://media/external/{id}"), name: name.into(), album: album.into(), album_id: String::new(), volume: String::new(), mime: mime.into(), modified, taken:0, month:String::new(),relative_path:String::new(),size:-1,generation:-1,added:-1 }
     }
@@ -323,13 +416,13 @@ mod tests {
     #[test] fn paged_header_matches_filtered_items_and_global_albums(){
         let c=catalog(sample(),Query{kind:"video".into(),..Default::default()});
         let h=catalog_header(&c);
-        assert_eq!(h.index.len(),1);assert_eq!(h.index[0].0,c.items[0].uri.as_str());assert!(!h.index[0].2);
+        let index=serde_json::to_value(&h.index).unwrap();assert_eq!(index.as_array().unwrap().len(),1);assert_eq!(index[0][0].as_str(),Some(c.items[0].uri.as_str()));assert_eq!(index[0][2].as_bool(),Some(false));
         assert_eq!(h.albums.iter().map(|a|a.count).sum::<usize>(),3);
         assert_eq!(catalog_page(&c,0,128).unwrap(),c.items.as_slice());
     }
     #[test] fn paged_empty_catalog_is_valid(){
         let c=catalog(Vec::new(),Query::default());
-        assert!(catalog_header(&c).index.is_empty());assert!(catalog_page(&c,0,128).unwrap().is_empty());
+        assert!(serde_json::to_value(&catalog_header(&c).index).unwrap().as_array().unwrap().is_empty());assert!(catalog_page(&c,0,128).unwrap().is_empty());
     }
     #[test] fn filters_kind() { assert_eq!(catalog(sample(),Query{kind:"image".into(),..Default::default()}).items.len(),2); }
     #[test] fn search_case_insensitive() { assert_eq!(catalog(sample(),Query{text:"FOTO".into(),..Default::default()}).items[0].name,"Foto.jpg"); }
@@ -391,12 +484,12 @@ mod tests {
         assert_eq!(c.items.len(),n);assert_eq!(c.albums.len(),20);
         assert_eq!(c.albums.iter().map(|a|a.count).sum::<usize>(),n);
         assert!(c.items.windows(2).all(|w|media_date(&w[0])>=media_date(&w[1])));
-        let header=catalog_header(&c);assert_eq!(header.index.len(),n);
+        let header=catalog_header(&c);let index=serde_json::to_value(&header.index).unwrap();assert_eq!(index.as_array().unwrap().len(),n);
         let mut offset=0;
         while offset<n{
             let p=catalog_page(&c,offset,MAX_CATALOG_PAGE).unwrap();
             assert!(!p.is_empty()&&p.len()<=MAX_CATALOG_PAGE);
-            assert_eq!(p[0].uri,header.index[offset].0);offset+=p.len();
+            assert_eq!(Some(p[0].uri.as_str()),index[offset][0].as_str());offset+=p.len();
         }
         assert_eq!(offset,n);assert!(catalog_page(&c,n,128).unwrap().is_empty());
         let video=catalog(data.clone(),Query{kind:"video".into(),..Default::default()});
