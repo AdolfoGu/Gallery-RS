@@ -46,7 +46,7 @@ public final class VaultActivity extends Activity {
     private LinearLayout root;
     private ArrayList<String> imports=new ArrayList<>();
     private boolean moveImport=false;
-    private static final int PRIVATE_BATCH=100;
+    private static final int PRIVATE_BATCH=StorageBatch.LIMIT;
     private final LinkedHashSet<String> privateSelected=new LinkedHashSet<>();
     private LinearLayout privateNormalBar,privateSelectionBar;
     private TextView privateSelectionTitle;
@@ -440,6 +440,7 @@ public final class VaultActivity extends Activity {
         TextView title=LumenUi.heading(this,tr(R.string.lumen_text_080),foregroundColor);bar.addView(title,new LinearLayout.LayoutParams(0,-2,1));
         bar.addView(glyph(R.drawable.ic_lumen_search,tr(R.string.lumen_text_009),this::togglePrivateSearch,false),new LinearLayout.LayoutParams(dp(48),dp(48)));
         bar.addView(glyph(R.drawable.ic_lumen_filter,tr(R.string.lumen_text_010),this::showPrivateFilters,false),new LinearLayout.LayoutParams(dp(48),dp(48)));
+        bar.addView(glyph(R.drawable.ic_lumen_vault,tr(R.string.lumen_text_178),this::lock,false),new LinearLayout.LayoutParams(dp(48),dp(48)));
         bar.addView(glyph(R.drawable.ic_lumen_more,tr(R.string.lumen_text_012),this::showPrivateOptions,false),new LinearLayout.LayoutParams(dp(48),dp(48)));
         root.addView(bar,new LinearLayout.LayoutParams(-1,dp(LumenPalette.BAR)));privateNormalBar=bar;
         privateSelectionBar=new LinearLayout(this);privateSelectionBar.setGravity(Gravity.CENTER_VERTICAL);privateSelectionBar.setBackgroundColor(surface);privateSelectionBar.setPadding(dp(4),0,dp(4),0);
@@ -889,11 +890,11 @@ public final class VaultActivity extends Activity {
     private void updatePrivateSelection(){
         if(privateNormalBar!=null)privateNormalBar.setVisibility(privateSelecting?View.GONE:View.VISIBLE);
         if(privateSelectionBar!=null)privateSelectionBar.setVisibility(privateSelecting?View.VISIBLE:View.GONE);
-        if(privateSelectionTitle!=null)privateSelectionTitle.setText(privateSelected.size()+tr(R.string.lumen_text_131));
+        if(privateSelectionTitle!=null)privateSelectionTitle.setText(getString(R.string.lumen_rc5_selection,privateSelected.size(),PRIVATE_BATCH));
         if(privateSelectionDelete!=null){boolean enabled=privateAuthorized()&&privateSelecting&&!privateSelected.isEmpty()&&!busy;privateSelectionDelete.setEnabled(enabled);privateSelectionDelete.setAlpha(enabled?1f:0.4f);}
         if(privateSearchRow!=null)privateSearchRow.setVisibility(!privateSelecting&&searchVisible?View.VISIBLE:View.GONE);
         if(privateFilter!=null)privateFilter.setVisibility(privateSelecting?View.GONE:View.VISIBLE);
-        if(privateSelectAll!=null){boolean all=!visibleEntries.isEmpty()&&privateSelected.size()==visibleEntries.size();privateSelectAll.setColorFilter(all?accent:foregroundColor);privateSelectAll.setContentDescription(all?tr(R.string.lumen_text_020):tr(R.string.lumen_text_019));}
+        if(privateSelectAll!=null){boolean all=!visibleEntries.isEmpty()&&privateSelected.size()==Math.min(visibleEntries.size(),PRIVATE_BATCH);privateSelectAll.setColorFilter(all?accent:foregroundColor);privateSelectAll.setContentDescription(all?tr(R.string.lumen_text_020):tr(R.string.lumen_text_019));}
         if(privateGrid!=null)for(int i=0;i<privateGrid.getChildCount();i++)for(View tile:privateSelectionTiles(privateGrid.getChildAt(i)))if(tile instanceof FrameLayout&&tile.getTag() instanceof String)decoratePrivateSelection((FrameLayout)tile,(String)tile.getTag());
     }
     private void clearPrivateSelection(){
@@ -902,16 +903,17 @@ public final class VaultActivity extends Activity {
     private void togglePrivateSelection(VaultStore.Entry entry){
         if(!privateAuthorized()||busy)return;
         if(!privateSelecting){privateSelecting=true;hideKeyboard();}
-        if(!privateSelected.add(entry.id))privateSelected.remove(entry.id);
+        if(!privateSelected.remove(entry.id)&&!StorageBatch.add(privateSelected,entry.id))notice(tr(R.string.lumen_rc5_batch_limit));
         if(privateSelected.isEmpty())privateSelecting=false;updatePrivateSelection();
     }
     private void addPrivateDragSelection(java.util.Collection<String> ids){
-        if(privateSelecting&&privateAuthorized()&&!busy&&privateSelected.addAll(ids))updatePrivateSelection();
+        if(privateSelecting&&privateAuthorized()&&!busy&&StorageBatch.addAll(privateSelected,ids))updatePrivateSelection();
     }
     private void selectAllPrivate(){
         if(!privateAuthorized()||!privateSelecting||busy)return;
-        if(privateSelected.size()==visibleEntries.size()){clearPrivateSelection();return;}
-        for(VaultStore.Entry e:visibleEntries)privateSelected.add(e.id);updatePrivateSelection();
+        if(privateSelected.size()==Math.min(visibleEntries.size(),PRIVATE_BATCH)){clearPrivateSelection();return;}
+        for(VaultStore.Entry e:visibleEntries)StorageBatch.add(privateSelected,e.id);
+        if(visibleEntries.size()>PRIVATE_BATCH)notice(tr(R.string.lumen_rc5_batch_limit));updatePrivateSelection();
     }
     private ArrayList<VaultStore.Entry> selectedPrivate(){
         ArrayList<VaultStore.Entry> list=new ArrayList<>();
@@ -968,8 +970,9 @@ public final class VaultActivity extends Activity {
     }
     private void askPrivateDelete(ArrayList<VaultStore.Entry> list){
         if(!privateBatchAvailable(list))return;final int token=epoch;
-        showActionDialog(new AlertDialog.Builder(this).setTitle("Eliminar "+list.size()+" archivo(s) de la bóveda")
-            .setMessage(tr(R.string.lumen_text_249))
+        long total=0;for(VaultStore.Entry e:list)total=CleanerRules.plus(total,e.size);
+        showActionDialog(new AlertDialog.Builder(this).setTitle(tr(R.string.lumen_rc5_private_delete))
+            .setMessage(getString(R.string.lumen_rc5_delete_detail,list.size(),android.text.format.Formatter.formatFileSize(this,total))+"\n\n"+tr(R.string.lumen_text_249))
             .setNegativeButton(tr(R.string.lumen_text_044),null).setPositiveButton(tr(R.string.lumen_text_040),(d,n)->{if(token==epoch)runPrivateBatch(list,null,false);}).create());
     }
     private void transferScreen(String title,String detail){
@@ -978,7 +981,7 @@ public final class VaultActivity extends Activity {
         ProgressBar progress=new ProgressBar(this);progress.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(accent));center.addView(progress,new LinearLayout.LayoutParams(dp(48),dp(48)));
         TextView heading=label(title,22,foregroundColor,true);heading.setGravity(Gravity.CENTER);addSpaced(center,heading,20);
         TextView message=label(detail,14,mutedColor,false);message.setGravity(Gravity.CENTER);addSpaced(center,message,10);
-        addSpaced(center,button("Cancelar y bloquear",this::lock),24);
+        addSpaced(center,button(tr(R.string.lumen_rc5_cancel_lock),this::lock),24);
     }
     private void confirmImport(){
         if(key==null||busy||imports.isEmpty())return;
