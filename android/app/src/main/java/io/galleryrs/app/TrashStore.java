@@ -19,7 +19,7 @@ import java.util.*;
 /** Public, platform-owned trash only. No direct file deletion, private storage or broad grants. */
 @TargetApi(Build.VERSION_CODES.R)
 final class TrashStore {
-    static final int MAX_BATCH=100, MAX_EMPTY=2000;
+    static final int MAX_BATCH=StorageBatch.LIMIT, MAX_EMPTY=StorageBatch.LIMIT;
     private final Context context;
     private final ContentResolver resolver;
     TrashStore(Context c){context=c.getApplicationContext();resolver=context.getContentResolver();}
