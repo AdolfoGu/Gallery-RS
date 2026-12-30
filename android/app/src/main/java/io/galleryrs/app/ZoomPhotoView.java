@@ -174,7 +174,7 @@ final class ZoomPhotoView extends ImageView {
         if(pageLoading||isPageAnimating())return true;
         int action=e.getActionMasked();
         if(action==MotionEvent.ACTION_DOWN){
-            multi=false;doubleTap=false;dragging=false;cancelZoom();downX=e.getX();downY=e.getY();startedZoomed=zoom>1.001f;
+            multi=false;doubleTap=false;dragging=false;cancelZoom();downX=e.getRawX();downY=e.getRawY();startedZoomed=zoom>1.001f;
             recycleVelocity();velocity=android.view.VelocityTracker.obtain();
         }
         if(velocity!=null)velocity.addMovement(e);
@@ -184,7 +184,7 @@ final class ZoomPhotoView extends ImageView {
         }
         pinch.onTouchEvent(e);
         if(!multi&&!startedZoomed&&!doubleTap&&zoom<=1.001f&&action==MotionEvent.ACTION_MOVE){
-            float dx=e.getX()-downX,dy=e.getY()-downY;
+            float dx=e.getRawX()-downX,dy=e.getRawY()-downY;
             if(!dragging&&Math.abs(dx)>slop&&Math.abs(dx)>Math.abs(dy)*1.3f){
                 dragging=true;MotionEvent cancel=MotionEvent.obtain(e);cancel.setAction(MotionEvent.ACTION_CANCEL);taps.onTouchEvent(cancel);cancel.recycle();
             }
@@ -198,7 +198,7 @@ final class ZoomPhotoView extends ImageView {
         }
         if(!multi&&!dragging)taps.onTouchEvent(e);
         if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_CANCEL){
-            float dx=e.getX()-downX,dy=e.getY()-downY,vx=0;
+            float dx=e.getRawX()-downX,dy=e.getRawY()-downY,vx=0;
             if(velocity!=null){velocity.computeCurrentVelocity(1000);vx=velocity.getXVelocity();}
             recycleVelocity();
             if(action==MotionEvent.ACTION_UP&&!multi&&!doubleTap&&!startedZoomed&&zoom<=1.001f){
