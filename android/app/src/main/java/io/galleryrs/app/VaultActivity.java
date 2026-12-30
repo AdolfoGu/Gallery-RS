@@ -495,7 +495,7 @@ public final class VaultActivity extends Activity {
     }
     private void updateFilters(){
         if(privateFilter==null)return;
-        boolean all="Todo".equals(filter);String filterLabel="Fotos".equals(filter)?tr(R.string.lumen_text_001):"Videos".equals(filter)?tr(R.string.lumen_text_005):tr(R.string.lumen_text_004);privateFilter.setText(filterLabel+"  ▾");privateFilter.setContentDescription(tr(R.string.lumen_text_134)+filterLabel);privateFilter.setTextColor(all?foregroundColor:accent);
+        boolean all="Todo".equals(filter);String filterLabel="Fotos".equals(filter)?tr(R.string.lumen_text_001):"Videos".equals(filter)?tr(R.string.lumen_text_005):tr(R.string.lumen_text_004);privateFilter.setText(getString(R.string.lumen_rc81_dropdown,filterLabel));privateFilter.setContentDescription(tr(R.string.lumen_text_134)+filterLabel);privateFilter.setTextColor(all?foregroundColor:accent);
         privateFilter.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(lightTheme?0x22345da8:0x33a9c7ff),rounded(all?surface:selectedColor,16),rounded(Color.WHITE,16)));
     }
     private void showEmpty(String title,String detail){
@@ -550,7 +550,7 @@ public final class VaultActivity extends Activity {
         Comparator<VaultStore.Entry> names=Comparator.comparing(e->e.name,String.CASE_INSENSITIVE_ORDER);
         if("name".equals(privateSort))entries.sort(names);
         else{Comparator<VaultStore.Entry> date=Comparator.comparingLong(e->e.addedAt);if("newest".equals(privateSort))date=date.reversed();entries.sort(date.thenComparing(names));}
-        visibleEntries=entries;updateFilters();gridStatus.setText(entries.size()+(entries.size()==1?tr(R.string.lumen_text_130):tr(R.string.lumen_text_128))+tr(R.string.lumen_text_185));
+        visibleEntries=entries;updateFilters();gridStatus.setText(getString(R.string.lumen_rc81_private_summary,getResources().getQuantityString(R.plurals.lumen_rc81_files,entries.size(),entries.size())));
         ArrayList<String> orderedIds=new ArrayList<>();for(VaultStore.Entry e:entries)orderedIds.add(e.id);
         rebuildPrivateRows(anchor<0?-1:VaultPaging.anchor(orderedIds,anchorId,anchor),Float.NaN);
         if(entries.isEmpty()){showEmpty(query.trim().isEmpty()&&"Todo".equals(filter)?tr(R.string.lumen_text_186):tr(R.string.lumen_text_119),query.trim().isEmpty()&&"Todo".equals(filter)?tr(R.string.lumen_text_187):tr(R.string.lumen_text_188));return;}
@@ -1053,7 +1053,7 @@ public final class VaultActivity extends Activity {
     }
     private void askRecoveryAlbum(ArrayList<VaultStore.Entry> list,boolean move){
         if(!privateBatchAvailable(list))return;
-        EditText field=new EditText(this);field.setSingleLine(true);field.setText("Gallery RS Recuperados");field.setSelectAllOnFocus(true);
+        EditText field=new EditText(this);field.setSingleLine(true);field.setText(R.string.lumen_rc81_recovered_album);field.setSelectAllOnFocus(true);
         AlertDialog dialog=new AlertDialog.Builder(this).setTitle(tr(R.string.lumen_text_224)).setView(field).setNegativeButton(tr(R.string.lumen_text_044),null).setPositiveButton(tr(R.string.lumen_text_047),null).create();
         final int token=epoch;
         dialog.setOnShowListener(d->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
@@ -1082,7 +1082,7 @@ public final class VaultActivity extends Activity {
                 for(VaultStore.Entry entry:list){
                     if(token!=epoch||!resumed)break;
                     if(deleting)store.delete(entry,session,()->token==epoch&&resumed);else store.recover(entry,session,path,move,()->token==epoch&&resumed);
-                    final int done=++count;ui.post(()->{if(token==epoch&&privateAuthorized())progress.setText(done+" / "+list.size());});
+                    final int done=++count;ui.post(()->{if(token==epoch&&privateAuthorized())progress.setText(getString(R.string.lumen_rc81_counter,done,list.size()));});
                 }
             }catch(Exception|OutOfMemoryError e){error=deleting?"No se pudo retirar otro archivo. Revisa la selección.":"La transferencia se interrumpió. Revisa el álbum y la bóveda.";}
             finally{VaultStore.wipe(session);}
@@ -1209,7 +1209,7 @@ public final class VaultActivity extends Activity {
         TextView failure=label(tr(R.string.lumen_text_158),15,Color.WHITE,false);failure.setGravity(Gravity.CENTER);failure.setVisibility(View.GONE);body.addView(failure,new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER));
         class Pager{
             void selection(int target,VaultStore.Entry item){
-                index[0]=target;title.setText(item.name);subtitle.setText(getString(R.string.lumen_compat_vault_size,android.text.format.Formatter.formatFileSize(VaultActivity.this,item.size)));count.setText((target+1)+" / "+photos.size());
+                index[0]=target;title.setText(item.name);subtitle.setText(getString(R.string.lumen_compat_vault_size,android.text.format.Formatter.formatFileSize(VaultActivity.this,item.size)));count.setText(getString(R.string.lumen_rc81_counter,target+1,photos.size()));
                 zoom.setContentDescription(item.name);
             }
             void load(int target){load(target,Integer.compare(target,index[0]),false);}
