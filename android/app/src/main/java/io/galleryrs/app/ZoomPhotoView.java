@@ -177,7 +177,7 @@ final class ZoomPhotoView extends ImageView {
             multi=false;doubleTap=false;dragging=false;cancelZoom();downX=e.getRawX();downY=e.getRawY();startedZoomed=zoom>1.001f;
             recycleVelocity();velocity=android.view.VelocityTracker.obtain();
         }
-        if(velocity!=null)velocity.addMovement(e);
+        if(velocity!=null){MotionEvent screen=MotionEvent.obtain(e);screen.offsetLocation(e.getRawX()-e.getX(),e.getRawY()-e.getY());velocity.addMovement(screen);screen.recycle();}
         if(e.getPointerCount()>1&&!multi){
             multi=true;MotionEvent cancel=MotionEvent.obtain(e);cancel.setAction(MotionEvent.ACTION_CANCEL);taps.onTouchEvent(cancel);cancel.recycle();
             if(dragging){finishPage();dragging=false;}
