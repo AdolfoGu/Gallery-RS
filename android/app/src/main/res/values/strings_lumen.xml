@@ -488,4 +488,25 @@
     <string name="lumen_local_failed">No se pudo completar la operación.</string>
     <string name="lumen_local_about">Acerca de Gallery RS</string>
     <string name="lumen_local_offline">Procesamiento local. Sin cuentas, publicidad ni conexión obligatoria.</string>
+    <string name="lumen_compat_access_full">Acceso completo</string>
+    <string name="lumen_compat_access_partial">Acceso limitado</string>
+    <string name="lumen_compat_access_photos">Solo fotos</string>
+    <string name="lumen_compat_view_mode">Visualización: %1$s</string>
+    <string name="lumen_compat_destination">Destino: %1$s · %2$s</string>
+    <string name="lumen_compat_internal_storage">Almacenamiento interno</string>
+    <string name="lumen_compat_unnamed">Sin nombre</string>
+    <string name="lumen_compat_no_album">Sin álbum</string>
+    <string name="lumen_compat_format">Formato: %1$s</string>
+    <string name="lumen_compat_capture">Captura: %1$s</string>
+    <string name="lumen_compat_fingerprint">Usar huella dactilar</string>
+    <string name="lumen_compat_unlock_private">Desbloquear archivos privados</string>
+    <string name="lumen_compat_vault_size">%1$s · Bóveda privada</string>
+    <string name="lumen_compat_crop_steps">Ajusta el marco con estos botones, sin arrastrar.</string>
+    <string name="lumen_compat_crop_left">Mover izquierda</string>
+    <string name="lumen_compat_crop_right">Mover derecha</string>
+    <string name="lumen_compat_crop_up">Mover arriba</string>
+    <string name="lumen_compat_crop_down">Mover abajo</string>
+    <string name="lumen_compat_crop_smaller">Reducir marco</string>
+    <string name="lumen_compat_crop_larger">Ampliar marco</string>
+    <string name="lumen_compat_crop_state">Marco: izquierda %1$d%%, arriba %2$d%%, ancho %3$d%%, alto %4$d%%.</string>
 </resources>

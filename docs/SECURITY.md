@@ -17,3 +17,7 @@ Scope: source review of RC2 and targeted hardening in RC3. This is not a penetra
 References: Android Auto Backup documentation https://developer.android.com/identity/data/autobackup ; AndroidX ExifInterface release notes https://developer.android.com/jetpack/androidx/releases/exifinterface . Version 1.4.2 selected as pinned stable release. No CVE-free claim.
 
 Release gates: local Docker build and merged permission verification, media regression and old vault compatibility, strict import negative fixtures, backup manifest/device test, dependency/license inventory, accessibility and Android API/ABI testing. No remote CI.
+
+
+## Owner decision — 2026-12-29
+The owner explicitly declined individual file encryption for current `.private` vault records. Keep existing Android app-private no-backup storage and PIN/biometric controls; no format migration or rewriting, preserve legacy `.vlt` support. Per-file encryption is not a release requirement. Disclose this distinction in README and release information; sandbox/device protections are not equivalent to app-level encryption and do not protect against a compromised OS/root or malicious code with app privileges. RC4 license/advisory reports and device checks remain open until evidenced.

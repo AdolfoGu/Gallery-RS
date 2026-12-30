@@ -488,4 +488,25 @@
     <string name="lumen_local_failed">Could not complete the operation.</string>
     <string name="lumen_local_about">About Gallery RS</string>
     <string name="lumen_local_offline">Local processing. No accounts, ads or required connection.</string>
+    <string name="lumen_compat_access_full">Full access</string>
+    <string name="lumen_compat_access_partial">Limited access</string>
+    <string name="lumen_compat_access_photos">Photos only</string>
+    <string name="lumen_compat_view_mode">Viewing: %1$s</string>
+    <string name="lumen_compat_destination">Destination: %1$s · %2$s</string>
+    <string name="lumen_compat_internal_storage">Internal storage</string>
+    <string name="lumen_compat_unnamed">Unnamed</string>
+    <string name="lumen_compat_no_album">No album</string>
+    <string name="lumen_compat_format">Format: %1$s</string>
+    <string name="lumen_compat_capture">Captured: %1$s</string>
+    <string name="lumen_compat_fingerprint">Use fingerprint</string>
+    <string name="lumen_compat_unlock_private">Unlock private files</string>
+    <string name="lumen_compat_vault_size">%1$s · Private vault</string>
+    <string name="lumen_compat_crop_steps">Adjust the frame with these buttons, without dragging.</string>
+    <string name="lumen_compat_crop_left">Move left</string>
+    <string name="lumen_compat_crop_right">Move right</string>
+    <string name="lumen_compat_crop_up">Move up</string>
+    <string name="lumen_compat_crop_down">Move down</string>
+    <string name="lumen_compat_crop_smaller">Shrink frame</string>
+    <string name="lumen_compat_crop_larger">Expand frame</string>
+    <string name="lumen_compat_crop_state">Frame: left %1$d%%, top %2$d%%, width %3$d%%, height %4$d%%.</string>
 </resources>

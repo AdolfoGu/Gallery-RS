@@ -23,6 +23,11 @@ public final class PhotoCropTest {
         PhotoCrop reuse=new PhotoCrop();double[] buffer=new double[4];
         reuse.choose(PhotoCrop.SQUARE,400,300);reuse.rotateRight();reuse.rectInto(buffer);
         if(!java.util.Arrays.equals(buffer,reuse.rect()))throw new AssertionError("rectInto");
+        c.reset();c.choose(PhotoCrop.SQUARE,400,300);
+        for(int i=0;i<30;i++){c.scaleCentered(.9,400,300);valid(c);aspect(c,400,300,1);}
+        for(int i=0;i<50;i++){c.scaleCentered(1/.9,400,300);valid(c);aspect(c,400,300,1);}
+        c.move(c.rect(),.03,-.03);valid(c);aspect(c,400,300,1);
+        c.reset();c.scaleCentered(.9,400,300);near(c.rect()[0],.05);near(c.rect()[2],.95);
         c.reset();check(c.full()&&c.mode()==PhotoCrop.FREE,"reset");System.out.println("PhotoCropTest OK");
     }
 }

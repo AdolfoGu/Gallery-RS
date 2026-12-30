@@ -55,6 +55,17 @@ final class PhotoCrop {
         l=left?ax-dw:ax;r=left?ax:ax+dw;t=top?ay-dh:ay;b=top?ay:ay+dh;
         l=clamp(l,0,1);r=clamp(r,0,1);t=clamp(t,0,1);b=clamp(b,0,1);
     }
+    /** Center scaling preserves the current aspect ratio and normalized bounds. */
+    void scaleCentered(double factor,int w,int h){
+        if(!Double.isFinite(factor)||factor<=0||w<=0||h<=0)throw new IllegalArgumentException("Invalid scale");
+        double width=r-l,height=b-t,cx=(l+r)/2,cy=(t+b)/2;
+        if(width<=0||height<=0)return;
+        double maximum=Math.min(2*Math.min(cx,1-cx)/width,2*Math.min(cy,1-cy)/height);
+        double minimum=Math.min(maximum,Math.max(2.0/(w*width),2.0/(h*height)));
+        double scale=clamp(factor,minimum,maximum);
+        double hw=width*scale/2,hh=height*scale/2;
+        l=clamp(cx-hw,0,1);r=clamp(cx+hw,0,1);t=clamp(cy-hh,0,1);b=clamp(cy+hh,0,1);
+    }
     private void swapAspect(){
         if(mode==LANDSCAPE_4_3)mode=PORTRAIT_3_4;else if(mode==PORTRAIT_3_4)mode=LANDSCAPE_4_3;
         else if(mode==LANDSCAPE_16_9)mode=PORTRAIT_9_16;else if(mode==PORTRAIT_9_16)mode=LANDSCAPE_16_9;
