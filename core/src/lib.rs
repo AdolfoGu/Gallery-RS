@@ -51,9 +51,15 @@ pub fn catalog(input: Vec<Media>, q: Query) -> Catalog {
         if !m.uri.starts_with("content://") || !(m.mime.starts_with("image/") || m.mime.starts_with("video/")) || !seen.insert(m.uri.clone()) { continue; }
         if m.album.trim().is_empty() { m.album = "Sin álbum".into(); }
         if m.album_id.is_empty() { m.album_id = m.album.clone(); }
-        let entry=counts.entry(m.album_id.clone()).or_insert_with(|| Album { id:m.album_id.clone(), name:m.album.clone(), volume:m.volume.clone(), count:0, cover_uri:m.uri.clone(), cover_modified:m.modified });
-        entry.count+=1;
-        if m.modified>entry.cover_modified || (m.modified==entry.cover_modified && m.uri<entry.cover_uri) { entry.cover_uri=m.uri.clone(); entry.cover_modified=m.modified; }
+        // Borrow the album identifier on hits instead of allocating a temporary String per row.
+        if let Some(entry)=counts.get_mut(m.album_id.as_str()) {
+            entry.count+=1;
+            if m.modified>entry.cover_modified || (m.modified==entry.cover_modified && m.uri<entry.cover_uri) {
+                entry.cover_uri.clone_from(&m.uri); entry.cover_modified=m.modified;
+            }
+        } else {
+            counts.insert(m.album_id.clone(), Album { id:m.album_id.clone(), name:m.album.clone(), volume:m.volume.clone(), count:1, cover_uri:m.uri.clone(), cover_modified:m.modified });
+        }
         if q.albums_only { continue; }
         if q.favorites_only && (m.added<=0 || !favorite_keys.contains(format!("{}\n{}",m.uri,m.added).as_str())) {continue;}
         if !q.album.is_empty() && m.album_id != q.album { continue; }
@@ -101,19 +107,20 @@ fn index_uri(uri:&str)->Option<(&str,&str)> {
     Some((volume,kind))
 }
 pub fn index_missing(live:Vec<IndexKey>, cached:Vec<Media>)->Result<Vec<String>, &'static str> {
-    let mut old=HashMap::new();
-    for row in cached {
-        if old.insert(row.uri.clone(),row).is_some(){return Err("Duplicate cached row");}
+    // Both input vectors outlive the borrowed lookup tables. Only missing URIs are copied.
+    let mut old=HashMap::with_capacity(cached.len());
+    for row in &cached {
+        if old.insert(row.uri.as_str(),row).is_some(){return Err("Duplicate cached row");}
     }
-    let mut seen=HashSet::new();let mut missing=Vec::new();
-    for key in live {
+    let mut seen=HashSet::with_capacity(live.len());let mut missing=Vec::new();
+    for key in &live {
         let (volume,kind)=index_uri(&key.uri).ok_or("Invalid media URI")?;
-        if key.generation<0 || !seen.insert(key.uri.clone()){return Err("Invalid live identity");}
-        let reusable=old.get(&key.uri).map_or(false,|row|
+        if key.generation<0 || !seen.insert(key.uri.as_str()){return Err("Invalid live identity");}
+        let reusable=old.get(key.uri.as_str()).map_or(false,|row|
             row.generation==key.generation && row.volume==volume &&
             !row.name.is_empty() &&
             (if kind=="images"{row.mime.starts_with("image/")}else{row.mime.starts_with("video/")}));
-        if !reusable {missing.push(key.uri);}
+        if !reusable {missing.push(key.uri.clone());}
     }
     Ok(missing)
 }

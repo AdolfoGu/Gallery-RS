@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.0 RC2 — Performance Optimization (pending local comparison)
+
+- Reduce temporary key/cover allocations in Rust catalog and borrowed-URI index reconciliation; preserve validation and order.
+- Reuse crop geometry and histogram objects; compute histogram maximum on update; skip inactive neighborhood kernels and reduce row buffers to active radius.
+- RC1 supplied host baseline and Lint 0 errors/92 warnings. No speedup claimed pending comparable benchmark and device validation. No permissions/dependency changes or remote CI.
+
 ## 0.9.0 RC1 — Performance Baseline (pending local execution)
 
 - Add deterministic mixed-volume 1k/10k catalog regression fixtures and isolated release-mode measurements of parse/catalog, search, sort, header, pages and index reconciliation.

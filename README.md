@@ -2,7 +2,7 @@
 
 Galería Android ligera, local y de código abierto con núcleo Rust y puente Java/JNI para MediaStore. Sin cuentas, backend, publicidad ni permiso INTERNET. Proyecto independiente de QuickPic, licencia MIT.
 
-**Estado:** v0.9.0 RC1 — Performance Baseline (rama de validación). Main permanece v0.8.0.
+**Estado:** v0.9.0 RC2 — Performance Optimization (rama de validación). Main permanece v0.8.0.
 
 
 ## Cierre interno v0.8.0 — LUMEN Local Experience
@@ -231,3 +231,7 @@ Configuración centralizada LUMEN desde menú principal: idioma, tema, inicio, n
 
 ## v0.9.0 RC1 — Performance Baseline
 Pruebas de regresión deterministas con 1,000/10,000 registros sintéticos mixtos, volúmenes, filtros y paginación; reconciliación con filas eliminadas y generaciones modificadas. Benchmark Rust release aislado, 1 calentamiento + 7 mediciones por fase, mediana y máximo en microsegundos, tamaño JSON y pico RSS del proceso Linux cuando está disponible. Docker genera dist/android/PERFORMANCE.csv, PERFORMANCE-RAW.txt y LINT-REPORT.txt si existe. No son métricas Android reales, ni prueba de rendimiento de hash, SQLite, miniaturas, GPU o editor. La prueba no impone tiempos absolutos ni promete mejoras. Ver docs/PERFORMANCE.md para la segunda fase de mediciones en dispositivo. No cambios funcionales en la app ni CI remoto.
+
+
+## v0.9.0 RC2 — Performance Optimization
+RC1 user supplied host benchmark and lint report (0 errors / 92 warnings). Reduce Rust temporary album-key/cover allocations and borrow identity keys during index reconciliation; preserve order, duplicate checks, scope and semantics. Reuse crop transform and bounds buffers, histogram Path and colors; skip unused spatial effect kernels and limit source-row window to active effects. No change to algorithms, source files, permissions or dependencies. Measure with same Docker image/device before claiming speedup. See docs/PERFORMANCE.md.

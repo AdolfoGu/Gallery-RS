@@ -312,3 +312,7 @@ User authorized closure after local lint fix. No complete device checklist or fi
 
 ## v0.9.0 RC1 — Performance Baseline
 New Rust tests: 1k/10k mixed fixtures, global album counts, order, complete pagination, search, video filter, changed/revoked index keys. Explicit ignored release benchmark invoked by local Docker (1 warmup, 7 samples; median/max). CSV parser fails missing/duplicate phases; raw output retained. Host RSS process high-water mark is not Android RAM. Device logs and dumpsys protocol in PERFORMANCE.md; no results supplied yet. Lint remains enforced, report copied on successful build if available. RC1 pending local execution.
+
+
+## v0.9.0 RC2 — Performance Optimization
+RC1 user-supplied CSV and Lint report: 0 errors, 92 warnings; host baseline documented in PERFORMANCE.md. RC2 compile and compare CSV using same toolchain and workload. Run all existing Rust index/catalog and Java transform/crop tests, verify rotations, crop, histogram and advanced effects separately and combined (vignette only, noise, sharp, texture, clarity). Check export/preview and original unchanged, especially edges and transparent PNG. Four DrawAllocation findings addressed at source, remaining count not known until Lint rerun. No actual RC2 measurements or device validation here.

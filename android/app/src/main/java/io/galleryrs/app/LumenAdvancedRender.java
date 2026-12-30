@@ -14,7 +14,11 @@ final class LumenAdvancedRender {
             for(int y=0;y<h;y++){check(stop);bm.getPixels(row,0,w,0,y,w,1);for(int x=0;x<w;x++)row[x]=PhotoAdvanced.tone(row[x],s);bm.setPixels(row,0,w,0,y,w,1);}
         }
         if(!s.spatial&&s.v[PhotoAdvanced.VIGNETTE]==0)return;
-        int radius=Math.max(1,Math.min(10,Math.round(Math.min(w,h)/450f))),far=radius*3,n=2*far+1;
+        int radius=Math.max(1,Math.min(10,Math.round(Math.min(w,h)/450f)));
+        boolean nearEnabled=s.v[PhotoAdvanced.SHARP]!=0||s.v[PhotoAdvanced.NOISE]!=0;
+        boolean midEnabled=s.v[PhotoAdvanced.TEXTURE]!=0,broadEnabled=s.v[PhotoAdvanced.CLARITY]!=0;
+        int broadRadius=radius*3;
+        int far=broadEnabled?broadRadius:midEnabled?radius:nearEnabled?1:0,n=2*far+1;
         int[][] rows=new int[n][w];int[] out=new int[w];
         for(int i=0;i<n;i++)bm.getPixels(rows[i],0,w,0,Math.max(0,Math.min(h-1,i-far)),w,1);
         int head=0;
@@ -23,7 +27,9 @@ final class LumenAdvancedRender {
             for(int x=0;x<w;x++){
                 int p=center[x],l=PhotoAdvanced.lum(p);
                 double a=l,b=l,c=l;
-                if(s.spatial){a=average(rows,head,far,w,x,1,p);b=average(rows,head,far,w,x,radius,p);c=average(rows,head,far,w,x,far,p);}
+                if(nearEnabled)a=average(rows,head,far,w,x,1,p);
+                if(midEnabled)b=nearEnabled&&radius==1?a:average(rows,head,far,w,x,radius,p);
+                if(broadEnabled)c=average(rows,head,far,w,x,broadRadius,p);
                 out[x]=PhotoAdvanced.finish(p,a,b,c,2*(x+.5)/w-1,2*(y+.5)/h-1,s);
             }
             bm.setPixels(out,0,w,0,y,w,1);

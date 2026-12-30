@@ -20,6 +20,9 @@ public final class PhotoCropTest {
             c.reset();c.choose(mode,1920,1080);double[] q=c.rect();
             c.resize(q,corner,corner%2==0?-2:2,corner<2?-2:2,1920,1080);valid(c);
         }
+        PhotoCrop reuse=new PhotoCrop();double[] buffer=new double[4];
+        reuse.choose(PhotoCrop.SQUARE,400,300);reuse.rotateRight();reuse.rectInto(buffer);
+        if(!java.util.Arrays.equals(buffer,reuse.rect()))throw new AssertionError("rectInto");
         c.reset();check(c.full()&&c.mode()==PhotoCrop.FREE,"reset");System.out.println("PhotoCropTest OK");
     }
 }

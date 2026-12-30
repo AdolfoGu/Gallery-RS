@@ -5,7 +5,8 @@ final class PhotoCrop {
     static final int FREE=0,ORIGINAL=1,SQUARE=2,LANDSCAPE_4_3=3,PORTRAIT_3_4=4,LANDSCAPE_16_9=5,PORTRAIT_9_16=6;
     private double l=0,t=0,r=1,b=1;
     private int mode=FREE;
-    double[] rect(){return new double[]{l,t,r,b};}
+    double[] rect(){double[] out=new double[4];rectInto(out);return out;}
+    void rectInto(double[] out){if(out==null||out.length!=4)throw new IllegalArgumentException("Crop buffer");out[0]=l;out[1]=t;out[2]=r;out[3]=b;}
     int mode(){return mode;}
     boolean full(){return l==0&&t==0&&r==1&&b==1;}
     void reset(){l=t=0;r=b=1;mode=FREE;}

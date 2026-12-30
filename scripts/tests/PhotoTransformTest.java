@@ -25,6 +25,9 @@ public final class PhotoTransformTest {
         check(t.identity(),"full rotation");t.rotateRight();t.flipHorizontal();axes(t,0,1,1,0);
         t.reset();check(t.identity(),"reset");
         try{t.fit(0,2,3,4);throw new AssertionError("invalid bounds");}catch(IllegalArgumentException expected){}
+        PhotoTransform reuse=new PhotoTransform();float[] buffer=new float[9];
+        for(int i=0;i<4;i++){reuse.rotateRight();reuse.flipHorizontal();reuse.fitInto(400,300,320,240,buffer);
+            if(!java.util.Arrays.equals(buffer,reuse.fit(400,300,320,240)))throw new AssertionError("fitInto");}
         System.out.println("PhotoTransformTest OK");
     }
 }

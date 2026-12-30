@@ -133,3 +133,7 @@ User authorized RC1 closure after lint correction aedcebdfd70b1888cda9149b8b16a5
 
 ## v0.9.0 RC1
 Baseline tests and reproducible local host measurements added; no measured speedup until baseline and post-change comparable runs. RC2 must use host and device evidence; RC3 security/privacy (including cleaner consent race, provider/redaction, vault and backup), RC4 dependencies/licenses (including build toolchain and transitive graph), RC5 Android 10–35+ and ABI/update smoke, RC6 fixes. Review full Lint warning output; do not suppress checks. No remote CI.
+
+
+## v0.9.0 RC2
+RC1 reports supplied: 0 lint errors, 92 warnings. Optimize identified allocations and unused spatial work; repeat same host benchmark and device smoke tests. Prioritize EXIF and backup policy, API guards and vault lifecycle in RC3; retain intentional synchronous security commits until audited. RC4 dependencies/licenses; RC5 accessibility/compatibility/i18n; RC6 residual warning triage. Main remains 0.8.0 until integration authorized.

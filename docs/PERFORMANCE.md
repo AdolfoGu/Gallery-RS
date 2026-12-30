@@ -25,3 +25,24 @@ RC5: device/ABI and same-signature upgrades, permission variations, rotation, ba
 RC6: address reproducible regressions, lint warning triage and stable candidate. No remote CI.
 
 Status: baseline harness implemented; execution and actual measurements pending.
+
+
+## RC1 user-supplied baseline and RC2 comparison
+CSV received from user, expected RC1; BUILD-INFO was not supplied, so exact host/image provenance not independently established. Median/max us:
+
+| Records | Phase | Median | Max |
+|---:|---|---:|---:|
+| 1000 | decode_and_catalog | 1339 | 2158 |
+| 1000 | search_name | 1086 | 1185 |
+| 1000 | sort_name | 1072 | 1284 |
+| 1000 | header_json | 52 | 144 |
+| 1000 | all_pages_json | 402 | 416 |
+| 1000 | reconcile_10pct_changed | 1589 | 1770 |
+| 10000 | decode_and_catalog | 17507 | 19962 |
+| 10000 | search_name | 9941 | 12506 |
+| 10000 | sort_name | 11556 | 19092 |
+| 10000 | header_json | 1272 | 1621 |
+| 10000 | all_pages_json | 4269 | 8886 |
+| 10000 | reconcile_10pct_changed | 19918 | 27757 |
+
+Input JSON: 337194 and 3381895 bytes. Whole benchmark peak RSS 32732 KiB. Lint: 0 errors, 92 warnings (39 SetTextI18n, 18 PluralsCandidate, 4 DrawAllocation, 4 InlinedApi, 3 UseRequiresApi, 3 ObsoleteSdkInt, 6 UnusedResources, 4 ClickableViewAccessibility, 2 ExifInterface, 2 ApplySharedPref, 2 ViewConstructor, 1 each AppBundleLocaleChanges, DataExtractionRules, UsableSpace, MonochromeLauncherIcon, RtlHardcoded). RC2 targets allocation and unnecessary detail work, not security warnings or a claimed speedup. Compare new CSV against above on same host/image; investigate variance instead of enforcing arbitrary thresholds.

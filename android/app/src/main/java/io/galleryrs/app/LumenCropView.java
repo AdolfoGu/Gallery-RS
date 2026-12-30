@@ -20,7 +20,9 @@ final class LumenCropView extends View {
     private final Runnable changed;
     private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
     private final Matrix matrix=new Matrix();
-    private final RectF image=new RectF(),frame=new RectF();
+    private final RectF image=new RectF(),frame=new RectF(),processedBounds=new RectF();
+    private final float[] fitValues=new float[9];
+    private final double[] cropValues=new double[4];
     private boolean croppedPreview,cropEditing=true,compareOriginal;
     private android.graphics.ColorMatrixColorFilter colorFilter;
     private Bitmap processed;
@@ -41,10 +43,10 @@ final class LumenCropView extends View {
     private boolean geometry(){
         if(bitmap==null||bitmap.isRecycled()||getWidth()<=0||getHeight()<=0)return false;
         int w=bitmap.getWidth(),h=bitmap.getHeight();
-        float[] values=transform.fit(w,h,getWidth(),getHeight());
-        matrix.setValues(values);
+        transform.fitInto(w,h,getWidth(),getHeight(),fitValues);
+        matrix.setValues(fitValues);
         image.set(0,0,w,h);matrix.mapRect(image);
-        double[] q=crop.rect();
+        crop.rectInto(cropValues);double[] q=cropValues;
         frame.set(image.left+(float)q[0]*image.width(),image.top+(float)q[1]*image.height(),
             image.left+(float)q[2]*image.width(),image.top+(float)q[3]*image.height());
         return frame.width()>0&&frame.height()>0;
@@ -56,7 +58,8 @@ final class LumenCropView extends View {
         if(!compareOriginal&&(croppedPreview||!cropEditing)&&processed!=null&&!processed.isRecycled()){
             paint.setColorFilter(null);float scale=Math.min(getWidth()/(float)processed.getWidth(),getHeight()/(float)processed.getHeight());
             float w=processed.getWidth()*scale,h=processed.getHeight()*scale;
-            canvas.drawBitmap(processed,null,new RectF((getWidth()-w)/2,(getHeight()-h)/2,(getWidth()+w)/2,(getHeight()+h)/2),paint);return;
+            processedBounds.set((getWidth()-w)/2,(getHeight()-h)/2,(getWidth()+w)/2,(getHeight()+h)/2);
+            canvas.drawBitmap(processed,null,processedBounds,paint);return;
         }
         paint.setColorFilter(compareOriginal?null:colorFilter);
         if(croppedPreview||!cropEditing){
@@ -79,7 +82,9 @@ final class LumenCropView extends View {
         }
         paint.setStrokeWidth(dp(2));paint.setColor(LumenPalette.MEDIA_ACCENT);canvas.drawRect(frame,paint);
         paint.setStyle(Paint.Style.FILL);
-        for(float x:new float[]{frame.left,frame.right})for(float y:new float[]{frame.top,frame.bottom})canvas.drawCircle(x,y,dp(5),paint);
+        float radius=dp(5);
+        canvas.drawCircle(frame.left,frame.top,radius,paint);canvas.drawCircle(frame.right,frame.top,radius,paint);
+        canvas.drawCircle(frame.left,frame.bottom,radius,paint);canvas.drawCircle(frame.right,frame.bottom,radius,paint);
     }
     @Override public boolean onTouchEvent(MotionEvent e){
         if(croppedPreview||!cropEditing||!authorized.getAsBoolean()||!geometry())return false;
