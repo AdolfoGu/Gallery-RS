@@ -266,3 +266,7 @@ User's local Docker build reached compileDebugJavaWithJavac and failed on the in
 
 ## 0.6 RC4.1 — Photo editor polish
 RC4 reported working by user after compile fix; no detailed checklist supplied. Rebuild locally and check editor sections, save in JPEG/PNG, privacy choices, reset, portrait/landscape, large text, small display, English, cancellation and gallery refresh. Export engine unchanged. No APK compiled here.
+
+
+## 0.6 RC4.2 — Photo Color
+Rebuild locally including PhotoColorTest. Check each preset, strength 0/100, seven sliders, manual reset preserving preset, global reset, before/after color comparison, crop/rotation/flip combination, JPEG/PNG output colors and alpha, portrait/landscape, EN/ES, cancellation and original unchanged. Compare exported image visually to preview on SDR test files. No Android build or device test run here; global color matrix only.

@@ -102,3 +102,7 @@ Explicit export in editor with format confirmation. JPEG 95 or PNG lossless, new
 
 ## 0.6 RC4.1 — Editor polish
 Dark LUMEN media workspace with black canvas, compact title and original-safe subtitle, separate three-tool navigation, scrolled tool panel, fixed prominent save action and condensed export confirmation. Reuse LumenUi shapes/ripples and palette, native accessible controls with labels and 48dp minimum, no external libraries. No change to image processing.
+
+
+## 0.6 RC4.2 — Photo Color
+Five tool tabs via horizontal scroll. Filter strip with source thumbnails and strength, manual adjustment list with value labels and compare. Crop overlay only in crop tool; other tools show cropped result. One immutable matrix snapshot passed to export; filter applied to pixels only, never overlay. No extra full-size bitmap. Global color math is approximate sRGB, not selective tonal or spatial processing.

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.0 RC4.2 — Photo Color (pending validation)
+
+- Eight color presets plus Original, thumbnail choices and adjustable intensity; seven manual color controls, comparison and reset.
+- Shared color matrix in preview and export, preserve alpha and original files. No new permissions or dependencies. Local JVM tests added; Android validation pending.
+
 ## 0.6.0 RC4.1 — Photo Editor Visual Polish (pending validation)
 
 - Reorganize photo editing into three tool sections, LUMEN-styled buttons and icons, persistent primary save action and consolidated export dialog.

@@ -21,7 +21,11 @@ final class LumenCropView extends View {
     private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
     private final Matrix matrix=new Matrix();
     private final RectF image=new RectF(),frame=new RectF();
-    private boolean croppedPreview;
+    private boolean croppedPreview,cropEditing=true,compareOriginal;
+    private android.graphics.ColorMatrixColorFilter colorFilter;
+    void setColor(float[] values){colorFilter=new android.graphics.ColorMatrixColorFilter(values);invalidate();}
+    void setCompareOriginal(boolean value){compareOriginal=value;invalidate();}
+    void setCropEditing(boolean value){cropEditing=value;drag=-2;pointer=-1;start=null;invalidate();}
     private int drag=-2,pointer=-1;
     private double startX,startY;
     private double[] start;
@@ -47,14 +51,15 @@ final class LumenCropView extends View {
         super.onDraw(canvas);canvas.drawColor(Color.BLACK);
         if(!authorized.getAsBoolean()||!geometry())return;
         paint.setColor(Color.WHITE);paint.setStyle(Paint.Style.FILL);
-        if(croppedPreview){
+        paint.setColorFilter(compareOriginal?null:colorFilter);
+        if(croppedPreview||!cropEditing){
             float scale=Math.min(getWidth()/frame.width(),getHeight()/frame.height());
             float x=(getWidth()-frame.width()*scale)/2f,y=(getHeight()-frame.height()*scale)/2f;
             canvas.save();canvas.clipRect(x,y,x+frame.width()*scale,y+frame.height()*scale);
             matrix.postTranslate(-frame.left,-frame.top);matrix.postScale(scale,scale);matrix.postTranslate(x,y);
-            canvas.drawBitmap(bitmap,matrix,paint);canvas.restore();return;
+            canvas.drawBitmap(bitmap,matrix,paint);paint.setColorFilter(null);canvas.restore();return;
         }
-        canvas.drawBitmap(bitmap,matrix,paint);
+        canvas.drawBitmap(bitmap,matrix,paint);paint.setColorFilter(null);
         paint.setColor(0xb8000000);
         canvas.drawRect(image.left,image.top,image.right,frame.top,paint);
         canvas.drawRect(image.left,frame.bottom,image.right,image.bottom,paint);
@@ -70,7 +75,7 @@ final class LumenCropView extends View {
         for(float x:new float[]{frame.left,frame.right})for(float y:new float[]{frame.top,frame.bottom})canvas.drawCircle(x,y,dp(5),paint);
     }
     @Override public boolean onTouchEvent(MotionEvent e){
-        if(croppedPreview||!authorized.getAsBoolean()||!geometry())return false;
+        if(croppedPreview||!cropEditing||!authorized.getAsBoolean()||!geometry())return false;
         int action=e.getActionMasked();
         if(action==MotionEvent.ACTION_DOWN){
             float x=e.getX(),y=e.getY();float limit=dp(28),best=limit*limit;

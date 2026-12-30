@@ -173,3 +173,7 @@ Guardar copia explícita JPEG calidad 95 (fondo blanco si transparencia) o PNG s
 
 ## v0.6.0 RC4.1 — Photo Editor Visual Polish
 After RC4 functional acceptance, refine only the editor presentation: grouped Crop/Transform/Metadata tabs, persistent primary Save Copy, dark LUMEN tokens, vector icons, compact preview dimensions, reset, adaptive scroll/landscape rail, one format confirmation dialog. Original export engine and metadata/crop operations unchanged. Local visual/build regression pending.
+
+
+## v0.6.0 RC4.2 — Photo Color
+Eight global color presets plus Original, adjustable intensity and manual exposure (component gain), brightness, contrast, saturation, warm/cool, green/magenta tint and fade. Shared 4x5 color matrix for canvas preview and full-resolution JPEG/PNG export, alpha retained, no extra pixel buffers. Presets and manual values combine with bounded controls; original comparison disables color only, not geometry. Global reset clears color and geometry; manual reset keeps preset. Scrollable five-tool navigation. Global sRGB approximation, not RAW development, selective tone curves, sharpening or HDR. Device/build tests pending; no new permissions/dependencies/CI.

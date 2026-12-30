@@ -364,4 +364,26 @@
     <string name="lumen_editor_privacy">Privacy</string>
     <string name="lumen_editor_privacy_help">The original is preserved. Choose which data is included in the JPEG copy.</string>
     <string name="lumen_editor_preview_size">Preview</string>
+    <string name="lumen_color_filters">Filters</string>
+    <string name="lumen_color_adjust">Adjust</string>
+    <string name="lumen_color_original">Original</string>
+    <string name="lumen_color_vivid">Vivid</string>
+    <string name="lumen_color_cinema">Cinema</string>
+    <string name="lumen_color_warm">Warm</string>
+    <string name="lumen_color_cool">Cool</string>
+    <string name="lumen_color_mono">Mono</string>
+    <string name="lumen_color_vintage">Vintage</string>
+    <string name="lumen_color_soft">Soft</string>
+    <string name="lumen_color_portrait">Portrait</string>
+    <string name="lumen_color_strength">Intensity</string>
+    <string name="lumen_color_exposure">Exposure</string>
+    <string name="lumen_color_brightness">Brightness</string>
+    <string name="lumen_color_contrast">Contrast</string>
+    <string name="lumen_color_saturation">Saturation</string>
+    <string name="lumen_color_temperature">Temperature</string>
+    <string name="lumen_color_tint">Green / magenta tint</string>
+    <string name="lumen_color_fade">Fade</string>
+    <string name="lumen_color_reset">Reset adjustments</string>
+    <string name="lumen_color_compare">View without color edits</string>
+    <string name="lumen_color_after">View with color edits</string>
 </resources>
