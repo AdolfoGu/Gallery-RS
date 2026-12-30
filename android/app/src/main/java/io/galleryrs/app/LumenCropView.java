@@ -29,16 +29,21 @@ final class LumenCropView extends View {
     void setProcessed(Bitmap value){processed=value;invalidate();}
     void setColor(float[] values){colorFilter=new android.graphics.ColorMatrixColorFilter(values);invalidate();}
     void setCompareOriginal(boolean value){compareOriginal=value;invalidate();}
-    void setCropEditing(boolean value){cropEditing=value;drag=-2;pointer=-1;start=null;invalidate();}
+    void setCropEditing(boolean value){if(cropEditing!=value)viewport.reset();cropEditing=value;endGesture();invalidate();}
     private int drag=-2,pointer=-1;
+    private final CropViewport viewport=new CropViewport();
+    private float baseWidth,baseHeight,lastX,lastY,focusX,focusY,span;
+    private boolean tracking,pinching,panOnly;
+    private int pinchA=-1,pinchB=-1;
     private double startX,startY;
     private double[] start;
     LumenCropView(Context c,Bitmap bitmap,PhotoTransform transform,PhotoCrop crop,BooleanSupplier authorized,Runnable changed){
         super(c);this.bitmap=bitmap;this.transform=transform;this.crop=crop;this.authorized=authorized;this.changed=changed;
         setContentDescription(c.getString(R.string.lumen_crop_frame));setFocusable(true);
     }
-    void showCropped(boolean value){croppedPreview=value;drag=-2;pointer=-1;start=null;invalidate();}
-    void clear(){setProcessed(null);bitmap=null;drag=-2;pointer=-1;start=null;invalidate();}
+    void showCropped(boolean value){croppedPreview=value;endGesture();invalidate();}
+    void resetViewport(){viewport.reset();endGesture();invalidate();}
+    void clear(){setProcessed(null);bitmap=null;viewport.reset();endGesture();invalidate();}
     private float dp(float n){return LumenUi.dp(getContext(),n);}
     private boolean geometry(){
         if(bitmap==null||bitmap.isRecycled()||getWidth()<=0||getHeight()<=0)return false;
@@ -46,6 +51,13 @@ final class LumenCropView extends View {
         transform.fitInto(w,h,getWidth(),getHeight(),fitValues);
         matrix.setValues(fitValues);
         image.set(0,0,w,h);matrix.mapRect(image);
+        baseWidth=image.width();baseHeight=image.height();
+        if(cropEditing&&!croppedPreview&&!compareOriginal){
+            viewport.clamp(getWidth(),getHeight(),baseWidth,baseHeight);
+            matrix.postScale((float)viewport.zoom,(float)viewport.zoom,getWidth()/2f,getHeight()/2f);
+            matrix.postTranslate((float)viewport.dx,(float)viewport.dy);
+            image.set(0,0,w,h);matrix.mapRect(image);
+        }
         crop.rectInto(cropValues);double[] q=cropValues;
         frame.set(image.left+(float)q[0]*image.width(),image.top+(float)q[1]*image.height(),
             image.left+(float)q[2]*image.width(),image.top+(float)q[3]*image.height());
@@ -93,29 +105,55 @@ final class LumenCropView extends View {
         canvas.drawCircle(frame.left,frame.top,radius,paint);canvas.drawCircle(frame.right,frame.top,radius,paint);
         canvas.drawCircle(frame.left,frame.bottom,radius,paint);canvas.drawCircle(frame.right,frame.bottom,radius,paint);
     }
+    private void endGesture(){
+        drag=-2;pointer=-1;start=null;tracking=false;pinching=false;panOnly=false;pinchA=pinchB=-1;
+        if(getParent()!=null)getParent().requestDisallowInterceptTouchEvent(false);
+    }
+    private void beginPinch(MotionEvent e,int a,int b){
+        pinchA=e.getPointerId(a);pinchB=e.getPointerId(b);pinching=true;panOnly=true;drag=-2;start=null;
+        focusX=(e.getX(a)+e.getX(b))/2;focusY=(e.getY(a)+e.getY(b))/2;
+        span=(float)Math.hypot(e.getX(a)-e.getX(b),e.getY(a)-e.getY(b));
+    }
     @Override public boolean onTouchEvent(MotionEvent e){
-        if(compareOriginal||croppedPreview||!cropEditing||!authorized.getAsBoolean()||!geometry())return false;
+        if(!canAdjust()||!geometry()){endGesture();return false;}
         int action=e.getActionMasked();
         if(action==MotionEvent.ACTION_DOWN){
-            float x=e.getX(),y=e.getY();float limit=dp(28),best=limit*limit;
+            tracking=true;panOnly=false;pinching=false;
+            float x=e.getX(),y=e.getY(),limit=dp(28),best=limit*limit;
             float[] xs={frame.left,frame.right,frame.right,frame.left},ys={frame.top,frame.top,frame.bottom,frame.bottom};
             drag=-2;
             for(int i=0;i<4;i++){float dx=x-xs[i],dy=y-ys[i],d=dx*dx+dy*dy;if(d<=best){best=d;drag=i;}}
             if(drag==-2&&frame.contains(x,y))drag=-1;
-            if(drag==-2)return false;
-            pointer=e.getPointerId(0);start=crop.rect();startX=(x-image.left)/image.width();startY=(y-image.top)/image.height();
+            if(drag==-2)panOnly=true;
+            pointer=e.getPointerId(0);lastX=x;lastY=y;start=crop.rect();startX=(x-image.left)/image.width();startY=(y-image.top)/image.height();
             if(getParent()!=null)getParent().requestDisallowInterceptTouchEvent(true);return true;
         }
-        if(drag==-2)return false;
-        if(action==MotionEvent.ACTION_CANCEL||action==MotionEvent.ACTION_UP||(action==MotionEvent.ACTION_POINTER_UP&&e.getPointerId(e.getActionIndex())==pointer)){
-            if(action==MotionEvent.ACTION_UP)performClick();
-            drag=-2;pointer=-1;start=null;if(getParent()!=null)getParent().requestDisallowInterceptTouchEvent(false);return true;
+        if(!tracking)return false;
+        if(action==MotionEvent.ACTION_POINTER_DOWN){if(!pinching)beginPinch(e,0,e.getActionIndex());return true;}
+        if(action==MotionEvent.ACTION_POINTER_UP){
+            int lifted=e.getActionIndex(),first=-1,second=-1;
+            for(int i=0;i<e.getPointerCount();i++)if(i!=lifted){if(first<0)first=i;else if(second<0)second=i;}
+            if(second>=0)beginPinch(e,first,second);
+            else if(first>=0){pinching=false;panOnly=true;pointer=e.getPointerId(first);lastX=e.getX(first);lastY=e.getY(first);}
+            return true;
         }
+        if(action==MotionEvent.ACTION_CANCEL||action==MotionEvent.ACTION_UP){if(action==MotionEvent.ACTION_UP)performClick();endGesture();return true;}
         if(action==MotionEvent.ACTION_MOVE){
+            if(pinching){
+                int i=e.findPointerIndex(pinchA),j=e.findPointerIndex(pinchB);if(i<0||j<0)return true;
+                float x=(e.getX(i)+e.getX(j))/2,y=(e.getY(i)+e.getY(j))/2;
+                float next=(float)Math.hypot(e.getX(i)-e.getX(j),e.getY(i)-e.getY(j));
+                viewport.pinch(span>1?next/span:1,focusX,focusY,x,y,getWidth(),getHeight(),baseWidth,baseHeight);
+                focusX=x;focusY=y;span=next;invalidate();return true;
+            }
             int idx=e.findPointerIndex(pointer);if(idx<0)return true;
+            if(panOnly){
+                viewport.pan(e.getX(idx)-lastX,e.getY(idx)-lastY,getWidth(),getHeight(),baseWidth,baseHeight);
+                lastX=e.getX(idx);lastY=e.getY(idx);invalidate();return true;
+            }
             double x=(e.getX(idx)-image.left)/image.width(),y=(e.getY(idx)-image.top)/image.height();
             if(drag==-1)crop.move(start,x-startX,y-startY);
-            else{
+            else if(drag>=0){
                 boolean left=drag==0||drag==3,top=drag==0||drag==1;
                 double cx=(left?start[0]:start[2])+x-startX,cy=(top?start[1]:start[3])+y-startY;
                 crop.resize(start,drag,cx,cy,transform.width(bitmap.getWidth(),bitmap.getHeight()),transform.height(bitmap.getWidth(),bitmap.getHeight()));
@@ -130,8 +168,13 @@ final class LumenCropView extends View {
         super.onInitializeAccessibilityNodeInfo(info);if(!canAdjust())return;
         int[] labels={R.string.lumen_compat_crop_left,R.string.lumen_compat_crop_right,R.string.lumen_compat_crop_up,R.string.lumen_compat_crop_down,R.string.lumen_compat_crop_smaller,R.string.lumen_compat_crop_larger};
         for(int i=0;i<cropActions.length;i++)info.addAction(new android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction(cropActions[i],getContext().getString(labels[i])));
+        info.addAction(new android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction(R.id.crop_view_zoom_in,getContext().getString(R.string.lumen_rc43_zoom_in)));
+        info.addAction(new android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction(R.id.crop_view_zoom_out,getContext().getString(R.string.lumen_rc43_zoom_out)));
     }
     @Override public boolean performAccessibilityAction(int action,android.os.Bundle args){
+        if(canAdjust()&&geometry()&&(action==R.id.crop_view_zoom_in||action==R.id.crop_view_zoom_out)){
+            viewport.pinch(action==R.id.crop_view_zoom_in?1.25:.8,getWidth()/2.0,getHeight()/2.0,getWidth()/2.0,getHeight()/2.0,getWidth(),getHeight(),baseWidth,baseHeight);invalidate();return true;
+        }
         if(canAdjust())for(int i=0;i<cropActions.length;i++)if(action==cropActions[i]){
             if(i<4)crop.move(crop.rect(),i==0?-.03:i==1?.03:0,i==2?-.03:i==3?.03:0);
             else crop.scaleCentered(i==4?.9:1/.9,transform.width(bitmap.getWidth(),bitmap.getHeight()),transform.height(bitmap.getWidth(),bitmap.getHeight()));
