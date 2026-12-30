@@ -10,7 +10,25 @@
 
 Gallery RS combina un núcleo **Rust** con una interfaz nativa Android **Java/JNI**, diseñada para gestionar fotografías y videos sin publicidad, servicios en la nube ni permiso INTERNET. Proyecto independiente de QuickPic.
 
-> **Estado:** v1.0.0, primera candidata de distribución pública. El APK firmado, la revisión final de licencias y las pruebas de instalación deben completarse antes de publicar la release.
+> **Versión:** v1.0.0 — Official Release. Los archivos APK y SHA-256 están disponibles en la [Release de GitHub](https://github.com/AdolfoGu/Gallery-RS/releases/tag/v1.0.0), según la visibilidad del repositorio. La revisión de los avisos de terceros y la validación del APK de distribución deben quedar documentadas.
+
+## Descarga
+
+[![Descargar APK](https://img.shields.io/badge/Descargar-APK%20v1.0.0-6366F1?style=for-the-badge&logo=android&logoColor=white)](https://github.com/AdolfoGu/Gallery-RS/releases/download/v1.0.0/Gallery-RS-v1.0.0.apk)
+
+| Archivo | Enlace |
+|---|---|
+| Gallery-RS-v1.0.0.apk (34.74 MiB) | [Descargar APK](https://github.com/AdolfoGu/Gallery-RS/releases/download/v1.0.0/Gallery-RS-v1.0.0.apk) |
+| Gallery-RS-v1.0.0.apk.sha256 | [Descargar suma de verificación](https://github.com/AdolfoGu/Gallery-RS/releases/download/v1.0.0/Gallery-RS-v1.0.0.apk.sha256) |
+| Notas de la versión | [v1.0.0](docs/RELEASE-NOTES-v1.0.0.md) |
+
+SHA-256 del APK registrado por GitHub:
+
+```text
+f318aa2e7976708b7553c6dbf9cd67562c18472bdf6e0862efbcef408e1cb34b
+```
+
+Comprueba el hash del archivo descargado en Windows con `Get-FileHash .\Gallery-RS-v1.0.0.apk -Algorithm SHA256`. El tag de distribución apunta al commit `8c3f4ab`.
 
 ## Funcionalidades
 
@@ -40,9 +58,9 @@ Los benchmarks locales con 1,000 y 10,000 registros y comparaciones A/B están d
 
 - Android 10 (API 29) o superior; ARM64 y ARMv7.
 - La papelera requiere Android 11 o superior. Algunas funciones dependen de la versión y los permisos otorgados.
-- Consulta [Releases](https://github.com/AdolfoGu/Gallery-RS/releases) cuando la primera distribución esté publicada. Verifica el SHA-256 del archivo antes de instalar.
+- Descarga desde la [Release v1.0.0](https://github.com/AdolfoGu/Gallery-RS/releases/tag/v1.0.0). Verifica el SHA-256 antes de instalar y concede únicamente los permisos necesarios.
 
-**Si utilizaste una compilación de desarrollo:** el APK público tiene una firma diferente y no se instala como actualización de la versión debug. No desinstales ni borres datos antes de recuperar los archivos de la bóveda. Prueba la candidata en un dispositivo o perfil separado.
+**Si utilizaste una compilación de desarrollo:** la distribución utiliza una firma diferente de la versión debug. Android no permite actualizar directamente entre firmas distintas. No desinstales ni borres datos antes de recuperar los archivos de la bóveda. Prueba la distribución en un dispositivo o perfil separado.
 
 ## Privacidad
 
