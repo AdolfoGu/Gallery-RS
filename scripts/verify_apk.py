@@ -14,6 +14,11 @@ NATIVE = {f"lib/{abi}/libgallery_core.so" for abi in EXPECTED} | {
 }
 ALLOWED = {
     "android.permission.READ_EXTERNAL_STORAGE",
+    "android.permission.WAKE_LOCK",  # bounded CPU lock for explicit export
+    "android.permission.FOREGROUND_SERVICE",
+    "android.permission.FOREGROUND_SERVICE_DATA_SYNC",
+    "android.permission.FOREGROUND_SERVICE_MEDIA_PROCESSING",
+    "android.permission.POST_NOTIFICATIONS",
     "android.permission.READ_MEDIA_IMAGES",
     "android.permission.READ_MEDIA_VIDEO",
     "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
