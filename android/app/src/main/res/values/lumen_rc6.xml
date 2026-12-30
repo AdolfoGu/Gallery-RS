@@ -2,7 +2,7 @@
 <resources>
     <string name="lumen_rc6_gallery_sample">Vista previa de galería</string>
     <string name="lumen_rc6_vault_sample">Vista previa de bóveda</string>
-    <string name="lumen_rc6_preview_description">Galería: %1$d columnas · Bóveda: %2$d columnas · %3$s</string>
+    <string name="lumen_rc6_preview_description">Columnas de galería: %1$d · Bóveda: %2$d · %3$s</string>
     <string name="lumen_rc6_side">Navegación lateral</string>
     <string name="lumen_rc6_bottom">Navegación inferior</string>
     <string name="lumen_rc6_unsaved">Cambios sin guardar</string>
