@@ -22,7 +22,7 @@ final class LumenSuperResolution {
     private static final java.util.concurrent.locks.ReentrantLock INFERENCE=new java.util.concurrent.locks.ReentrantLock();
     private LumenSuperResolution(){}
     static boolean supported(){
-        return android.os.Process.is64Bit()&&Arrays.asList(Build.SUPPORTED_64_BIT_ABIS).contains("arm64-v8a");
+        return BuildConfig.NEURAL_MODEL_INCLUDED&&android.os.Process.is64Bit()&&Arrays.asList(Build.SUPPORTED_64_BIT_ABIS).contains("arm64-v8a");
     }
     static boolean fits(int w,int h){
         return w>0&&h>0&&(long)w*h<=MAX_INPUT_PIXELS&&w<=MAX_SIDE&&h<=MAX_SIDE;
