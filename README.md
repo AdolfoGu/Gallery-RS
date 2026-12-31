@@ -1,4 +1,5 @@
 <div align="center">
+  <img src="docs/assets/lumen-horizon.svg" width="96" height="96" alt="LUMEN Horizon">
   <h1>LUMEN · Gallery RS</h1>
   <p><strong>Una galería Android local, rápida y sin cuentas.</strong></p>
   <p>

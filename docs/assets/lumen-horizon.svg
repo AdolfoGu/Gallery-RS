@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108" role="img" aria-label="LUMEN Horizon">
+  <!-- Faithful SVG conversion of android/app/src/main/res/mipmap-anydpi/ic_launcher.xml. -->
+  <title>LUMEN Horizon</title>
+  <defs><clipPath id="photo-clip" clipPathUnits="userSpaceOnUse"><path d="M311,417 L827,417 C877,417 920,459 920,508 L920,895 C920,946 877,984 827,984 L311,984 C260,984 219,946 219,895 L219,508 C219,458 260,417 311,417 Z"/></clipPath></defs>
+  <path fill="#080C16" d="M0,0 H108 V108 H0 Z"/>
+  <g transform="translate(3.840 5.360) scale(0.08 0.08)">
+    <path fill="#8EC2FA" d="M426,265 L433,241 C450,195 507,171 558,187 L995,313 C1058,330 1095,384 1084,449 L1008,879 C1000,925 964,950 919,945 L486,858 Z"/>
+    <path fill="#176FD9" d="M285,373 C288,303 355,254 424,265 L924,344 C989,354 1036,408 1023,477 L976,879 C971,924 939,949 893,942 L359,865 Z"/>
+    <path fill="#FFFFFF" d="M311,370 L827,370 C903,370 966,431 966,508 L966,895 C966,973 903,1034 827,1034 L311,1034 C234,1034 173,973 173,895 L173,508 C173,431 234,370 311,370 Z"/>
+    <path fill="#080C16" d="M311,417 L827,417 C877,417 920,459 920,508 L920,895 C920,946 877,984 827,984 L311,984 C260,984 219,946 219,895 L219,508 C219,458 260,417 311,417 Z"/>
+    <g clip-path="url(#photo-clip)">
+      <path fill="#176FD9" d="M219,874 L433,661 Q477,619 520,663 L845,984 L219,984 Z"/>
+      <path fill="#8EC2FA" d="M461,984 L699,749 Q740,711 780,752 L920,889 L920,984 Z"/>
+      <path fill="#0847A5" d="M461,984 L653,795 L845,984 Z"/>
+      <path fill="#FFFFFF" d="M813,583 A90,90 0 1,1 633,583 A90,90 0 1,1 813,583 Z"/>
+    </g>
+  </g>
+</svg>
