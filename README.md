@@ -1,16 +1,22 @@
-# LUMEN · Gallery RS
+<div align="center">
+  <h1>LUMEN · Gallery RS</h1>
+  <p><strong>Una galería Android local, rápida y sin cuentas.</strong></p>
+  <p>
+    <a href="https://github.com/AdolfoGu/Gallery-RS/releases/latest"><img src="https://img.shields.io/github/v/release/AdolfoGu/Gallery-RS?label=version&amp;color=6366F1" alt="Latest release"></a>
+    <img src="https://img.shields.io/badge/Android-10%2B-3DDC84" alt="Android 10+">
+    <img src="https://img.shields.io/badge/core-Rust-orange" alt="Rust">
+    <img src="https://img.shields.io/badge/privacy-local%20only-16a34a" alt="Local only">
+    <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
+  </p>
+  <p><a href="https://github.com/AdolfoGu/Gallery-RS/releases/latest"><img src="https://img.shields.io/badge/Descargar-%C3%BAltimo%20release-6366F1?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="Descargar último release"></a></p>
+  <p><a href="https://github.com/AdolfoGu/Gallery-RS/releases">Releases</a> · <a href="docs/SECURITY.md">Security</a> · <a href="docs/PERFORMANCE.md">Performance</a> · <a href="CHANGELOG.md">Changelog</a></p>
+</div>
 
-**Una galería Android local, rápida y sin cuentas.**
-
-![Version](https://img.shields.io/badge/version-1.0.0-6366F1)
-![Android](https://img.shields.io/badge/Android-10%2B-3DDC84)
-![Rust](https://img.shields.io/badge/core-Rust-orange)
-![License](https://img.shields.io/badge/license-MIT-blue)
-![Offline](https://img.shields.io/badge/privacy-local%20only-16a34a)
+## Qué hace
 
 Gallery RS combina un núcleo **Rust** con una interfaz nativa Android **Java/JNI**, diseñada para gestionar fotografías y videos sin publicidad, servicios en la nube ni permiso INTERNET. Proyecto independiente de QuickPic.
 
-> **Versión:** v1.0.0 — Official Release. Los archivos APK y SHA-256 están disponibles en la [Release de GitHub](https://github.com/AdolfoGu/Gallery-RS/releases/tag/v1.0.0), según la visibilidad del repositorio. La revisión de los avisos de terceros y la validación del APK de distribución deben quedar documentadas.
+> **Versión:** v1.0.0 — Official Release. Los archivos APK y SHA-256 están disponibles en la [Release de GitHub](https://github.com/AdolfoGu/Gallery-RS/releases/tag/v1.0.0), en el repositorio público. La revisión de los avisos de terceros y la validación del APK de distribución deben quedar documentadas.
 
 ## Descarga
 
